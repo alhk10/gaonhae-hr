@@ -8799,6 +8799,7 @@ export type Database = {
         }[]
       }
       _hello_items_fingerprint: { Args: { p_items: Json }; Returns: string }
+      _hello_link_grading_item: { Args: { p_item_id: string }; Returns: string }
       _impl_delete_grading_slot: { Args: { p_id: string }; Returns: undefined }
       _impl_guards_products_for_branch_admin: {
         Args: { p_branch_id: string }

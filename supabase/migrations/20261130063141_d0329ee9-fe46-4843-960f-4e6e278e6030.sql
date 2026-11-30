@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.trg_hello_link_grading_item() FROM public, anon, authenticated;
