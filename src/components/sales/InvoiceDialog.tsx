@@ -116,6 +116,8 @@ interface InvoiceItem {
   /** Early payment discount on this line (full 10/12-week term on or before term start). */
   early_start?: string;
   early_value?: number;
+  sibling_removed?: boolean;
+  early_removed?: boolean;
   /** Normal weekly price and 1-week ad-hoc price for class lines. */
   weekly_price?: number;
   adhoc_price?: number;
@@ -317,7 +319,11 @@ const LineDiscountPopover: React.FC<{
   discountType?: 'percentage' | 'amount';
   discountValue?: number;
   onChange: (type: 'percentage' | 'amount', value: number) => void;
-}> = ({ discountType = 'percentage', discountValue = 0, onChange }) => {
+  siblingAvailable?: number;
+  earlyAvailable?: number;
+  onAddSibling?: () => void;
+  onAddEarly?: () => void;
+}> = ({ discountType = 'percentage', discountValue = 0, onChange, siblingAvailable, earlyAvailable, onAddSibling, onAddEarly }) => {
   const [open, setOpen] = useState(false);
   const [localType, setLocalType] = useState<'percentage' | 'amount'>(discountType);
   const [localValue, setLocalValue] = useState(discountValue.toString());
@@ -341,6 +347,12 @@ const LineDiscountPopover: React.FC<{
         </div>
         <Input type="number" min="0" step="0.01" value={localValue} onChange={(e) => setLocalValue(e.target.value)} className="h-8" placeholder={localType === 'percentage' ? 'e.g. 10' : 'e.g. 5.00'} />
         <Button type="button" size="sm" className="w-full h-7" onClick={handleApply}>Apply</Button>
+        {(siblingAvailable || earlyAvailable) ? (
+          <div className="border-t pt-2 space-y-1">
+            {siblingAvailable ? <Button type="button" size="sm" variant="outline" className="w-full h-7 text-xs" onClick={() => { onAddSibling?.(); setOpen(false); }}>Sibling discount (${siblingAvailable.toFixed(2)})</Button> : null}
+            {earlyAvailable ? <Button type="button" size="sm" variant="outline" className="w-full h-7 text-xs" onClick={() => { onAddEarly?.(); setOpen(false); }}>Early payment discount (${earlyAvailable.toFixed(2)})</Button> : null}
+          </div>
+        ) : null}
       </PopoverContent>
     </Popover>
   );
@@ -1132,7 +1144,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       if (it.sibling_applied && amt === 0) {
         it.sibling_applied = false; it.sibling_value = undefined; it.discount_type = base > 0 ? 'amount' : undefined; it.discount_value = base > 0 ? base : undefined;
         toast.info('Sibling discount removed: needs at least 4 weeks');
-      } else if (amt > 0 && amt !== prevVal && (it.sibling_applied || !it.discount_type || it.discount_type === 'amount')) {
+      } else if (amt > 0 && amt !== prevVal && !it.sibling_removed && (it.sibling_applied || !it.discount_type || it.discount_type === 'amount')) {
         it.sibling_applied = true; it.sibling_value = amt; it.discount_type = 'amount'; it.discount_value = base + amt;
         toast.info(`Sibling discount of $${amt.toFixed(2)} applied`);
       }
@@ -1140,7 +1152,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     if (it.early_start && q > 0) {
       const prevE = it.early_value || 0;
       const e = earlyPaymentDiscountFor(it.early_start, q, it.term_weeks);
-      if (e !== prevE && (!it.discount_type || it.discount_type === 'amount')) {
+      if (e !== prevE && !(it.early_removed && e > 0) && (!it.discount_type || it.discount_type === 'amount')) {
         const base = (it.discount_value || 0) - prevE;
         it.early_value = e || undefined;
         it.discount_value = base + e > 0 ? base + e : undefined;
@@ -1198,15 +1210,47 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   };
   const updateItemDiscount = (index: number, type: 'percentage' | 'amount', value: number) => {
     const cur = items[index];
-    const reason = discountWarnReason(cur.discount_type, cur.discount_value, type, value, cur.quantity, cur.term_id);
+    const m = manualOf(cur);
+    const reason = discountWarnReason(m.type, m.value, type, value, cur.quantity, cur.term_id);
     if (reason) { setDiscountWarn({ reason, amount: value, productName: cur.product_name || cur.description, termId: cur.term_id, apply: () => applyItemDiscount(index, type, value) }); return; }
     applyItemDiscount(index, type, value);
   };
   const applyItemDiscount = (index: number, type: 'percentage' | 'amount', value: number) => {
-    const u = [...items]; u[index].discount_type = type; u[index].discount_value = value;
-    u[index].total = calculateLineTotal(u[index].quantity, u[index].unit_price, type, value);
-    setItems(u);
+    setItems(prev => prev.map((x, i) => i !== index ? x : composeDiscount(x, type, value, sibOf(x), x.early_value || 0)));
   };
+  // Sibling / early discounts are kept on the class line for saving (split into their own Discount lines by the DB),
+  // but shown as separate rows here. Disc column shows only the manual part.
+  const sibOf = (it: InvoiceItem) => it.sibling_applied ? (it.sibling_value ?? it.sibling_amount ?? 0) : 0;
+  const manualOf = (it: InvoiceItem): { type?: 'percentage' | 'amount'; value: number } => {
+    if (it.discount_type === 'percentage') return { type: 'percentage', value: it.discount_value || 0 };
+    const v = Math.max(0, Math.round(((it.discount_value || 0) - sibOf(it) - (it.early_value || 0)) * 100) / 100);
+    return { type: v > 0 ? 'amount' : undefined, value: v };
+  };
+  const composeDiscount = (it: InvoiceItem, mType: 'percentage' | 'amount' | undefined, mValue: number, sib: number, early: number): InvoiceItem => {
+    const n = { ...it };
+    const extras = sib + early;
+    let manual = mValue || 0;
+    if (mType === 'percentage' && extras > 0) manual = Math.round((n.quantity || 1) * n.unit_price * manual) / 100;
+    n.sibling_applied = sib > 0; n.sibling_value = sib > 0 ? sib : undefined; n.early_value = early > 0 ? early : undefined;
+    if (mType === 'percentage' && extras === 0) { n.discount_type = manual > 0 ? 'percentage' : undefined; n.discount_value = manual > 0 ? manual : undefined; }
+    else { const t = manual + extras; n.discount_type = t > 0 ? 'amount' : undefined; n.discount_value = t > 0 ? t : undefined; }
+    n.total = calculateLineTotal(n.quantity || 1, n.unit_price, n.discount_type, n.discount_value);
+    return n;
+  };
+  const siblingAvailableFor = (it: InvoiceItem) => (!it.sibling_applied && it.sibling_amount) ? siblingAmountFor(it.quantity, it.term_weeks, it.sibling_amount) : 0;
+  const earlyAvailableFor = (it: InvoiceItem) => (!it.early_value && it.early_start) ? earlyPaymentDiscountFor(it.early_start, it.quantity, it.term_weeks) : 0;
+  const setLineExtra = (index: number, kind: 'sibling' | 'early', on: boolean) => {
+    const cur = items[index]; const m = manualOf(cur);
+    const sib = kind === 'sibling' ? (on ? siblingAvailableFor(cur) : 0) : sibOf(cur);
+    const early = kind === 'early' ? (on ? earlyAvailableFor(cur) : 0) : (cur.early_value || 0);
+    if (!on) logDiscountOverride(`Staff removed ${kind === 'sibling' ? 'sibling' : 'early payment'} discount`, kind === 'sibling' ? sibOf(cur) : (cur.early_value || 0), cur.product_name || cur.description, cur.term_id);
+    setItems(prev => prev.map((x, i) => i !== index ? x : { ...composeDiscount(x, m.type, m.value, sib, early), ...(kind === 'sibling' ? { sibling_removed: !on } : { early_removed: !on }) }));
+  };
+  const discountRows = (item: InvoiceItem) => [
+    ...(sibOf(item) > 0 ? [{ kind: 'sibling' as const, label: 'Sibling Discount', amt: sibOf(item) }] : []),
+    ...(item.early_value ? [{ kind: 'early' as const, label: 'Early Payment Discount', amt: item.early_value }] : []),
+  ];
+  const lineGrossLessManual = (item: InvoiceItem) => item.total + sibOf(item) + (item.early_value || 0);
 
   // Bundle discount
   const BUNDLE_AMOUNTS: Record<string, number> = {
@@ -2012,8 +2056,8 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                     <div className="flex items-center gap-2 flex-wrap">
                       <div className="flex items-center gap-1"><span className="text-muted-foreground">Qty:</span><Input type="number" min="1" value={item.quantity || ''} onChange={(e) => updateItemQuantity(index, e.target.value)} onBlur={() => finalizeItemQuantity(index)} className="w-12 h-6 text-xs px-1" /></div>
                       <div className="flex items-center gap-1"><span className="text-muted-foreground">Price:</span><Input type="number" min="0" step="0.01" value={item.unit_price || ''} onChange={(e) => updateItemPrice(index, e.target.value)} onBlur={() => finalizeItemPrice(index)} className="w-16 h-6 text-xs px-1" /></div>
-                      <div className="flex items-center gap-1"><span className="text-muted-foreground">Disc:</span><LineDiscountPopover discountType={item.discount_type} discountValue={item.discount_value} onChange={(type, value) => updateItemDiscount(index, type, value)} /></div>
-                      <span className="font-medium ml-auto">${item.total.toFixed(2)}</span>
+                      <div className="flex items-center gap-1"><span className="text-muted-foreground">Disc:</span><LineDiscountPopover discountType={manualOf(item).type} discountValue={manualOf(item).value} onChange={(type, value) => updateItemDiscount(index, type, value)} siblingAvailable={siblingAvailableFor(item)} earlyAvailable={earlyAvailableFor(item)} onAddSibling={() => setLineExtra(index, 'sibling', true)} onAddEarly={() => setLineExtra(index, 'early', true)} /></div>
+                      <span className="font-medium ml-auto">${lineGrossLessManual(item).toFixed(2)}</span>
                     </div>
                     {(item.size_variant || item.term_name || item.grading_slot_title) && (
                       <div className="text-muted-foreground flex gap-2 flex-wrap">
@@ -2022,6 +2066,12 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                         {item.grading_slot_title && <span>Slot: {item.grading_slot_title}</span>}
                       </div>
                     )}
+                    {discountRows(item).map(d => (
+                      <div key={d.kind} className="flex items-center justify-between border-t pt-1">
+                        <span><span className="text-muted-foreground">Discount · </span>{d.label}</span>
+                        <span className="flex items-center gap-1 text-destructive font-medium">-${d.amt.toFixed(2)}<Button type="button" variant="ghost" size="icon" aria-label={`Remove ${d.label}`} onClick={() => setLineExtra(index, d.kind, false)} className="h-6 w-6 text-destructive"><Trash2 className="h-3 w-3" /></Button></span>
+                      </div>
+                    ))}
                   </div>
                 );
               })}
@@ -2068,19 +2118,28 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                   {items.map((item, index) => {
                     const ip = products.find(p => p.id === item.product_id);
                     const ic = categories.find(c => c.id === ip?.category_id);
-                    return (
+                    return ([
                       <TableRow key={index}>
                         <TableCell className="px-2 text-muted-foreground">{ic?.name || '-'}</TableCell>
                         <TableCell className="px-2 font-medium">{item.product_name}</TableCell>
                         <TableCell className="px-2"><Input type="number" min="1" value={item.quantity || ''} onChange={(e) => updateItemQuantity(index, e.target.value)} onBlur={() => finalizeItemQuantity(index)} className="w-12 h-7 text-xs px-1" /></TableCell>
                         <TableCell className="px-2"><Input type="number" min="0" step="0.01" value={item.unit_price || ''} onChange={(e) => updateItemPrice(index, e.target.value)} onBlur={() => finalizeItemPrice(index)} className="w-14 h-7 text-xs px-1" /></TableCell>
-                        <TableCell className="px-2"><LineDiscountPopover discountType={item.discount_type} discountValue={item.discount_value} onChange={(type, value) => updateItemDiscount(index, type, value)} /></TableCell>
+                        <TableCell className="px-2"><LineDiscountPopover discountType={manualOf(item).type} discountValue={manualOf(item).value} onChange={(type, value) => updateItemDiscount(index, type, value)} siblingAvailable={siblingAvailableFor(item)} earlyAvailable={earlyAvailableFor(item)} onAddSibling={() => setLineExtra(index, 'sibling', true)} onAddEarly={() => setLineExtra(index, 'early', true)} /></TableCell>
                         <TableCell className="px-2">{item.size_variant || '-'}</TableCell>
                         <TableCell className="px-2">{item.color_variant || '-'}</TableCell>
                         <TableCell className="px-2">{item.term_name || item.grading_slot_title || '-'}</TableCell>
-                        <TableCell className="px-2 font-medium text-right">${item.total.toFixed(2)}</TableCell>
+                        <TableCell className="px-2 font-medium text-right">${lineGrossLessManual(item).toFixed(2)}</TableCell>
                         <TableCell className="px-1"><Button type="button" variant="ghost" size="icon" onClick={() => removeItem(index)} className="h-7 w-7 text-destructive hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button></TableCell>
-                      </TableRow>
+                      </TableRow>,
+                      ...discountRows(item).map(d => (
+                        <TableRow key={`${index}-${d.kind}`} className="bg-muted/20">
+                          <TableCell className="px-2 text-muted-foreground">Discount</TableCell>
+                          <TableCell className="px-2 font-medium" colSpan={6}>{d.label}<span className="text-muted-foreground font-normal"> · for {item.product_name}</span></TableCell>
+                          <TableCell className="px-2">{item.term_name || '-'}</TableCell>
+                          <TableCell className="px-2 font-medium text-right text-destructive">-${d.amt.toFixed(2)}</TableCell>
+                          <TableCell className="px-1"><Button type="button" variant="ghost" size="icon" aria-label={`Remove ${d.label}`} onClick={() => setLineExtra(index, d.kind, false)} className="h-7 w-7 text-destructive hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button></TableCell>
+                        </TableRow>
+                      ))]
                     );
                   })}
                   <TableRow className="bg-muted/30">
