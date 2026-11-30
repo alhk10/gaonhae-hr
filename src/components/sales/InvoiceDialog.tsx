@@ -1525,7 +1525,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     const rate = editTaxRatePct / 100;
     const gross = item.quantity * item.unit_price;
     const discountAmt = item.discount_type === 'percentage' ? gross * ((item.discount_value || 0) / 100) : (item.discount_value || 0);
-    const net = Math.max(0, gross - discountAmt);
+    const net = item.metadata?.discount_kind ? gross : Math.max(0, gross - discountAmt);
     if (editIsTaxInclusive) {
       const lineSubtotal = net / (1 + rate);
       return { ...item, tax_rate: rate, tax_amount: taxRound(net - lineSubtotal), total_amount: net };
@@ -1546,7 +1546,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     const subtotal = editItems.reduce((sum, i) => {
       const gross = i.quantity * i.unit_price;
       const disc = i.discount_type === 'percentage' ? gross * ((i.discount_value || 0) / 100) : (i.discount_value || 0);
-      return sum + Math.max(0, gross - disc);
+      return sum + (i.metadata?.discount_kind ? gross : Math.max(0, gross - disc));
     }, 0);
     const tax = editItems.reduce((sum, i) => sum + i.tax_amount, 0);
     const total = subtotal + tax;
@@ -1601,6 +1601,51 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     const reason = cur ? discountWarnReason(cur.discount_type, cur.discount_value, type, value, cur.quantity, cur.term_id || cur.metadata?.term_id) : null;
     if (reason && cur) { setDiscountWarn({ reason, amount: value, productName: cur.product_name || cur.description, termId: cur.term_id || cur.metadata?.term_id, apply: () => applyEditItemDiscount(itemId, type, value) }); return; }
     applyEditItemDiscount(itemId, type, value);
+  };
+  // ─── Edit mode: Early payment / Sibling discount buttons add separate Discount lines ───
+  const [editSiblingAmount, setEditSiblingAmount] = useState(0);
+  const [discountProductIds, setDiscountProductIds] = useState<{ early?: string; sibling?: string }>({});
+  useEffect(() => {
+    const sid = (invoice as any)?.student_id;
+    if (!sid) return;
+    let off = false;
+    (async () => {
+      try {
+        const { data } = await (supabase as any).from('products').select('id, metadata').in('metadata->>discount_kind', ['early', 'sibling']);
+        const ids: any = {}; (data || []).forEach((r: any) => { const k = r.metadata?.discount_kind; if (k && !ids[k]) ids[k] = r.id; });
+        let sib = 0;
+        if (accessMode) { const st = (await getCatalog()).students.find((x: any) => x.id === sid); sib = st && Number(st.sibling_count) >= 2 ? siblingDiscountForBranch(st.branch_id) : 0; }
+        else sib = await getSiblingDiscount(sid);
+        if (!off) { setDiscountProductIds(ids); setEditSiblingAmount(sib || 0); }
+      } catch (e) { console.warn('edit discount setup failed', e); }
+    })();
+    return () => { off = true; };
+  }, [(invoice as any)?.id]);
+  const editLineTerm = (item: EditableItem): any => { const tid = item.metadata?.term_id; return tid ? branchTerms.find(t => t.id === tid) : undefined; };
+  const editHasDiscount = (item: EditableItem, kind: 'early' | 'sibling') => editItems.some(x => x.metadata?.discount_kind === kind && x.metadata?.discount_for_item === item.id);
+  const editEarlyAvailable = (item: EditableItem) => (!item.isNew && !item.metadata?.discount_kind && editLineTerm(item) && discountProductIds.early && !editHasDiscount(item, 'early')) ? EARLY_PAYMENT_DISCOUNT : 0;
+  const editSiblingAvailable = (item: EditableItem) => {
+    if (item.isNew || item.metadata?.discount_kind || !editLineTerm(item) || !discountProductIds.sibling || !(editSiblingAmount > 0) || editHasDiscount(item, 'sibling')) return 0;
+    const t = editLineTerm(item); return siblingAmountFor(item.quantity, Number(t.total_weeks) || null, editSiblingAmount) || Math.min(SIBLING_DISCOUNT_PARTIAL, editSiblingAmount);
+  };
+  const addEditDiscount = (item: EditableItem, kind: 'early' | 'sibling') => {
+    const t = editLineTerm(item); if (!t) return;
+    const tw = Number(t.total_weeks) || null;
+    const amt = kind === 'early' ? EARLY_PAYMENT_DISCOUNT : editSiblingAvailable(item);
+    const inRule = kind === 'early' ? earlyPaymentDiscountFor(t.start_date, item.quantity, tw) > 0 : siblingAmountFor(item.quantity, tw, editSiblingAmount) > 0;
+    const label = kind === 'early' ? 'Early Payment Discount' : 'Sibling Discount';
+    const apply = () => setEditItems(prev => {
+      const idx = prev.findIndex(x => x.id === item.id);
+      const row = recalcItem({ id: `new_${kind}_${Date.now()}`, isNew: true, product_id: discountProductIds[kind]!, product_name: label, description: label, quantity: 1, unit_price: -amt, tax_rate: 0, tax_amount: 0, total_amount: -amt, category_name: 'Discount', metadata: { discount_kind: kind, discount_for_item: item.id, discount_term_id: t.id } });
+      const out = [...prev]; out.splice(idx + 1, 0, row); return out;
+    });
+    if (!inRule) {
+      const started = t.start_date && new Date(t.start_date).setHours(0,0,0,0) < new Date().setHours(0,0,0,0);
+      const reason = kind === 'early' ? (started ? 'Term already started: early payment discount applies only when paid on or before the term start date.' : 'Not a full term: early payment discount needs a full 10/12-week term.') : 'Sibling discount needs at least 4 weeks paid on this line.';
+      setDiscountWarn({ reason, amount: amt, productName: item.product_name || item.description, termId: t.id, apply, logReason: `Staff forced ${kind === 'early' ? 'early payment' : 'sibling'} discount (edit): ${reason}` });
+      return;
+    }
+    apply();
   };
   const applyEditItemDiscount = (itemId: string, type: 'percentage' | 'amount', value: number) => {
     setEditItems(prev => prev.map(item => item.id !== itemId ? item : recalcItem({ ...item, discount_type: type, discount_value: value })));
@@ -2354,7 +2399,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                             </TableCell>
                             <TableCell className="px-2"><Input type="number" min={1} value={item.quantity} onChange={(e) => handleEditItemFieldChange(item.id, 'quantity', parseInt(e.target.value) || 1)} className="w-12 h-7 text-xs px-1" /></TableCell>
                             <TableCell className="px-2"><Input type="number" step="0.01" min={0} value={item.unit_price} onChange={(e) => handleEditItemFieldChange(item.id, 'unit_price', parseFloat(e.target.value) || 0)} className="w-16 h-7 text-xs px-1" /></TableCell>
-                            <TableCell className="px-2"><LineDiscountPopover discountType={item.discount_type} discountValue={item.discount_value} onChange={(type, value) => handleEditItemDiscountChange(item.id, type, value)} /></TableCell>
+                            <TableCell className="px-2">{item.metadata?.discount_kind ? <span className="text-muted-foreground">-</span> : <LineDiscountPopover discountType={item.discount_type} discountValue={item.discount_value} onChange={(type, value) => handleEditItemDiscountChange(item.id, type, value)} earlyAvailable={editEarlyAvailable(item)} siblingAvailable={editSiblingAvailable(item)} onAddEarly={() => addEditDiscount(item, 'early')} onAddSibling={() => addEditDiscount(item, 'sibling')} />}</TableCell>
                             <TableCell className="px-2">{availableSizes.length > 0 ? (
                               <Select value={item.size_variant || ''} onValueChange={(v) => handleEditItemFieldChange(item.id, 'size_variant', v)}>
                                 <SelectTrigger className="h-7 w-16 text-xs"><SelectValue placeholder="Size" /></SelectTrigger>
