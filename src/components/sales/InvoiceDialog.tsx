@@ -24,7 +24,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { getAccessInvoiceCatalog, type AccessInvoiceCatalog } from '@/services/invoiceService';
 import { transformProduct } from '@/services/productService';
-import { siblingDiscountForBranch, siblingEligible, siblingAmountFor, siblingDiscountUsed, earlyPaymentDiscountFor, AD_HOC_LESSON_PRODUCT, adHocWeekPrice, classLineUnitPrice } from '@/utils/schoolFeePlan';
+import { siblingDiscountForBranch, siblingEligible, siblingAmountFor, siblingDiscountUsed, earlyPaymentDiscountFor, EARLY_PAYMENT_DISCOUNT, SIBLING_DISCOUNT_PARTIAL, AD_HOC_LESSON_PRODUCT, adHocWeekPrice, classLineUnitPrice } from '@/utils/schoolFeePlan';
 import { canCombineGradingItems } from '@/utils/foundationGrading';
 import { createInvoice, getSiblingDiscount, getInvoiceById, cancelInvoice, deleteInvoice, syncGradingRegistrationsForInvoice, type CreateInvoiceData, type Invoice, type InvoiceItem as ServiceInvoiceItem } from '@/services/invoiceService';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -118,6 +118,8 @@ interface InvoiceItem {
   early_value?: number;
   sibling_removed?: boolean;
   early_removed?: boolean;
+  sibling_forced?: boolean;
+  early_forced?: boolean;
   /** Normal weekly price and 1-week ad-hoc price for class lines. */
   weekly_price?: number;
   adhoc_price?: number;
@@ -1137,7 +1139,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     if (it.weekly_price != null && it.adhoc_price != null && q > 0 && !it.price_override_logged) {
       it.unit_price = classLineUnitPrice(q, it.weekly_price, it.adhoc_price);
     }
-    if (it.sibling_amount && q > 0) {
+    if (it.sibling_amount && q > 0 && !it.sibling_forced) {
       const prevVal = it.sibling_applied ? (it.sibling_value ?? it.sibling_amount) : 0;
       const base = it.discount_type === 'amount' ? (it.discount_value || 0) - prevVal : 0;
       const amt = siblingAmountFor(q, it.term_weeks, it.sibling_amount);
@@ -1149,7 +1151,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         toast.info(`Sibling discount of $${amt.toFixed(2)} applied`);
       }
     }
-    if (it.early_start && q > 0) {
+    if (it.early_start && q > 0 && !it.early_forced) {
       const prevE = it.early_value || 0;
       const e = earlyPaymentDiscountFor(it.early_start, q, it.term_weeks);
       if (e !== prevE && !(it.early_removed && e > 0) && (!it.discount_type || it.discount_type === 'amount')) {
@@ -1237,14 +1239,30 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     n.total = calculateLineTotal(n.quantity || 1, n.unit_price, n.discount_type, n.discount_value);
     return n;
   };
-  const siblingAvailableFor = (it: InvoiceItem) => (!it.sibling_applied && it.sibling_amount) ? siblingAmountFor(it.quantity, it.term_weeks, it.sibling_amount) : 0;
-  const earlyAvailableFor = (it: InvoiceItem) => (!it.early_value && it.early_start) ? earlyPaymentDiscountFor(it.early_start, it.quantity, it.term_weeks) : 0;
+  const siblingRuleAmount = (it: InvoiceItem) => it.sibling_amount ? siblingAmountFor(it.quantity, it.term_weeks, it.sibling_amount) : 0;
+  const earlyRuleAmount = (it: InvoiceItem) => it.early_start ? earlyPaymentDiscountFor(it.early_start, it.quantity, it.term_weeks) : 0;
+  // Buttons always offered on class lines; outside the rules staff confirm an override.
+  const siblingAvailableFor = (it: InvoiceItem) => (!it.sibling_applied && it.sibling_amount) ? (siblingRuleAmount(it) || Math.min(SIBLING_DISCOUNT_PARTIAL, it.sibling_amount)) : 0;
+  const earlyAvailableFor = (it: InvoiceItem) => (!it.early_value && it.early_start) ? (earlyRuleAmount(it) || EARLY_PAYMENT_DISCOUNT) : 0;
   const setLineExtra = (index: number, kind: 'sibling' | 'early', on: boolean) => {
     const cur = items[index]; const m = manualOf(cur);
-    const sib = kind === 'sibling' ? (on ? siblingAvailableFor(cur) : 0) : sibOf(cur);
-    const early = kind === 'early' ? (on ? earlyAvailableFor(cur) : 0) : (cur.early_value || 0);
-    if (!on) logDiscountOverride(`Staff removed ${kind === 'sibling' ? 'sibling' : 'early payment'} discount`, kind === 'sibling' ? sibOf(cur) : (cur.early_value || 0), cur.product_name || cur.description, cur.term_id);
-    setItems(prev => prev.map((x, i) => i !== index ? x : { ...composeDiscount(x, m.type, m.value, sib, early), ...(kind === 'sibling' ? { sibling_removed: !on } : { early_removed: !on }) }));
+    const amt = on ? (kind === 'sibling' ? siblingAvailableFor(cur) : earlyAvailableFor(cur)) : 0;
+    const inRule = kind === 'sibling' ? siblingRuleAmount(cur) > 0 : earlyRuleAmount(cur) > 0;
+    const apply = () => {
+      const sib = kind === 'sibling' ? amt : sibOf(cur);
+      const early = kind === 'early' ? amt : (cur.early_value || 0);
+      setItems(prev => prev.map((x, i) => i !== index ? x : { ...composeDiscount(x, m.type, m.value, sib, early), ...(kind === 'sibling' ? { sibling_removed: !on, sibling_forced: on && !inRule } : { early_removed: !on, early_forced: on && !inRule }) }));
+    };
+    if (!on) { logDiscountOverride(`Staff removed ${kind === 'sibling' ? 'sibling' : 'early payment'} discount`, kind === 'sibling' ? sibOf(cur) : (cur.early_value || 0), cur.product_name || cur.description, cur.term_id); apply(); return; }
+    if (!inRule) {
+      const started = cur.early_start && new Date(cur.early_start).setHours(0,0,0,0) < new Date().setHours(0,0,0,0);
+      const reason = kind === 'early'
+        ? (started ? 'Term already started: early payment discount applies only when paid on or before the term start date.' : 'Not a full term: early payment discount needs a full 10/12-week term.')
+        : 'Sibling discount needs at least 4 weeks paid on this line.';
+      setDiscountWarn({ reason, amount: amt, productName: cur.product_name || cur.description, termId: cur.term_id, apply, logReason: `Staff forced ${kind === 'sibling' ? 'sibling' : 'early payment'} discount: ${reason}` });
+      return;
+    }
+    apply();
   };
   const discountRows = (item: InvoiceItem) => [
     ...(sibOf(item) > 0 ? [{ kind: 'sibling' as const, label: 'Sibling Discount', amt: sibOf(item) }] : []),
