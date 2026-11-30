@@ -25,9 +25,14 @@ export const siblingDiscountForBranch = (branchId?: string | null): number =>
     ? SIBLING_DISCOUNT_YISHUN
     : SIBLING_DISCOUNT_DEFAULT;
 
-/** $10 off when paying on or before the term start date. */
-export const earlyPaymentDiscountFor = (termStartDate?: string | null): number => {
-  if (!termStartDate) return 0;
+/** Early payment discount needs a full 10- or 12-week term. */
+export const EARLY_TERM_WEEKS = [10, 12];
+export const earlyTermWeeksOk = (weeks: number, termWeeks: number | null | undefined): boolean =>
+  !!termWeeks && EARLY_TERM_WEEKS.includes(Number(termWeeks)) && Number(weeks || 0) >= Number(termWeeks);
+
+/** $10 off a full 10/12-week term paid on or before the term start date. */
+export const earlyPaymentDiscountFor = (termStartDate: string | null | undefined, weeks: number, termWeeks: number | null | undefined): number => {
+  if (!termStartDate || !earlyTermWeeksOk(weeks, termWeeks)) return 0;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const start = new Date(termStartDate);
@@ -53,7 +58,7 @@ export const isPartialTerm = (weeks: number, termWeeks: number | null | undefine
 
 /** Early payment discount: full term's weeks, paid on or before the term start date. */
 export const earlyEligible = (weeks: number, termWeeks: number, termStartDate?: string | null, payDate: Date = new Date()): boolean => {
-  if (!termStartDate || !termWeeks || Number(weeks || 0) < termWeeks) return false;
+  if (!termStartDate || !earlyTermWeeksOk(weeks, termWeeks)) return false;
   const d = new Date(payDate); d.setHours(0, 0, 0, 0);
   const start = new Date(termStartDate); start.setHours(0, 0, 0, 0);
   return d <= start;
@@ -93,7 +98,7 @@ export const quotePlan = (plan: FeePaymentPlan, input: PlanQuoteInput): PlanQuot
   const weeks = plan === 'four_weeks' ? FOUR_WEEK_WEEKS : Math.max(1, input.termWeeks || 1);
   const subtotal = Number(input.weeklyPrice || 0) * weeks;
   // Discounts are term-plan only.
-  const early = plan === 'term' ? earlyPaymentDiscountFor(input.termStartDate) : 0;
+  const early = plan === 'term' ? earlyPaymentDiscountFor(input.termStartDate, weeks, input.termWeeks) : 0;
   const sibling = siblingAmountFor(weeks, input.termWeeks, Math.max(0, input.siblingDiscount || 0));
   return {
     plan,

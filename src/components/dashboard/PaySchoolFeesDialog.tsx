@@ -28,7 +28,7 @@ import { toast } from 'sonner';
 import { parseISO, differenceInYears, differenceInMonths, subDays } from 'date-fns';
 import { Term, calculateTeachingWeeks, calculateRemainingTeachingWeeks, isInsideTerm } from '@/services/termCalendarService';
 import { createInvoice, getSiblingDiscount } from '@/services/invoiceService';
-import { siblingAmountFor, siblingDiscountUsed } from '@/utils/schoolFeePlan';
+import { siblingAmountFor, siblingDiscountUsed, earlyPaymentDiscountFor } from '@/utils/schoolFeePlan';
 import { FOUR_WEEK_NOTE, FOUR_WEEK_WEEKS, getLockedPlanForTerm, type FeePaymentPlan } from '@/utils/schoolFeePlan';
 import { createPayment } from '@/services/paymentService';
 
@@ -546,12 +546,8 @@ const PaySchoolFeesDialog: React.FC<PaySchoolFeesDialogProps> = ({
   // (full-term plan only)
   const earlyPaymentDiscount = useMemo(() => {
     if (!selectedTerm || feePlan !== 'term') return 0;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const termStart = new Date(selectedTerm.start_date);
-    termStart.setHours(0, 0, 0, 0);
-    return today <= termStart ? 10 : 0;
-  }, [selectedTerm, feePlan]);
+    return earlyPaymentDiscountFor(selectedTerm.start_date, termWeeks, (selectedTerm as any).total_weeks ?? fullTermWeeks);
+  }, [selectedTerm, feePlan, termWeeks, fullTermWeeks]);
 
   // Sibling discount: 4+ paid weeks, once per student per term.
   const { data: siblingUsedThisTerm = false } = useQuery({
@@ -566,12 +562,8 @@ const PaySchoolFeesDialog: React.FC<PaySchoolFeesDialogProps> = ({
   // Savings shown on the full-term option (regardless of the plan selected)
   const earlyDiscountBase = useMemo(() => {
     if (!selectedTerm) return 0;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const termStart = new Date(selectedTerm.start_date);
-    termStart.setHours(0, 0, 0, 0);
-    return today <= termStart ? 10 : 0;
-  }, [selectedTerm]);
+    return earlyPaymentDiscountFor(selectedTerm.start_date, fullTermWeeks, (selectedTerm as any).total_weeks ?? fullTermWeeks);
+  }, [selectedTerm, fullTermWeeks]);
   const termSavings = earlyDiscountBase + siblingAvailable;
 
   const fullTermPrice = selectedProduct

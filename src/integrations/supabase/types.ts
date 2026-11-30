@@ -8798,6 +8798,15 @@ export type Database = {
           step: number
         }[]
       }
+      _hello_allowed_discounts: {
+        Args: {
+          p_plan: string
+          p_student_id: string
+          p_term_id: string
+          p_weeks: number
+        }
+        Returns: Record<string, unknown>
+      }
       _hello_items_fingerprint: { Args: { p_items: Json }; Returns: string }
       _hello_link_grading_item: { Args: { p_item_id: string }; Returns: string }
       _impl_delete_grading_slot: { Args: { p_id: string }; Returns: undefined }

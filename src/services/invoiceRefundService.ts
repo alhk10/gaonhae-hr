@@ -60,8 +60,18 @@ export const refundLineItem = async (
   const productName = (item.products as any)?.name || item.description;
   // Prorate the line amounts by refunded quantity
   const round2q = (n: number) => Math.round(n * 100) / 100;
-  const refundAmount = round2q(((item.total_amount + item.tax_amount) / itemQty) * refundQty);
-  const refundItemAmount = round2q((item.total_amount / itemQty) * refundQty);
+  // Early payment / sibling discount lines linked to this class line reduce what was actually paid.
+  const { data: linkedDiscounts } = await supabase
+    .from('invoice_items')
+    .select('id, total_amount, metadata')
+    .eq('invoice_id', item.invoice_id)
+    .filter('metadata->>discount_for_item', 'eq', item.id);
+  const activeDiscounts = (linkedDiscounts || []).filter((d: any) => (d.metadata as any)?.refunded !== true);
+  const linkedDiscountTotal = activeDiscounts.reduce((s: number, d: any) => s + Number(d.total_amount || 0), 0);
+  const lineGross = Number(item.total_amount || 0);
+  const discountFactor = lineGross > 0 ? Math.max(0, (lineGross + linkedDiscountTotal) / lineGross) : 1;
+  const refundAmount = round2q(((item.total_amount * discountFactor + item.tax_amount) / itemQty) * refundQty);
+  const refundItemAmount = round2q(((item.total_amount * discountFactor) / itemQty) * refundQty);
   const refundTaxAmount = round2q((item.tax_amount / itemQty) * refundQty);
 
   // 2. Create student credit (positive = credit to student)
@@ -79,6 +89,13 @@ export const refundLineItem = async (
   if (creditError) {
     logger.error('Error creating refund credit', creditError);
     throw new Error(`Failed to create refund credit: ${creditError.message}`);
+  }
+
+  // Mark linked discount lines refunded together with a full refund of their class line.
+  if (isFullRefund) {
+    for (const d of activeDiscounts as any[]) {
+      await supabase.from('invoice_items').update({ metadata: { ...((d.metadata as any) || {}), refunded: true, refunded_at: new Date().toISOString() } }).eq('id', d.id);
+    }
   }
 
   // 3. Deactivate entitlement linked to this item — only on a full refund;

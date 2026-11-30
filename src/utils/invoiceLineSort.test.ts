@@ -12,3 +12,15 @@ equal(order(['Color Belt (Red / 160)', 'Color Belt (Yellow Tip / 160)', 'Color B
 equal(order(['Custom Poom Uniform (150)', 'Custom Poom Uniform (120)', 'Custom Poom Uniform (140)']),
   'Custom Poom Uniform (120) | Custom Poom Uniform (140) | Custom Poom Uniform (150)', 'size order');
 console.log('invoiceLineSort: all passed');
+
+{
+  const rows = [
+    { id: 'c', description: 'Sibling Discount', metadata: { discount_for_item: 'a' } },
+    { id: 'u', description: 'Mouth Guard' },
+    { id: 'a', description: 'Weekday Class — Term 1' },
+    { id: 'b', description: 'Early Payment Discount', metadata: { discount_for_item: 'a' } },
+  ];
+  equal(sortInvoiceLines(rows as any).map((r: any) => r.description).join(' | '),
+    'Weekday Class — Term 1 | Early Payment Discount | Sibling Discount | Mouth Guard', 'discount lines follow their class line');
+}
+console.log('ok');

@@ -1446,7 +1446,7 @@ const PublicHelloChat: React.FC = () => {
       const partialLine = !!fullWeeks && weeks < fullWeeks;
       const siblingForLine = showTerms && (partialLine || !(d.termId && siblingUsedTerms[d.termId])) ? siblingAmountFor(weeks, fullWeeks, siblingDiscount || 0) : 0;
       const planDiscount = showTerms
-        ? (plan === 'term' ? earlyPaymentDiscountFor(term?.start_date) : 0) + siblingForLine
+        ? (plan === 'term' ? earlyPaymentDiscountFor(term?.start_date, weeks, term?.total_weeks) : 0) + siblingForLine
         : 0;
       newCart.push({
         product: p,
@@ -3573,7 +3573,7 @@ const ProductRow: React.FC<{
                 const locked = d.termId ? lockedPlans[d.termId] : null;
                 const plan: FeePaymentPlan = locked === 'four_weeks' ? 'four_weeks' : (d.plan || 'term');
                 const siblingDiscount = d.termId && siblingUsedTerms[d.termId] ? 0 : siblingDiscountRaw;
-                const early = earlyPaymentDiscountFor(selectedTerm?.start_date);
+                const early = earlyPaymentDiscountFor(selectedTerm?.start_date, termWeeks, selectedTerm?.total_weeks);
                 const fourWeekTotal = Math.max(0, weekly * FOUR_WEEK_WEEKS - (siblingDiscount || 0));
                 const termTotal = Math.max(0, weekly * termWeeks - early - (siblingDiscount || 0));
                 return (

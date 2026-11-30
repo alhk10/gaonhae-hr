@@ -1,4 +1,4 @@
-import { siblingAmountFor, siblingEligible, earlyEligible, quotePlan } from './schoolFeePlan';
+import { siblingAmountFor, siblingEligible, earlyEligible, quotePlan, earlyPaymentDiscountFor } from './schoolFeePlan';
 let fail = 0;
 const eq = (n: string, a: unknown, b: unknown) => { if (a !== b) { fail++; console.error('FAIL', n, a, b); } else console.log('ok', n); };
 eq('sibling 3 weeks', siblingEligible(3), false);
@@ -14,4 +14,9 @@ eq('3 weeks sibling $0', siblingAmountFor(3, 10, 20), 0);
 eq('Yishun full term $10', siblingAmountFor(12, 12, 10), 10);
 eq('Yishun 4 weeks $5', siblingAmountFor(4, 12, 10), 5);
 eq('4-week plan no early', quotePlan('four_weeks', { weeklyPrice: 30, termWeeks: 10, termStartDate: '2999-01-01' }).earlyPaymentDiscount, 0);
+eq('early full 10-week term', earlyPaymentDiscountFor('2999-01-01', 10, 10), 10);
+eq('early full 12-week term', earlyPaymentDiscountFor('2999-01-01', 12, 12), 10);
+eq('early not for 11-week term', earlyPaymentDiscountFor('2999-01-01', 11, 11), 0);
+eq('early not for 8-week term', earlyEligible(8, 8, '2999-01-01', new Date('2026-10-01')), false);
+eq('early not after start', earlyPaymentDiscountFor('2000-01-01', 10, 10), 0);
 if (fail) process.exit(1);

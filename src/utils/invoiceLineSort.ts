@@ -42,7 +42,19 @@ export function compareInvoiceLines(a?: string | null, b?: string | null): numbe
 
 /** Returns a new array in display order; never mutates the input. */
 export function sortInvoiceLines<T extends { description?: string | null }>(items: T[]): T[] {
-  return items.map((it, i) => ({ it, i }))
+  const sorted = items.map((it, i) => ({ it, i }))
     .sort((x, y) => compareInvoiceLines(x.it.description, y.it.description) || x.i - y.i)
     .map(x => x.it);
+  // Early payment / sibling discount lines sit directly under the class line they belong to.
+  const parentOf = (it: T) => (it as any)?.metadata?.discount_for_item as string | undefined;
+  const ids = new Set(sorted.map(it => (it as any)?.id).filter(Boolean));
+  const linked = sorted.filter(it => parentOf(it) && ids.has(parentOf(it)));
+  if (!linked.length) return sorted;
+  const out: T[] = [];
+  sorted.filter(it => !linked.includes(it)).forEach(it => {
+    out.push(it);
+    const id = (it as any)?.id;
+    if (id) linked.filter(d => parentOf(d) === id).forEach(d => out.push(d));
+  });
+  return out;
 }

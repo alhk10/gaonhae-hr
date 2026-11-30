@@ -24,7 +24,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { getAccessInvoiceCatalog, type AccessInvoiceCatalog } from '@/services/invoiceService';
 import { transformProduct } from '@/services/productService';
-import { siblingDiscountForBranch, siblingEligible, siblingAmountFor, siblingDiscountUsed, AD_HOC_LESSON_PRODUCT, adHocWeekPrice, classLineUnitPrice } from '@/utils/schoolFeePlan';
+import { siblingDiscountForBranch, siblingEligible, siblingAmountFor, siblingDiscountUsed, earlyPaymentDiscountFor, AD_HOC_LESSON_PRODUCT, adHocWeekPrice, classLineUnitPrice } from '@/utils/schoolFeePlan';
 import { canCombineGradingItems } from '@/utils/foundationGrading';
 import { createInvoice, getSiblingDiscount, getInvoiceById, cancelInvoice, deleteInvoice, syncGradingRegistrationsForInvoice, type CreateInvoiceData, type Invoice, type InvoiceItem as ServiceInvoiceItem } from '@/services/invoiceService';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -113,6 +113,9 @@ interface InvoiceItem {
   sibling_value?: number;
   term_weeks?: number;
   sibling_applied?: boolean;
+  /** Early payment discount on this line (full 10/12-week term on or before term start). */
+  early_start?: string;
+  early_value?: number;
   /** Normal weekly price and 1-week ad-hoc price for class lines. */
   weekly_price?: number;
   adhoc_price?: number;
@@ -1077,6 +1080,12 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       }
     }
 
+    const earlyAmt = selectedCategory?.name === 'Classes' && term ? earlyPaymentDiscountFor((term as any).start_date, newItem.quantity, Number((term as any).total_weeks) || null) : 0;
+    if (earlyAmt > 0) {
+      siblingDiscountType = 'amount'; siblingDiscountValue = (siblingDiscountValue || 0) + earlyAmt;
+      toast.info(`Early payment discount of $${earlyAmt.toFixed(2)} auto-applied`);
+    }
+
     let weeklyPrice: number | undefined; let adhocPrice: number | undefined; let unitPrice = newItem.unit_price;
     if (selectedCategory?.name === 'Classes' && term) {
       const adhoc = products.find(p => p.name === AD_HOC_LESSON_PRODUCT);
@@ -1098,7 +1107,8 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       grading_slot_id: newItem.grading_slot_id || undefined, grading_slot_title: gradingSlot?.title || undefined,
       selected_class_slots: selectedClassSlots.length > 0 ? [...selectedClassSlots] : undefined,
       discount_type: siblingDiscountType, discount_value: siblingDiscountValue,
-      sibling_amount: siblingAmount, sibling_applied: !!siblingDiscountValue, sibling_value: siblingDiscountValue, term_weeks: Number((term as any)?.total_weeks) || undefined,
+      sibling_amount: siblingAmount, sibling_applied: !!siblingDiscountValue && (siblingDiscountValue - earlyAmt) > 0, sibling_value: siblingDiscountValue ? (siblingDiscountValue - earlyAmt) || undefined : undefined,
+      early_start: (term as any)?.start_date, early_value: earlyAmt || undefined, term_weeks: Number((term as any)?.total_weeks) || undefined,
       total: lineTotal
     };
     setItems([...items, item]);
@@ -1125,6 +1135,17 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       } else if (amt > 0 && amt !== prevVal && (it.sibling_applied || !it.discount_type || it.discount_type === 'amount')) {
         it.sibling_applied = true; it.sibling_value = amt; it.discount_type = 'amount'; it.discount_value = base + amt;
         toast.info(`Sibling discount of $${amt.toFixed(2)} applied`);
+      }
+    }
+    if (it.early_start && q > 0) {
+      const prevE = it.early_value || 0;
+      const e = earlyPaymentDiscountFor(it.early_start, q, it.term_weeks);
+      if (e !== prevE && (!it.discount_type || it.discount_type === 'amount')) {
+        const base = (it.discount_value || 0) - prevE;
+        it.early_value = e || undefined;
+        it.discount_value = base + e > 0 ? base + e : undefined;
+        it.discount_type = it.discount_value ? 'amount' : undefined;
+        toast.info(e > 0 ? `Early payment discount of $${e.toFixed(2)} applied` : 'Early payment discount removed: needs a full 10/12-week term');
       }
     }
     it.total = calculateLineTotal(q || 1, it.unit_price, it.discount_type, it.discount_value);
@@ -1281,7 +1302,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         return {
           product_id: item.product_id, description: item.description, quantity: item.quantity, unit_price: item.unit_price,
           size_variant: item.size_variant || undefined, total_override: item.total,
-          metadata: { ...(item.term_id ? { term_id: item.term_id } : {}), ...(item.selected_class_slots?.length ? { selected_class_slots: item.selected_class_slots } : {}), ...(item.grading_slot_id ? { grading_slot_id: item.grading_slot_id } : {}), ...(ld ? { line_discount: ld } : {}), ...(item.color_variant ? { color_variant: item.color_variant, ...(leByProduct[item.product_id] ? { design: item.color_variant, limited_edition: true } : {}) } : {}), ...(item.sibling_applied && item.sibling_amount ? { sibling_discount: true, sibling_discount_amount: item.sibling_value ?? item.sibling_amount } : {}), ...(canShareBranches && sharedBranchIds.length && categories.find(c => c.id === products.find(p => p.id === item.product_id)?.category_id)?.name === 'Classes' ? { valid_branch_ids: Array.from(new Set([formData.branch_id, ...sharedBranchIds])) } : {}) }
+          metadata: { ...(item.term_id ? { term_id: item.term_id } : {}), ...(item.selected_class_slots?.length ? { selected_class_slots: item.selected_class_slots } : {}), ...(item.grading_slot_id ? { grading_slot_id: item.grading_slot_id } : {}), ...(ld ? { line_discount: ld } : {}), ...(item.color_variant ? { color_variant: item.color_variant, ...(leByProduct[item.product_id] ? { design: item.color_variant, limited_edition: true } : {}) } : {}), ...(item.sibling_applied && item.sibling_amount ? { sibling_discount: true, sibling_discount_amount: item.sibling_value ?? item.sibling_amount } : {}), ...(item.early_value && item.discount_type === 'amount' ? { early_payment_discount: true, early_payment_discount_amount: item.early_value } : {}), ...(canShareBranches && sharedBranchIds.length && categories.find(c => c.id === products.find(p => p.id === item.product_id)?.category_id)?.name === 'Classes' ? { valid_branch_ids: Array.from(new Set([formData.branch_id, ...sharedBranchIds])) } : {}) }
         };
       });
 
@@ -1476,7 +1497,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   };
 
   const handleRemoveEditItem = (itemId: string) => {
-    setEditItems(prev => prev.filter(i => i.id !== itemId));
+    setEditItems(prev => prev.filter(i => i.id !== itemId && (i as any).metadata?.discount_for_item !== itemId));
     setEditingClassSlots(prev => { const n = { ...prev }; delete n[itemId]; return n; });
   };
 
