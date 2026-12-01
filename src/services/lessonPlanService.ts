@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { accessPassword } from '@/services/lessonBookingService';
 
-export interface LessonActivity { id?: string; duration_minutes: number; title: string; image_url: string | null; link_url: string | null }
+export interface LessonActivity { id?: string; duration_minutes: number; title: string; image_url: string | null; link_url: string | null; description?: string | null }
 export interface LessonPlan { id?: string; term_id: string; week_number: number; title: string; notes: string | null; activities: LessonActivity[] }
 export interface LessonPlanTerm { id: string; name: string; start_date: string; end_date: string; total_weeks?: number | null; breaks?: { start_date: string; end_date: string }[] }
 

@@ -120,6 +120,7 @@ const LessonPlanTab: React.FC<Props> = ({ lockedBranchId, branches, canEdit }) =
                     <span className="text-xs font-semibold w-14 shrink-0">{a.duration_minutes} min</span>
                     <div className="flex-1 min-w-0 space-y-1">
                       <p className="text-sm break-words">{a.title || '—'}</p>
+                      {a.description && <p className="text-xs text-muted-foreground whitespace-pre-wrap break-words">{a.description}</p>}
                       {a.link_url && <a href={a.link_url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary inline-flex items-center gap-1 break-all"><ExternalLink className="h-3 w-3 shrink-0" />{a.link_url}</a>}
                     </div>
                     {a.image_url && <button type="button" onClick={() => setZoom(a.image_url)} aria-label="View image"><img src={a.image_url} alt="" className="h-14 w-14 rounded object-cover border" /></button>}

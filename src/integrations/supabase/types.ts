@@ -3914,6 +3914,7 @@ export type Database = {
       lesson_plan_activities: {
         Row: {
           created_at: string
+          description: string | null
           duration_minutes: number
           id: string
           image_url: string | null
@@ -3926,6 +3927,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          description?: string | null
           duration_minutes?: number
           id?: string
           image_url?: string | null
@@ -3937,6 +3939,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          description?: string | null
           duration_minutes?: number
           id?: string
           image_url?: string | null

@@ -15,7 +15,7 @@ interface Props {
   onSave: (plan: LessonPlan) => Promise<void>;
 }
 
-const blankActivity = (): LessonActivity => ({ duration_minutes: 10, title: '', image_url: null, link_url: null });
+const blankActivity = (): LessonActivity => ({ duration_minutes: 10, title: '', image_url: null, link_url: null, description: null });
 
 const LessonPlanDialog: React.FC<Props> = ({ open, onOpenChange, initial, onSave }) => {
   const [title, setTitle] = useState('');
@@ -53,7 +53,7 @@ const LessonPlanDialog: React.FC<Props> = ({ open, onOpenChange, initial, onSave
     setSaving(true);
     try {
       await onSave({ ...initial!, title: title.trim(), notes: notes.trim() || null,
-        activities: rows.filter((r) => r.title.trim() || r.image_url || r.link_url) });
+        activities: rows.filter((r) => r.title.trim() || r.description?.trim() || r.image_url || r.link_url) });
       onOpenChange(false);
     } catch (e: any) { toast.error(e.message || 'Could not save plan'); }
     finally { setSaving(false); }
@@ -93,6 +93,7 @@ const LessonPlanDialog: React.FC<Props> = ({ open, onOpenChange, initial, onSave
                   <Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label="Move down" onClick={() => move(i, 1)}><ArrowDown className="h-4 w-4" /></Button>
                   <Button type="button" size="icon" variant="ghost" className="h-8 w-8 text-destructive" aria-label="Remove activity" onClick={() => setRows((x) => x.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
                 </div>
+                <Textarea rows={2} className="text-sm min-h-[56px]" placeholder="Description (optional)" aria-label={`Description ${i + 1}`} value={r.description || ''} onChange={(e) => patch(i, { description: e.target.value || null })} />
                 <div className="flex flex-wrap gap-2 items-center">
                   <Input className="h-8 flex-1 min-w-[180px]" placeholder="Link (https://…)" aria-label={`Link ${i + 1}`} value={r.link_url || ''} onChange={(e) => patch(i, { link_url: e.target.value || null })} />
                   {r.image_url ? (
