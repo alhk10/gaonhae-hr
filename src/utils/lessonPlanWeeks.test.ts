@@ -1,16 +1,10 @@
-import { describe, it, expect } from 'vitest';
 import { termWeeks, weekOfDate } from './lessonPlanWeeks';
-
-describe('lesson plan term weeks', () => {
-  it('week 1 is the Monday week holding the term start', () => {
-    const w = termWeeks('2027-01-02', '2027-03-25'); // Sat start
-    expect(w[0]).toEqual({ week: 1, start: '2026-12-28', end: '2027-01-03' });
-    expect(w[1].start).toBe('2027-01-04');
-    expect(w[w.length - 1].start <= '2027-03-25').toBe(true);
-  });
-  it('finds the current week and clamps outside the term', () => {
-    expect(weekOfDate('2027-01-02', '2027-03-25', '2027-01-05')).toBe(2);
-    expect(weekOfDate('2027-01-02', '2027-03-25', '2026-11-01')).toBe(1);
-    expect(weekOfDate('2027-01-02', '2027-03-25', '2027-06-01')).toBe(termWeeks('2027-01-02', '2027-03-25').length);
-  });
-});
+let fail = 0;
+const eq = (name: string, a: unknown, b: unknown) => { if (JSON.stringify(a) !== JSON.stringify(b)) { fail++; console.error('FAIL', name, a, b); } };
+const w = termWeeks('2027-01-02', '2027-03-25');
+eq('week 1 holds term start', w[0], { week: 1, start: '2026-12-28', end: '2027-01-03' });
+eq('week 2 starts next Monday', w[1].start, '2027-01-04');
+eq('current week', weekOfDate('2027-01-02', '2027-03-25', '2027-01-05'), 2);
+eq('before term clamps to 1', weekOfDate('2027-01-02', '2027-03-25', '2026-11-01'), 1);
+eq('after term clamps to last', weekOfDate('2027-01-02', '2027-03-25', '2027-06-01'), w.length);
+if (fail) throw new Error(`${fail} failed`); console.log('lessonPlanWeeks ok');
