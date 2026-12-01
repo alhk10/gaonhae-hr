@@ -3911,6 +3911,96 @@ export type Database = {
         }
         Relationships: []
       }
+      lesson_plan_activities: {
+        Row: {
+          created_at: string
+          duration_minutes: number
+          id: string
+          image_url: string | null
+          link_url: string | null
+          plan_id: string
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          duration_minutes?: number
+          id?: string
+          image_url?: string | null
+          link_url?: string | null
+          plan_id: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          duration_minutes?: number
+          id?: string
+          image_url?: string | null
+          link_url?: string | null
+          plan_id?: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_plan_activities_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "lesson_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lesson_plans: {
+        Row: {
+          branch_id: string
+          created_at: string
+          id: string
+          notes: string | null
+          sort_order: number
+          term_id: string
+          title: string
+          updated_at: string
+          week_number: number
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          sort_order?: number
+          term_id: string
+          title: string
+          updated_at?: string
+          week_number: number
+        }
+        Update: {
+          branch_id?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          sort_order?: number
+          term_id?: string
+          title?: string
+          updated_at?: string
+          week_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_plans_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "term_calendars"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       letter_templates: {
         Row: {
           address: string | null
@@ -9520,6 +9610,18 @@ export type Database = {
       access_invoice_student_credit: {
         Args: { p_invoice_id: string; p_password: string }
         Returns: number
+      }
+      access_lesson_plan_delete: {
+        Args: { p_password: string; p_plan_id: string }
+        Returns: undefined
+      }
+      access_lesson_plan_save: {
+        Args: { p_password: string; p_plan: Json }
+        Returns: string
+      }
+      access_lesson_plans: {
+        Args: { p_branch_id: string; p_password: string }
+        Returns: Json
       }
       access_limited_edition_delete: {
         Args: { p_id: string; p_password: string }

@@ -28,6 +28,7 @@ import { Lock, Unlock, Trash2, Pencil, Download, CheckCircle, XCircle, Award, Al
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import AttendanceTab from '@/components/attendance/AttendanceTab';
+import LessonPlanTab from '@/components/lessonPlan/LessonPlanTab';
 import RefundAsCreditDialog from '@/components/sales/RefundAsCreditDialog';
 import StatusBadge, { normalizeStatus } from '@/components/grading-list/StatusBadge';
 import { getPublicStudentDirectory } from '@/services/studentDirectoryService';
@@ -1580,6 +1581,7 @@ const PublicGradingList: React.FC = () => {
             <TabsTrigger value="summary">Summary</TabsTrigger>
             <TabsTrigger value="students">Students</TabsTrigger>
             <TabsTrigger value="attendance">Attendance</TabsTrigger>
+            <TabsTrigger value="lesson-plan">Lesson Plan</TabsTrigger>
             <TabsTrigger value="school-fees">School Fees</TabsTrigger>
             <TabsTrigger value="grading">Grading</TabsTrigger>
             <TabsTrigger value="competitions">Competitions</TabsTrigger>
@@ -1611,6 +1613,13 @@ const PublicGradingList: React.FC = () => {
               lockedBranchId={lockedBranchId ?? undefined}
               branches={(publicBranches as any[]).map((b) => ({ id: b.id, name: b.name }))}
               canEdit={editMode}
+            />
+          </TabsContent>
+          <TabsContent value="lesson-plan" className="mt-4">
+            <LessonPlanTab
+              lockedBranchId={lockedBranchId ?? undefined}
+              branches={(publicBranches as any[]).map((b) => ({ id: b.id, name: b.name }))}
+              canEdit={editMode && !viewOnly}
             />
           </TabsContent>
           <TabsContent value="students" className="mt-4">
