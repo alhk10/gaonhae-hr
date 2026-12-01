@@ -3,7 +3,7 @@ import { accessPassword } from '@/services/lessonBookingService';
 
 export interface LessonActivity { id?: string; duration_minutes: number; title: string; image_url: string | null; link_url: string | null }
 export interface LessonPlan { id?: string; term_id: string; week_number: number; title: string; notes: string | null; activities: LessonActivity[] }
-export interface LessonPlanTerm { id: string; name: string; start_date: string; end_date: string }
+export interface LessonPlanTerm { id: string; name: string; start_date: string; end_date: string; total_weeks?: number | null; breaks?: { start_date: string; end_date: string }[] }
 
 const rpc = async <T,>(fn: string, args: Record<string, unknown>): Promise<T> => {
   const { data, error } = await (supabase.rpc as any)(fn, args);

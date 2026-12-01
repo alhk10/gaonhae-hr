@@ -37,11 +37,11 @@ const LessonPlanTab: React.FC<Props> = ({ lockedBranchId, branches, canEdit }) =
     const cur = terms.find((t) => today >= t.start_date && today <= t.end_date)
       || terms.find((t) => t.start_date > today) || terms[terms.length - 1];
     setTermId(cur.id);
-    setWeek(weekOfDate(cur.start_date, cur.end_date, today));
+    setWeek(weekOfDate(termWeeks(cur.start_date, cur.end_date, cur.breaks, cur.total_weeks), today));
   }, [terms, termId, today]);
 
   const term = terms.find((t) => t.id === termId);
-  const weeks = useMemo(() => (term ? termWeeks(term.start_date, term.end_date) : []), [term]);
+  const weeks = useMemo(() => (term ? termWeeks(term.start_date, term.end_date, term.breaks, term.total_weeks) : []), [term]);
   const wk = weeks.find((w) => w.week === week) || weeks[0];
   const plans = (data?.plans || []).filter((p) => p.term_id === termId && p.week_number === wk?.week);
   const prevPlans = (data?.plans || []).filter((p) => p.term_id === termId && p.week_number === (wk?.week || 0) - 1);
