@@ -113,8 +113,12 @@ const getVariantArray = (product: ChatProduct, key: string): string[] => {
 };
 
 // Branch price (guards override → branch price rule → base) always wins.
-const getDisplayPrice = (product: ChatProduct, _country?: string | null): number =>
-  Number(product.branch_price || 0);
+// Scheduled "new price from term" (product_term_prices) wins for that term onward.
+const helloTermPrices = new Map<string, number>();
+const getDisplayPrice = (product: ChatProduct, _country?: string | null, termId?: string | null): number => {
+  const tp = termId ? helloTermPrices.get(`${product.product_id}:${termId}`) : undefined;
+  return tp != null ? tp : Number(product.branch_price || 0);
+};
 
 const isPreorderProduct = (product: ChatProduct): boolean => product.metadata?.is_preorder === true;
 
@@ -337,6 +341,18 @@ const PublicHelloChat: React.FC = () => {
   });
 
   const branch = useMemo(() => branches.find(b => b.id === branchId), [branches, branchId]);
+  const [termPricesVersion, setTermPricesVersion] = useState(0);
+  useEffect(() => {
+    if (!branchId) return;
+    let cancelled = false;
+    supabase.rpc('get_term_unit_prices' as any, { p_branch_id: branchId }).then(({ data }) => {
+      if (cancelled) return;
+      helloTermPrices.clear();
+      ((data as any[]) || []).forEach(r => helloTermPrices.set(`${r.product_id}:${r.term_id}`, Number(r.unit_price)));
+      setTermPricesVersion(v => v + 1);
+    });
+    return () => { cancelled = true; };
+  }, [branchId]);
   const { visible: localBranches, toggle: showAllBranches } = useLocalBranches(branches, (b: any) => b.country, branchId, (b: any) => b.id);
   const curSym = branch?.country?.toLowerCase() === 'australia' ? 'A$' : 'S$';
 
@@ -813,10 +829,10 @@ const PublicHelloChat: React.FC = () => {
 
   const cartTotal = useMemo(
     () => cart.reduce(
-      (s, c) => s + Math.max(0, getDisplayPrice(c.product, branch?.country) * c.qty - (c.discount || 0)),
+      (s, c) => s + Math.max(0, getDisplayPrice(c.product, branch?.country, c.termId) * c.qty - (c.discount || 0)),
       0,
     ),
-    [cart, branch?.country],
+    [cart, branch?.country, termPricesVersion],
   );
 
   // Sibling discount for the matched student (term payments only)
@@ -1125,7 +1141,7 @@ const PublicHelloChat: React.FC = () => {
           term_id: c.termId ?? null,
           term_name: c.termName ?? null,
           qty: c.qty,
-          unit_price: getDisplayPrice(c.product, branch?.country),
+          unit_price: getDisplayPrice(c.product, branch?.country, c.termId),
           payment_plan: c.plan ?? null,
           discount: c.discount || 0,
         })),
@@ -3568,7 +3584,7 @@ const ProductRow: React.FC<{
               </Select>
 
               {(() => {
-                const weekly = getDisplayPrice(product, branchCountry);
+                const weekly = getDisplayPrice(product, branchCountry, d.termId);
                 const termWeeks = Math.max(1, selectedTerm?.remaining_weeks ?? selectedTerm?.total_weeks ?? 1);
                 const locked = d.termId ? lockedPlans[d.termId] : null;
                 const plan: FeePaymentPlan = locked === 'four_weeks' ? 'four_weeks' : (d.plan || 'term');
@@ -3643,9 +3659,9 @@ const ProductRow: React.FC<{
               />
               {isSchoolFees && (
                 <p className="text-xs font-semibold">
-                  ${(getDisplayPrice(product, branchCountry) * Math.max(1, d.qty || 1)).toFixed(2)}
+                  ${(getDisplayPrice(product, branchCountry, d.termId) * Math.max(1, d.qty || 1)).toFixed(2)}
                   <span className="ml-1 text-[11px] font-normal text-muted-foreground">
-                    ({Math.max(1, d.qty || 1)} × ${getDisplayPrice(product, branchCountry).toFixed(2)})
+                    ({Math.max(1, d.qty || 1)} × ${getDisplayPrice(product, branchCountry, d.termId).toFixed(2)})
                   </span>
                 </p>
               )}

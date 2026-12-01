@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public._product_term_price(uuid, text, uuid) TO anon, authenticated;

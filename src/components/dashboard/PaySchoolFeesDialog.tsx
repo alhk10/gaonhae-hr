@@ -387,7 +387,18 @@ const PaySchoolFeesDialog: React.FC<PaySchoolFeesDialogProps> = ({
   const gradingEligible = gradingSlots.length > 0 && !!gradingProduct && !existingGradingInvoice && !!isReadyForGrading;
 
   // Get selected product
-  const selectedProduct = classProducts.find(p => p.id === selectedProductId);
+  // Scheduled "new price from term" overrides the branch price for that term onward.
+  const { data: termPriceMap } = useQuery({
+    queryKey: ['term-unit-prices', student.branch_id],
+    queryFn: async () => {
+      const { data } = await supabase.rpc('get_term_unit_prices' as any, { p_branch_id: student.branch_id });
+      return new Map<string, number>(((data as any[]) || []).map(r => [`${r.product_id}:${r.term_id}`, Number(r.unit_price)]));
+    },
+    enabled: !!student.branch_id,
+  });
+  const baseSelectedProduct = classProducts.find(p => p.id === selectedProductId);
+  const termPrice = baseSelectedProduct && selectedTermId ? termPriceMap?.get(`${baseSelectedProduct.id}:${selectedTermId}`) : undefined;
+  const selectedProduct = baseSelectedProduct && termPrice != null ? { ...baseSelectedProduct, effective_price: termPrice } : baseSelectedProduct;
   const selectedGradingSlot = gradingSlots.find(s => s.id === selectedGradingSlotId);
 
   // Auto-fill from previous enrollment or previous invoice metadata

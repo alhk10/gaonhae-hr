@@ -5076,6 +5076,51 @@ export type Database = {
         }
         Relationships: []
       }
+      product_term_prices: {
+        Row: {
+          branch_id: string | null
+          created_at: string
+          created_by: string | null
+          from_term: number
+          from_year: number
+          id: string
+          price: number
+          product_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          from_term: number
+          from_year: number
+          id?: string
+          price: number
+          product_id: string
+          updated_at?: string
+        }
+        Update: {
+          branch_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          from_term?: number
+          from_year?: number
+          id?: string
+          price?: number
+          product_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_term_prices_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_variant_types: {
         Row: {
           code: string
@@ -9133,6 +9178,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      _product_term_price: {
+        Args: { p_branch_id: string; p_product_id: string; p_term_id: string }
+        Returns: number
+      }
       _remember_student_email: {
         Args: { p_email: string; p_student_id: string }
         Returns: undefined
@@ -9199,6 +9248,10 @@ export type Database = {
       _term_coverage: {
         Args: { p_student_id: string; p_term_id: string }
         Returns: Json
+      }
+      _term_key: {
+        Args: { p_name: string; p_term_number: number; p_year: number }
+        Returns: number
       }
       _term_paid_weeks: {
         Args: { p_student_id: string; p_term_id: string }
@@ -9539,6 +9592,21 @@ export type Database = {
       access_pending_certificates: {
         Args: { p_password: string }
         Returns: Json
+      }
+      access_product_term_price_delete: {
+        Args: { p_id: string; p_password: string }
+        Returns: undefined
+      }
+      access_product_term_price_set: {
+        Args: {
+          p_branch_id: string
+          p_from_term: number
+          p_from_year: number
+          p_password: string
+          p_price: number
+          p_product_id: string
+        }
+        Returns: string
       }
       access_progress_card_get: {
         Args: { p_password: string; p_student_id: string; p_term_id: string }
@@ -11614,6 +11682,14 @@ export type Database = {
       get_submission_match_event_detail: {
         Args: { p_event_id: string }
         Returns: Json
+      }
+      get_term_unit_prices: {
+        Args: { p_branch_id: string }
+        Returns: {
+          product_id: string
+          term_id: string
+          unit_price: number
+        }[]
       }
       gst_rate_for_branch: { Args: { p_branch_id: string }; Returns: number }
       has_admin_access: { Args: { permission_type: string }; Returns: boolean }

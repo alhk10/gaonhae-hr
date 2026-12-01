@@ -29,8 +29,11 @@ import {
   Download,
   Upload,
   FileDown,
-  MoreHorizontal
+  MoreHorizontal,
+  CalendarClock
 } from 'lucide-react';
+import { TermPriceScheduleDialog } from './TermPriceScheduleDialog';
+import { termLabel } from '@/utils/termPrice';
 import { getProducts, Product, getProductCategories, deleteProduct } from '@/services/productService';
 import { getProductInventory, ProductInventory } from '@/services/inventoryService';
 import { bulkUpdateProductStatus, bulkDeleteProducts } from '@/services/productStatsService';
@@ -72,6 +75,13 @@ const ProductManagementList: React.FC<ProductManagementListProps> = ({ onDataCha
   const [bulkLoading, setBulkLoading] = useState(false);
   const [showCategoriesDialog, setShowCategoriesDialog] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
+  const [termPriceProduct, setTermPriceProduct] = useState<Product | null>(null);
+  const [termPrices, setTermPrices] = useState<Array<{ product_id: string; from_year: number; from_term: number; price: number }>>([]);
+  const loadTermPrices = async () => {
+    const { data } = await supabase.from('product_term_prices' as any).select('product_id, from_year, from_term, price').order('from_year').order('from_term');
+    setTermPrices((data as any[]) || []);
+  };
+  useEffect(() => { loadTermPrices(); }, []);
   
   const itemsPerPage = 20;
 
@@ -565,6 +575,9 @@ const ProductManagementList: React.FC<ProductManagementListProps> = ({ onDataCha
                              S${product.base_price?.toFixed(2) || '0.00'}
                            </div>
                            <div className="text-xs text-muted-foreground">Base price</div>
+                           {(() => { const next = termPrices.find(t => t.product_id === product.id); return next ? (
+                             <Badge variant="outline" className="mt-1 text-[10px] bg-amber-500/10 text-amber-700">New price from {termLabel(next.from_year, next.from_term)}: ${Number(next.price).toFixed(2)}</Badge>
+                           ) : null; })()}
                          </TableCell>
                          <TableCell>
                            {product.is_service ? (
@@ -598,6 +611,14 @@ const ProductManagementList: React.FC<ProductManagementListProps> = ({ onDataCha
                               title="Edit"
                             >
                               <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setTermPriceProduct(product)}
+                              title="New price from term"
+                            >
+                              <CalendarClock className="w-4 h-4" />
                             </Button>
                             {!product.is_service && (
                               <Button
@@ -703,6 +724,17 @@ const ProductManagementList: React.FC<ProductManagementListProps> = ({ onDataCha
           baseTaxRate={Number(branchPricingProduct.tax_rate) || 8}
           open={!!branchPricingProduct}
           onOpenChange={(open) => !open && setBranchPricingProduct(null)}
+        />
+      )}
+
+      {termPriceProduct && (
+        <TermPriceScheduleDialog
+          productId={termPriceProduct.id}
+          productName={termPriceProduct.name}
+          basePrice={Number(termPriceProduct.base_price) || 0}
+          open={!!termPriceProduct}
+          onOpenChange={(o) => !o && setTermPriceProduct(null)}
+          onChanged={loadTermPrices}
         />
       )}
 

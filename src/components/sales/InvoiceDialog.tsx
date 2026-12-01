@@ -861,6 +861,38 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     } catch { return null; }
   };
 
+  // Scheduled "new price from term" (product_term_prices) per branch: key `${productId}:${termId}`.
+  const termPriceCache = useRef<Record<string, Promise<Map<string, number>>>>({});
+  const getTermPrice = async (productId: string, branchId: string, termId?: string | null): Promise<number | null> => {
+    if (!productId || !branchId || !termId) return null;
+    try {
+      if (!termPriceCache.current[branchId]) {
+        termPriceCache.current[branchId] = (async () => {
+          const { data, error } = await supabase.rpc('get_term_unit_prices' as any, { p_branch_id: branchId });
+          if (error) throw error;
+          return new Map<string, number>(((data as any[]) || []).map(r => [`${r.product_id}:${r.term_id}`, Number(r.unit_price)]));
+        })().catch(e => { delete termPriceCache.current[branchId]; throw e; });
+      }
+      const v = (await termPriceCache.current[branchId]).get(`${productId}:${termId}`);
+      return v == null || isNaN(v) ? null : v;
+    } catch { return null; }
+  };
+  // Keep the new line's price on the term's scheduled price when a term is picked.
+  useEffect(() => {
+    const pid = newItem.product_id, tid = newItem.term_id, bid = formData.branch_id;
+    if (!pid || !bid) return;
+    let cancelled = false;
+    (async () => {
+      const tp = await getTermPrice(pid, bid, tid);
+      const locked = Number(products.find(p => p.id === pid)?.base_price) > 0;
+      if (tp == null && !locked) return;
+      const price = tp ?? (await getBranchPrice(pid, bid)) ?? products.find(p => p.id === pid)?.base_price ?? null;
+      if (!cancelled && price != null) setNewItem(prev => (prev.product_id === pid && prev.term_id === tid && prev.unit_price !== price ? { ...prev, unit_price: price } : prev));
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newItem.product_id, newItem.term_id, formData.branch_id]);
+
   const checkExistingGradingInvoice = async (studentId: string, productId: string) => {
     const sixtyDaysAgo = new Date();
     sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - GRADING_DUPLICATE_CHECK_DAYS);
@@ -1104,7 +1136,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     if (selectedCategory?.name === 'Classes' && term) {
       const adhoc = products.find(p => p.name === AD_HOC_LESSON_PRODUCT);
       if (adhoc) {
-        const bp = formData.branch_id ? await getBranchPrice(adhoc.id, formData.branch_id) : null;
+        const bp = formData.branch_id ? ((await getTermPrice(adhoc.id, formData.branch_id, newItem.term_id)) ?? (await getBranchPrice(adhoc.id, formData.branch_id))) : null;
         weeklyPrice = newItem.unit_price;
         adhocPrice = adHocWeekPrice((product as any).lessons_per_week, bp ?? adhoc.base_price);
         unitPrice = classLineUnitPrice(newItem.quantity, weeklyPrice, adhocPrice);
