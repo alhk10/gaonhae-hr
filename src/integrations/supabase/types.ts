@@ -9539,10 +9539,13 @@ export type Database = {
           created_at: string
           discount_amount: number
           id: string
+          invoice_id: string
+          invoice_number: string
           password_label: string
           product_name: string
           reason: string
           seen_at: string
+          student_id: string
           student_name: string
           term_name: string
         }[]
@@ -9571,10 +9574,13 @@ export type Database = {
           branch_name: string
           created_at: string
           id: string
+          invoice_id: string
+          invoice_number: string
           paid_weeks: number
           password_label: string
           removed_at: string
           seen_at: string
+          student_id: string
           student_name: string
           term_name: string
           term_weeks: number

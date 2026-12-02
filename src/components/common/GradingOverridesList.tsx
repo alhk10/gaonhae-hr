@@ -6,12 +6,16 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/utils/dateFormat';
 import { toast } from 'sonner';
+import StudentProfileDialog from '@/components/grading-list/StudentProfileDialog';
+import InvoiceDetailDialog from '@/components/grading-list/InvoiceDetailDialog';
 
 interface Props { mode: 'access' | 'superadmin' }
 
 /** Grading fee overrides log. Access mode only renders for the all-branch password (RPC refuses others). */
 const GradingOverridesList: React.FC<Props> = ({ mode }) => {
   const qc = useQueryClient();
+  const [profileId, setProfileId] = React.useState<string | null>(null);
+  const [invoiceView, setInvoiceView] = React.useState<{ id: string; number: string } | null>(null);
   const pw = () => sessionStorage.getItem('access_pw_v1') || '';
   const { data: rows, isError } = useQuery({
     queryKey: ['grading-overrides', mode],
@@ -35,10 +39,17 @@ const GradingOverridesList: React.FC<Props> = ({ mode }) => {
       ]);
       const m = (d: any) => new Map(((d?.data || []) as any[]).map((x) => [String(x.id), x]));
       const sm = m(st), bm = m(br), tmm = m(tm);
+      const regIds = ids('registration_id');
+      const invMap = new Map<string, any>();
+      if (regIds.length) {
+        const { data: regs } = await (supabase as any).from('grading_registrations').select('id, invoice_items(invoice_id, invoices(id, invoice_number))').in('id', regIds);
+        for (const g of (regs || []) as any[]) { const inv = g.invoice_items?.invoices; if (inv) invMap.set(String(g.id), inv); }
+      }
       return list.map((r) => {
         const s: any = sm.get(String(r.student_id));
         return {
           ...r,
+          invoice_id: invMap.get(String(r.registration_id))?.id, invoice_number: invMap.get(String(r.registration_id))?.invoice_number,
           student_name: s ? `${s.first_name || ''} ${s.last_name || ''}`.trim() : '',
           branch_name: (bm.get(String(r.branch_id)) as any)?.name, term_name: (tmm.get(String(r.term_id)) as any)?.name,
         };
@@ -72,7 +83,7 @@ const GradingOverridesList: React.FC<Props> = ({ mode }) => {
             <div key={r.id} className={`flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm ${r.seen_at ? 'opacity-70' : ''}`}>
               <div className="min-w-0">
                 <div className="font-medium break-words">
-                  {r.student_name} {r.removed_at && <Badge variant="outline" className="ml-1">Removed</Badge>}
+                  {r.student_id && r.student_name ? <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => setProfileId(r.student_id)}>{r.student_name}</button> : (r.student_name || '')}{r.invoice_id && r.invoice_number && <> · <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => setInvoiceView({ id: r.invoice_id, number: r.invoice_number })}>{r.invoice_number}</button></>} {r.removed_at && <Badge variant="outline" className="ml-1">Removed</Badge>}
                 </div>
                 <div className="text-xs text-muted-foreground break-words">
                   {r.branch_name} · {r.term_name} · {r.paid_weeks ?? '?'} of {r.term_weeks ?? '?'} weeks paid · by {r.password_label || 'staff'} · {formatDateTime(r.created_at)}
@@ -80,10 +91,12 @@ const GradingOverridesList: React.FC<Props> = ({ mode }) => {
               </div>
               {!r.seen_at
                 ? <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => markSeen(r.id)}>Mark seen</Button>
-                : <span className="text-xs text-muted-foreground">Seen</span>}
+                : null}
             </div>
           ))}
       </CardContent>
+      <StudentProfileDialog studentId={profileId} open={!!profileId} onOpenChange={(o) => !o && setProfileId(null)} />
+      <InvoiceDetailDialog invoiceId={invoiceView?.id ?? null} invoiceNumber={invoiceView?.number ?? null} open={!!invoiceView} onOpenChange={(o) => !o && setInvoiceView(null)} />
     </Card>
   );
 };

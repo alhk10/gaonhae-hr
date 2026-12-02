@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public._link_discount_override_log() FROM PUBLIC, anon, authenticated;

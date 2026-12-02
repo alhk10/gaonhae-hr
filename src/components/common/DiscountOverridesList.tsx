@@ -6,12 +6,16 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/utils/dateFormat';
 import { toast } from 'sonner';
+import StudentProfileDialog from '@/components/grading-list/StudentProfileDialog';
+import InvoiceDetailDialog from '@/components/grading-list/InvoiceDetailDialog';
 
 interface Props { mode: 'access' | 'superadmin' }
 
 /** Staff discount overrides log. Access mode only renders for the all-branch password (RPC refuses others). */
 const DiscountOverridesList: React.FC<Props> = ({ mode }) => {
   const qc = useQueryClient();
+  const [profileId, setProfileId] = React.useState<string | null>(null);
+  const [invoiceView, setInvoiceView] = React.useState<{ id: string; number: string } | null>(null);
   const pw = () => sessionStorage.getItem('access_pw_v1') || '';
   const { data: rows, isError } = useQuery({
     queryKey: ['discount-overrides', mode],
@@ -26,9 +30,13 @@ const DiscountOverridesList: React.FC<Props> = ({ mode }) => {
         .select('*, students(first_name,last_name), branches(name), term_calendars(name)')
         .order('created_at', { ascending: false }).limit(300);
       if (error) throw error;
+      const invIds = [...new Set(((data || []) as any[]).map((r) => r.invoice_id).filter(Boolean))];
+      const { data: invs } = invIds.length ? await supabase.from('invoices').select('id, invoice_number').in('id', invIds) : { data: [] as any[] };
+      const invMap = new Map(((invs || []) as any[]).map((i) => [String(i.id), i.invoice_number]));
       return ((data || []) as any[]).map((r) => ({
         ...r,
         student_name: `${r.students?.first_name || ''} ${r.students?.last_name || ''}`.trim(),
+        invoice_number: invMap.get(String(r.invoice_id)),
         branch_name: r.branches?.name, term_name: r.term_calendars?.name,
       }));
     },
@@ -60,7 +68,7 @@ const DiscountOverridesList: React.FC<Props> = ({ mode }) => {
             <div key={r.id} className={`flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm ${r.seen_at ? 'opacity-70' : ''}`}>
               <div className="min-w-0">
                 <div className="font-medium break-words">
-                  {r.student_name || 'Student not chosen'} · ${Number(r.discount_amount || 0).toFixed(2)} off {r.product_name}
+                  {r.student_id && r.student_name ? <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => setProfileId(r.student_id)}>{r.student_name}</button> : (r.student_name || 'Student not chosen')} · ${Number(r.discount_amount || 0).toFixed(2)} off {r.product_name}{r.invoice_id && r.invoice_number && <> · <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => setInvoiceView({ id: r.invoice_id, number: r.invoice_number })}>{r.invoice_number}</button></>}
                 </div>
                 <div className="text-xs text-muted-foreground break-words">
                   {[r.branch_name, r.term_name].filter(Boolean).join(' · ')} · by {r.password_label || 'staff'} · {formatDateTime(r.created_at)}
@@ -69,10 +77,12 @@ const DiscountOverridesList: React.FC<Props> = ({ mode }) => {
               </div>
               {!r.seen_at
                 ? <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => markSeen(r.id)}>Mark seen</Button>
-                : <span className="text-xs text-muted-foreground">Seen</span>}
+                : null}
             </div>
           ))}
       </CardContent>
+      <StudentProfileDialog studentId={profileId} open={!!profileId} onOpenChange={(o) => !o && setProfileId(null)} />
+      <InvoiceDetailDialog invoiceId={invoiceView?.id ?? null} invoiceNumber={invoiceView?.number ?? null} open={!!invoiceView} onOpenChange={(o) => !o && setInvoiceView(null)} />
     </Card>
   );
 };
