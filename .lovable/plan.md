@@ -19,3 +19,16 @@ Felix is still Foundation 2 (he hasn't graded yet), but he has a paid, verified 
 - Duplicate-payment insert trigger: for Foundation steps only, treat it as a duplicate only when the same student, slot **and** belt step (`_grading_effective_belts`) already have a paid entry.
 - `_hello_link_grading_item` / `_grading_steps`: confirm that a lone "Foundation 3 >> White" line becomes a new registration (current Foundation 3) without overwriting the existing 2 >> 3 one.
 - Add a unit test for the start-level calculation (paid 1 >> 2 → start at Foundation 2; paid 2 >> 3 → start at Foundation 3; non-Foundation belts unchanged).
+
+---
+
+# Also fix: Loki sees the wrong Black Tip grading and no slot
+
+## What's wrong
+Loki Cong Kai Lok (Balmoral, born 12/06/2015, age 11, Black Tip) is offered **Black Tip >> 1st Dan ($470)**. The only upcoming Black Tip slot, "Black Tip > 1st Poom" on 19/12/2026 (under 15s), accepts only the **1st Poom** product, so no slot matches and Continue stays disabled. /hello picks the first "Black Tip >>" product it finds and ignores the student's age.
+
+## What changes
+- For Black Tip students, /hello chooses **1st Poom** for students under 15 and **1st Dan** for students 15 and over, based on the date of birth. Loki will see Black Tip >> 1st Poom and the 19/12 slot.
+
+## Technical details
+- `computeNextGradingDefault` (in `src/utils/nextGradingProduct.ts`) takes the student's DOB (or age), and when several "<belt> >>" products match, it picks Poom or Dan by age (under 15 = Poom). Add unit tests: 11-year-old Black Tip gets 1st Poom, 16-year-old gets 1st Dan.
