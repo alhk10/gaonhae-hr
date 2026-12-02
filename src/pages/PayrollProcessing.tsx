@@ -307,6 +307,10 @@ const PayrollProcessing = () => {
     milestoneBonusThreshold?: number;
   } | null>(null);
 
+  // Fresh slot pay after edits in the Slot Breakdown dialog, so rows update without a full recalculation
+  const [slotPayOverrides, setSlotPayOverrides] = useState<Record<string, { pay: number; slots: number; breakdown: any[] }>>({});
+  useEffect(() => { setSlotPayOverrides({}); }, [selectedPeriod]);
+
   const [payeeDialogEmployeeId, setPayeeDialogEmployeeId] = useState<string | null>(null);
   const payeeDialogEmployee = payeeDialogEmployeeId
     ? allEmployees.find((e) => e.id === payeeDialogEmployeeId)
@@ -1169,6 +1173,16 @@ const PayrollProcessing = () => {
           };
         }
         return emp;
+      })
+      .map(emp => {
+        const o = slotPayOverrides[emp.id];
+        if (!o) return emp;
+        return {
+          ...emp,
+          grossPay: o.pay, totalPay: o.pay, slotBookingPay: o.pay,
+          cpfEmployee: 0, employeeCPF: 0, // recomputed from the new gross in the row
+          slotBookingMetadata: { ...(emp.slotBookingMetadata || {}), totalSlots: o.slots, breakdown: o.breakdown, hasBookings: o.slots > 0 },
+        };
       });
     
     const fullTimeEmployees = fullTimeEmployeeData;
@@ -1465,7 +1479,7 @@ const PayrollProcessing = () => {
                         
                         // Calculate Net Pay = Gross Pay - Employee CPF - Deductions
                         // This ensures CPF is always properly deducted for display
-                        const netPay = grossPay - employeeCPF - totalDeductions;
+                        const netPay = Math.round((grossPay + totalAllowances - employeeCPF - totalDeductions) * 100) / 100;
                         
                         return (
                           <TableRow key={employee.id} className="hover:bg-gray-50">
@@ -1553,7 +1567,7 @@ const PayrollProcessing = () => {
                             <TableCell className="text-right">
                               <div className="flex flex-col items-end">
                                 <div className="font-bold text-green-600">
-                                  S${netPay.toLocaleString()}
+                                  S${netPay.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </div>
                                 {employee.slotBookingMetadata?.calculationMethod === 'dynamic_pricing' && (
                                   <button
@@ -2325,6 +2339,7 @@ const PayrollProcessing = () => {
                     milestoneBonus: slotData.milestoneBonus,
                     milestoneBonusThreshold: slotData.milestoneBonusThreshold,
                   });
+                  setSlotPayOverrides(prev => ({ ...prev, [slotBreakdownData.employeeId]: { pay: slotData.totalPay, slots: slotData.totalSlots, breakdown: slotData.breakdown } }));
                 }
               } catch (error) {
                 console.error('Error refreshing slot breakdown:', error);
