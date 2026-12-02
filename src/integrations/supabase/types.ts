@@ -11819,6 +11819,10 @@ export type Database = {
         Args: { p_card_id: string; p_session_id: string; p_student_id: string }
         Returns: undefined
       }
+      hello_paid_pending_foundation: {
+        Args: { p_session_id: string; p_student_id: string }
+        Returns: string[]
+      }
       hello_progress_cards: {
         Args: { p_session_id: string; p_student_id: string }
         Returns: Json

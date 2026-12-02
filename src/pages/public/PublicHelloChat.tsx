@@ -69,7 +69,7 @@ import {
   updateChatStudentPersonalInfo,
 } from '@/services/publicChatService';
 import { downloadInvoicePDF, type InvoiceData, type InvoiceItem } from '@/utils/invoicePDFGenerator';
-import { computeNextGradingDefault } from '@/utils/nextGradingProduct';
+import { computeNextGradingDefault, ageOn, foundationStartLevel } from '@/utils/nextGradingProduct';
 import { getPublicGuardsProducts } from '@/services/guardsPurchaseService';
 import {
   FOUR_WEEK_NOTE,
@@ -688,10 +688,24 @@ const PublicHelloChat: React.FC = () => {
 
   const gradingDefault = useMemo(() => {
     if (!isGradingMatched || products.length === 0) return null;
-    return computeNextGradingDefault(matched!.current_belt, completedStages, products);
-  }, [isGradingMatched, matched, completedStages, products]);
+    return computeNextGradingDefault(matched!.current_belt, completedStages, products, ageOn(dob));
+  }, [isGradingMatched, matched, completedStages, products, dob]);
 
   const FOUNDATION_LEVELS = ['Foundation 1', 'Foundation 2', 'Foundation 3'] as const;
+  // Foundation only: steps already paid and not yet graded are skipped.
+  const { data: paidFoundationSteps = [] } = useQuery({
+    queryKey: ['hello-paid-foundation', matched?.id, sessionId],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).rpc('hello_paid_pending_foundation', { p_session_id: sessionId, p_student_id: matched!.id });
+      if (error) return [] as string[];
+      return (data || []) as string[];
+    },
+    enabled: isGradingMatched && !!sessionId && !!matched?.id,
+  });
+  const foundationStartBelt = useMemo(
+    () => foundationStartLevel(matched?.current_belt ?? null, paidFoundationSteps),
+    [matched, paidFoundationSteps],
+  );
   const isSGFoundation = useMemo(() => (
     isGradingMatched
     && (branch?.country?.toLowerCase() === 'singapore')
@@ -726,7 +740,7 @@ const PublicHelloChat: React.FC = () => {
       branchId,
       selectedGradingProducts.map(p => p.product_id),
       dob,
-      matched?.current_belt ?? null,
+      (isSGFoundation ? foundationStartBelt : null) ?? matched?.current_belt ?? null,
     ),
     enabled: !!branchId && selectedGradingProducts.length > 0 && isGradingMatched,
   });
@@ -734,9 +748,18 @@ const PublicHelloChat: React.FC = () => {
   // Default: pre-check the student's current Foundation level (the mandatory next grading).
   useEffect(() => {
     if (isSGFoundation && selectedFoundationLevels.size === 0 && matched?.current_belt) {
-      setSelectedFoundationLevels(new Set([matched.current_belt]));
+      if (foundationStartBelt) setSelectedFoundationLevels(new Set([foundationStartBelt]));
     }
-  }, [isSGFoundation, matched, selectedFoundationLevels.size]);
+  }, [isSGFoundation, matched, selectedFoundationLevels.size, foundationStartBelt]);
+  // Re-anchor when the paid-step lookup arrives after the default was set.
+  useEffect(() => {
+    if (!isSGFoundation || !foundationStartBelt) return;
+    const levels = FOUNDATION_LEVELS as readonly string[];
+    const start = levels.indexOf(foundationStartBelt);
+    if ([...selectedFoundationLevels].some(l => levels.indexOf(l) < start)) {
+      setSelectedFoundationLevels(new Set([...selectedFoundationLevels].filter(l => levels.indexOf(l) >= start).concat(foundationStartBelt)));
+    }
+  }, [isSGFoundation, foundationStartBelt, selectedFoundationLevels]);
 
   useEffect(() => {
     if (gradingDefault && sessionId && !gradingDefaultLogged) {
@@ -2601,10 +2624,23 @@ const PublicHelloChat: React.FC = () => {
                           {/* SG Foundation: show only the auto-selected (current belt) product */}
                           {isSGFoundation && (() => {
                             const levels = FOUNDATION_LEVELS as readonly string[];
-                            const startIdx = levels.indexOf(matched!.current_belt as string);
+                            const curIdx = levels.indexOf(matched!.current_belt as string);
+                            const startIdx = foundationStartBelt ? levels.indexOf(foundationStartBelt) : levels.length;
                             return levels.map((level, idx) => {
-                              if (idx < startIdx) return null;
+                              if (idx < curIdx) return null;
                               const prod = findFoundationProduct(level);
+                              if (idx < startIdx) {
+                                if (!prod) return null;
+                                return (
+                                  <div key={level} className="flex items-center gap-2 border rounded-lg p-2.5 opacity-70">
+                                    <input type="checkbox" className="h-4 w-4 accent-primary" checked disabled readOnly />
+                                    <div className="flex-1">
+                                      <p className="text-sm font-medium">{prod.product_name}</p>
+                                      <p className="text-xs text-muted-foreground">Already paid</p>
+                                    </div>
+                                  </div>
+                                );
+                              }
                               if (!prod) return null;
                               const checked = selectedFoundationLevels.has(level);
                               const locked = idx === startIdx;

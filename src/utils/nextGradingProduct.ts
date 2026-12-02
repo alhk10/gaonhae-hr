@@ -48,19 +48,38 @@ const findStageProduct = (products: ChatProduct[], stageNum: number): ChatProduc
   }) ?? null;
 };
 
-const findBeltTransitionProduct = (products: ChatProduct[], fromBelt: string): ChatProduct | null => {
+/** Poom (junior) track is for students under 15; Dan for 15 and over. */
+export const POOM_MAX_AGE = 14;
+
+const findBeltTransitionProduct = (products: ChatProduct[], fromBelt: string, age?: number | null): ChatProduct | null => {
   const target = fromBelt.toLowerCase();
-  return products.find(p => {
+  const matches = products.filter(p => {
     const idx = p.product_name.indexOf('>>');
-    if (idx <= 0) return null;
+    if (idx <= 0) return false;
     return p.product_name.slice(0, idx).trim().toLowerCase() === target;
-  }) ?? null;
+  });
+  if (matches.length > 1 && age != null) {
+    const want = age <= POOM_MAX_AGE ? 'poom' : 'dan';
+    const pick = matches.find(p => p.product_name.split('>>')[1]?.toLowerCase().includes(want));
+    if (pick) return pick;
+  }
+  return matches[0] ?? null;
+};
+
+export const ageOn = (dob: string | null | undefined, today = new Date()): number | null => {
+  if (!dob) return null;
+  const [y, m, d] = dob.slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return null;
+  let a = today.getFullYear() - y;
+  if (today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d)) a--;
+  return a;
 };
 
 export const computeNextGradingDefault = (
   currentBelt: string | null,
   completedStageNumbers: number[],
   products: ChatProduct[],
+  age?: number | null,
 ): GradingDefaultResult => {
   if (!currentBelt) {
     return {
@@ -98,7 +117,7 @@ export const computeNextGradingDefault = (
     }
     // All stages in band done → belt transition (if any).
     if (band.nextBelt) {
-      const product = findBeltTransitionProduct(products, currentBelt);
+      const product = findBeltTransitionProduct(products, currentBelt, age);
       if (product) {
         return {
           product,
@@ -120,7 +139,7 @@ export const computeNextGradingDefault = (
   }
 
   // Coloured belt → belt transition product.
-  const product = findBeltTransitionProduct(products, currentBelt);
+  const product = findBeltTransitionProduct(products, currentBelt, age);
   if (product) {
     return {
       product,
@@ -133,4 +152,17 @@ export const computeNextGradingDefault = (
     reason: 'no_match',
     message: `No grading slot found for ${currentBelt} at this branch — please pick the closest option.`,
   };
+};
+
+const FOUNDATION_ORDER = ['Foundation 1', 'Foundation 2', 'Foundation 3'];
+/**
+ * Foundation only: first step still to pay, skipping consecutive steps already paid
+ * (and not yet graded) from the current belt. Returns null when every step is paid.
+ */
+export const foundationStartLevel = (currentBelt: string | null, paidFromBelts: string[]): string | null => {
+  let i = currentBelt ? FOUNDATION_ORDER.indexOf(currentBelt) : -1;
+  if (i < 0) return currentBelt;
+  const paid = new Set(paidFromBelts);
+  while (i < FOUNDATION_ORDER.length && paid.has(FOUNDATION_ORDER[i])) i++;
+  return FOUNDATION_ORDER[i] ?? null;
 };
