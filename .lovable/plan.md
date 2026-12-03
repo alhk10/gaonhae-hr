@@ -13,3 +13,10 @@ After the change:
 - `get_public_school_fees_list`: add `category` per item (join `products` → `product_categories`), and keep only rows with at least one `Classes` item. Done in a migration so the pending/verified counts in Summary agree.
 - `SchoolFeesItem` gets `category?: string`; `itemsSummary` in `SchoolFeesTab.tsx` lists only `Classes` items (Discount lines tied to a class remain hidden from the summary).
 - No change to invoices, payments, or other tabs.
+
+## Clickable names and invoice numbers
+- Clicking a student name opens that student's details (same dialog as the Students tab). Unmatched payments show the name as plain text.
+- Clicking an invoice number opens the invoice details (same dialog used in the Overrides lists), where staff can view, adjust and record payments as usual.
+- Works on desktop rows and phone cards.
+
+Technical: reuse the existing student profile dialog (`profileId` state already in `SchoolFeesTab.tsx`) and `InvoiceDetailDialog` keyed by `invoice_id`.
