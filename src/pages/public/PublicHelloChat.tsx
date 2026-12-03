@@ -386,6 +386,11 @@ const PublicHelloChat: React.FC = () => {
       setDobMonth(String(parseInt(m) - 1));
       setDobDay(String(parseInt(day)));
     }
+    // Staff "Open /hello" link: pre-fill only, no automatic identify; clear details from the address bar.
+    if (params.get('prefill') === '1') {
+      window.history.replaceState(window.history.state, '', window.location.pathname);
+      return;
+    }
     if (fn && bid) {
       autoPersonalInfoRef.current = params.get('action') === 'personal_info';
       setAutoIdentifyPending(true);

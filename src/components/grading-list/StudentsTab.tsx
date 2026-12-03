@@ -6,7 +6,7 @@
 import { classColor, classColorVar, classColorTint } from '@/utils/attendanceWeek';
 import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Loader2, Search, Users, UserPlus, Merge, X, Plus, FilePlus } from 'lucide-react';
+import { Pencil, Loader2, Search, Users, UserPlus, Merge, X, Plus, FilePlus, ExternalLink } from 'lucide-react';
 import InvoiceDialog from '@/components/sales/InvoiceDialog';
 import { createAccessInvoice } from '@/services/invoiceService';
 import { Card, CardContent } from '@/components/ui/card';
@@ -356,6 +356,11 @@ const StudentsTab: React.FC<Props> = ({ canEdit, lockedBranchId, initialPayFilte
                   {canEdit && (
                     <span className="ml-auto flex items-center gap-0.5">
                       {canInvoice && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setInvoiceFor(r)} title="Add invoice"><FilePlus className="h-4 w-4" /></Button>}
+                      <Button variant="ghost" size="icon" className="h-7 w-7" title="Open /hello for this student" aria-label="Open /hello for this student"
+                        onClick={() => {
+                          const q = new URLSearchParams({ prefill: '1', first_name: r.first_name || '', last_name: r.last_name || '', dob: (r.date_of_birth || '').slice(0, 10), branch_id: r.branch_id || '' });
+                          window.open(`/hello?${q.toString()}`, '_blank', 'noopener');
+                        }}><ExternalLink className="h-4 w-4" /></Button>
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(r)} title="Edit"><Pencil className="h-4 w-4" /></Button>
                     </span>
                   )}
