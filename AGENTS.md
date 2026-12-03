@@ -51,3 +51,4 @@
 - /hello skips paid ungraded Foundation steps (`hello_paid_pending_foundation`); Black Tip picks Poom <15 / Dan 15+, so offers match slots.
 
 - GST-included mode: `taxInclusiveFor` (`src/utils/taxMode.ts`) = SQL `_gst_inclusive` (AU always; SG from 2027 Term 1), so old SG terms keep GST on top.
+- A branch's "current term" is the term containing today, else the latest started, else the next upcoming — never the latest start date, so adding future terms cannot move ticks or badges to them.
