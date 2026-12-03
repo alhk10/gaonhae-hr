@@ -48,6 +48,7 @@ export const HelloCertificatesDialog: React.FC<{ open: boolean; onOpenChange: (o
             </div>
           )}
           <GradingRecordsSection studentId={studentId} sessionId={sessionId} />
+          {/\b(poom|dan)\b/i.test(belt || '') && (
           <div className="rounded-md border p-2 space-y-2 mt-2">
             <p className="text-xs font-semibold">Upload an existing certificate</p>
             <div className="grid grid-cols-2 gap-2">
@@ -72,6 +73,7 @@ export const HelloCertificatesDialog: React.FC<{ open: boolean; onOpenChange: (o
             </Button>
             <p className="text-[10px] text-muted-foreground">Approved certificates are filled in automatically on competition and event forms.</p>
           </div>
+          )}
         </DialogContent>
       </Dialog>
     );
