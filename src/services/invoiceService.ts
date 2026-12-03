@@ -13,6 +13,7 @@ import { logInvoiceChange } from './invoiceChangeLogService';
 import { syncInvoiceSlotBookings, removeUnmarkedInvoiceBookings } from './lessonBookingService';
 import { siblingDiscountForBranch } from '@/utils/schoolFeePlan';
 import { toISODate } from '@/utils/dateFormat';
+import { taxInclusiveFor } from '@/utils/taxMode';
 
 // Get tax rate as decimal (e.g., 0.09 for 9%)
 const getTaxRateForCountry = (country: string | null): number => {
@@ -21,9 +22,7 @@ const getTaxRateForCountry = (country: string | null): number => {
 };
 
 // Check if tax is included in price for a country (e.g., Australia = true, Singapore = false)
-const getIsTaxIncludedForCountry = (country: string | null): boolean => {
-  return country ? (COUNTRY_TAX_INCLUDED[country] ?? DEFAULT_TAX_INCLUDED) : DEFAULT_TAX_INCLUDED;
-};
+const getIsTaxIncludedForCountry = (country: string | null): boolean => taxInclusiveFor(country, null);
 
 export interface Invoice {
   id: string;

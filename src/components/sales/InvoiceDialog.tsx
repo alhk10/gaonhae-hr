@@ -45,7 +45,8 @@ import { Loader2, Plus, Trash2, Check, ChevronsUpDown, Percent, DollarSign, Save
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
-import { COUNTRY_TAX_RATES, DEFAULT_TAX_RATE, COUNTRY_TAX_INCLUDED, DEFAULT_TAX_INCLUDED } from '@/config/constants';
+import { COUNTRY_TAX_RATES, DEFAULT_TAX_RATE } from '@/config/constants';
+import { taxInclusiveFor, SG_GST_INCLUSIVE_FROM } from '@/utils/taxMode';
 import type { Term } from '@/services/termCalendarService';
 import { getTerm, getTerms } from '@/services/termCalendarService';
 import ClassScheduleSelector from '@/components/dashboard/ClassScheduleSelector';
@@ -533,6 +534,12 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     }
   }, [availableBranches.length, formData.branch_id]);
 
+  // Latest term start among class lines decides GST mode (Singapore GST-included from 2027 Term 1)
+  const latestItemTermStart = useMemo(() => {
+    const starts = items.map((it: any) => branchTerms.find(t => t.id === it.term_id)?.start_date).filter(Boolean) as string[];
+    return starts.length ? starts.sort().slice(-1)[0] : null;
+  }, [items, branchTerms]);
+
   // Apply country-default tax mode when branch is set (covers locked-branch flow)
   useEffect(() => {
     if (!isCreateMode) return;
@@ -540,8 +547,8 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     if (!formData.branch_id || branches.length === 0) return;
     const selectedBranch = branches.find(b => b.id === formData.branch_id);
     const country = selectedBranch?.country || null;
-    setTaxIncluded(country ? (COUNTRY_TAX_INCLUDED[country] ?? DEFAULT_TAX_INCLUDED) : DEFAULT_TAX_INCLUDED);
-  }, [formData.branch_id, branches, isCreateMode]);
+    setTaxIncluded(taxInclusiveFor(country, latestItemTermStart));
+  }, [formData.branch_id, branches, isCreateMode, latestItemTermStart]);
 
   // Fetch hidden products + branch-available products
   useEffect(() => {
@@ -840,7 +847,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       if (!taxManuallySet.current) {
         const selectedBranch = branches.find(b => b.id === value);
         const country = selectedBranch?.country || null;
-        setTaxIncluded(country ? (COUNTRY_TAX_INCLUDED[country] ?? DEFAULT_TAX_INCLUDED) : DEFAULT_TAX_INCLUDED);
+        setTaxIncluded(taxInclusiveFor(country, null));
       }
     }
   };
@@ -1329,7 +1336,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     const b = branches.find(br => br.id === formData.branch_id);
     const country = b?.country || null;
     const rate = country ? (COUNTRY_TAX_RATES[country] ?? DEFAULT_TAX_RATE) : DEFAULT_TAX_RATE;
-    const isInclusive = taxIncluded !== null ? taxIncluded : (country ? (COUNTRY_TAX_INCLUDED[country] ?? DEFAULT_TAX_INCLUDED) : DEFAULT_TAX_INCLUDED);
+    const isInclusive = taxIncluded !== null ? taxIncluded : taxInclusiveFor(country, latestItemTermStart);
     return { rate, isInclusive };
   };
 
@@ -1550,7 +1557,15 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     if (!invoice?.branch_id) return null;
     return branches.find(br => br.id === invoice.branch_id)?.country || null;
   }, [invoice?.branch_id, branches]);
-  const editIsTaxInclusive = editCountry ? (COUNTRY_TAX_INCLUDED[editCountry] ?? DEFAULT_TAX_INCLUDED) : DEFAULT_TAX_INCLUDED;
+  // Existing invoices keep the mode of their own terms/issue date: Singapore GST-included only from 2027 Term 1.
+  const editIsTaxInclusive = useMemo(() => {
+    const c = (editCountry || '').toLowerCase();
+    if (c === 'australia') return true;
+    if (c !== 'singapore') return false;
+    const starts = editItems.map((it: any) => branchTerms.find(t => t.id === (it.term_id || it.metadata?.term_id))?.start_date).filter(Boolean) as string[];
+    const on = (starts.sort().slice(-1)[0] || (invoice as any)?.issue_date || '').slice(0, 10);
+    return !!on && on >= SG_GST_INCLUSIVE_FROM;
+  }, [editCountry, editItems, branchTerms, invoice]);
   const editTaxRatePct = editCountry ? (COUNTRY_TAX_RATES[editCountry] ?? DEFAULT_TAX_RATE) : DEFAULT_TAX_RATE;
 
   const recalcItem = (item: EditableItem): EditableItem => {

@@ -1,4 +1,5 @@
 import { taxRound } from '@/utils/invoiceTotals';
+import { taxInclusiveFor } from '@/utils/taxMode';
 import { helloProgressCards, helloMarkCardViewed, downloadStudentCard, type StudentCard } from '@/services/progressCardService';
 import { useLocalBranches } from '@/hooks/useLocalBranches';
 import { supabase } from "@/integrations/supabase/client";
@@ -901,12 +902,16 @@ const PublicHelloChat: React.FC = () => {
   const isSGBranch = branch?.country?.toLowerCase() === 'singapore';
   const isAUBranch = branch?.country?.toLowerCase() === 'australia';
   const GST_RATE = isSGBranch ? 0.09 : isAUBranch ? 0.10 : 0;
-  // Singapore prices exclude GST; Australian advertised prices include GST.
-  const gstAmount = taxRound(isAUBranch
+  // GST mode follows the latest term in the cart (Singapore GST-included from 2027 Term 1), mirroring the server.
+  const cartLatestTermStart = cart
+    .map(c => (chatTerms as any[]).find((t: any) => t.term_id === c.termId)?.start_date)
+    .filter(Boolean).sort().slice(-1)[0] ?? null;
+  const gstInclusive = taxInclusiveFor(branch?.country, cartLatestTermStart);
+  const gstAmount = taxRound(gstInclusive
     ? cartTotal - cartTotal / (1 + GST_RATE)
     : cartTotal * GST_RATE);
-  const totalWithTax = Number((isAUBranch ? cartTotal : cartTotal + gstAmount).toFixed(2));
-  const gstLabel = `GST (${Math.round(GST_RATE * 100)}%${isAUBranch ? ' incl.' : ''})`;
+  const totalWithTax = Number((gstInclusive ? cartTotal : cartTotal + gstAmount).toFixed(2));
+  const gstLabel = `GST (${Math.round(GST_RATE * 100)}%${gstInclusive ? ' incl.' : ''})`;
   const payableTotal = totalWithTax;
   const creditToUse = Math.max(0, Math.min(Number(availableCredit) || 0, payableTotal));
   const creditRemaining = Math.max(0, (Number(availableCredit) || 0) - creditToUse);

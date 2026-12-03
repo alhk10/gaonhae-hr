@@ -40,8 +40,8 @@
 - Multi-branch students live in `student_branches` (home stays `students.branch_id`); a BEFORE INSERT invoice trigger moves their invoices to the home branch (`issued_at_branch` keeps the issuer) and entitlements copy `valid_branch_ids` into `branch_scopes`, so finance stays at home while lessons work at each branch.
 - Limited edition items live in `limited_edition_products` (all-branch password via `access_limited_edition_*`), each backed by a `products` row; /hello orders are `guards_purchases` lines keyed `le:<id>:<design>:<size>`, so they share the Uniforms & Guards list, verification and invoicing.
 - Grading scorecard options are per branch in `grading_branch_score_settings`, changed only via `access_grading_branch_score_settings_set` (all-branch/superadmin), so branch staff can't alter them.
-- /access refetches react-query data after Supabase writes via `src/utils/accessAutoRefresh.ts` (imported first in main.tsx), so tabs update without manual refresh.
-- /access reloads once per Singapore calendar day via `src/utils/accessDailyRefresh.ts` (date saved before reload), so staff start each day on the latest version without reload loops.
+- /access refetches queries after writes via `accessAutoRefresh.ts` (imported first in main.tsx).
+- /access reloads once per SGT day via `accessDailyRefresh.ts` (date saved first) to avoid loops.
 
 - Uniforms & Guards / Limited Edition orders are proof-scanned server-side by `scan-payment-proof` (`guards_purchase_ids`) right after submit; `_guards_auto_invoice` trigger invoices verified, matched limited-edition-only carts, so auto-verified orders never wait for staff.
 - Branches with `term_fees_external` (partner/school-billed, e.g. Carpe Diem) count as term-fee-paid for grading via `_branch_fees_external` in `hello_grading_eligibility` and `access_grading_term_fee_status`, so /hello and /access agree without per-child class invoices.
@@ -49,3 +49,5 @@
 - Scheduled fee changes live in `product_term_prices` (from year+term, optional branch) and resolve via SQL `_product_term_price`/`get_term_unit_prices`, mirrored by `src/utils/termPrice.ts`; invoice, Pay School Fees and /hello lines use the term price before branch price, so past terms keep old fees.
 - /access Lesson Plan tab stores plans in `lesson_plans` + `lesson_plan_activities` by teaching week (`lessonPlanWeeks.ts` skips break weeks, caps at `total_weeks`) via password-gated `access_lesson_plan*` RPCs, so scoping matches other tabs.
 - /hello skips paid ungraded Foundation steps (`hello_paid_pending_foundation`); Black Tip picks Poom <15 / Dan 15+, so offers match slots.
+
+- GST-included mode: `taxInclusiveFor` (`src/utils/taxMode.ts`) = SQL `_gst_inclusive` (AU always; SG from 2027 Term 1), so old SG terms keep GST on top.

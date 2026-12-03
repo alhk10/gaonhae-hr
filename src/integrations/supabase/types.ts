@@ -9100,6 +9100,10 @@ export type Database = {
           step: number
         }[]
       }
+      _gst_inclusive: {
+        Args: { p_country: string; p_on: string }
+        Returns: boolean
+      }
       _hello_allowed_discounts: {
         Args: {
           p_plan: string

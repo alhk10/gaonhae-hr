@@ -3,6 +3,7 @@
  * No-auth public submission; superadmin-only reads via RLS.
  */
 import { taxRound } from '@/utils/invoiceTotals';
+import { taxInclusiveFor } from '@/utils/taxMode';
 import { accessPassword } from '@/utils/accessBranchScope';
 import { supabase } from '@/integrations/supabase/client';
 import { toISODate } from '@/utils/dateFormat';
@@ -349,10 +350,11 @@ export const submitGuardsPurchase = async (
     .createSignedUrl(path, 60 * 60 * 24 * 365 * 5);
   const proofUrl = signed?.signedUrl ?? path;
 
-  // Totals — GST is added on top of the listed prices
+  // Totals — Singapore adds GST on top until 2027 Term 1, then prices include GST (subtotal = total).
   const subtotal = input.items.reduce((s, it) => s + it.unit_price_inc * it.qty, 0);
-  const gstAmount = input.is_singapore ? taxRound(subtotal * GST_RATE) : 0;
-  const totalInc = Number((subtotal + gstAmount).toFixed(2));
+  const sgInclusive = input.is_singapore && taxInclusiveFor('Singapore', null);
+  const gstAmount = !input.is_singapore ? 0 : sgInclusive ? taxRound(subtotal - subtotal / (1 + GST_RATE)) : taxRound(subtotal * GST_RATE);
+  const totalInc = Number((sgInclusive ? subtotal : subtotal + gstAmount).toFixed(2));
 
   const row = {
     first_name: fn,

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { taxInclusiveFor } from '@/utils/taxMode';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Plus, Trash2 } from 'lucide-react';
@@ -72,8 +73,9 @@ const LimitedEditionPopup: React.FC<Props> = ({ enabled, studentKey, branchId, c
   const update = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
 
   const subtotal = lines.reduce((s, l) => s + (byId.get(l.itemId)?.price || 0) * l.qty, 0);
-  const gst = isSG ? taxRound(subtotal * 0.09) : 0;
-  const total = Number((subtotal + gst).toFixed(2));
+  const sgIncl = isSG && taxInclusiveFor('Singapore', null);
+  const gst = !isSG ? 0 : sgIncl ? taxRound(subtotal - subtotal / 1.09) : taxRound(subtotal * 0.09);
+  const total = Number((sgIncl ? subtotal : subtotal + gst).toFixed(2));
 
   const submit = async () => {
     if (!lines.length) return;
@@ -124,7 +126,7 @@ const LimitedEditionPopup: React.FC<Props> = ({ enabled, studentKey, branchId, c
     }
   };
 
-  const incl = (n: number) => (isSG ? taxRound(n * 1.09) : n);
+  const incl = (n: number) => (isSG && !sgIncl ? taxRound(n * 1.09) : n);
   return (
     <>
       <Dialog open={!!zoomUrl} onOpenChange={(o) => { if (!o) setZoomUrl(null); }}>
