@@ -67,6 +67,7 @@ interface Props {
 
 const itemsSummary = (row: SchoolFeesRow) =>
   (row.items || [])
+    .filter((i) => !i.category || i.category === 'Classes')
     .map((i) => {
       const name = i.product_name || 'Item';
       const term = i.term_name ? ` — ${i.term_name}` : '';

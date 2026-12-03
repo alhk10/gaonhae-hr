@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public._school_fees_list_all(text, text) FROM public, anon, authenticated;

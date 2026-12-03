@@ -17,6 +17,8 @@ export interface SchoolFeesItem {
   term_name?: string | null;
   qty?: number;
   unit_price?: number;
+  /** Product category name, e.g. 'Classes' */
+  category?: string | null;
 }
 
 export interface SchoolFeesRow {
