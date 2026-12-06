@@ -45,8 +45,8 @@
 - Branches with `term_fees_external` (partner/school-billed, e.g. Carpe Diem) count as term-fee-paid for grading via `_branch_fees_external` in `hello_grading_eligibility` and `access_grading_term_fee_status`, so /hello and /access agree without per-child class invoices.
 - Early Payment and Sibling discounts are separate negative `invoice_items` (Discount category products, `metadata.discount_kind`, `discount_for_item` = class line id), split from the class line by the `_split_line_discounts` insert trigger; /hello amounts are re-checked in `_hello_allowed_discounts` (early: full 10/12-week term by start; sibling: 4+ weeks), so every path shows and validates them the same way.
 - Scheduled fee changes live in `product_term_prices` (from year+term, optional branch) and resolve via SQL `_product_term_price`/`get_term_unit_prices`, mirrored by `src/utils/termPrice.ts`; invoice, Pay School Fees and /hello lines use the term price before branch price, so past terms keep old fees.
-- Lesson Plan weeks come from `lessonPlanWeeks.ts` (skips breaks, caps at `total_weeks`), via password-gated `access_lesson_plan*` RPCs.
-- /hello skips paid Foundation steps; Black Tip: Poom <15, Dan 15+.
+- Lesson Plan weeks: `lessonPlanWeeks.ts` (skips breaks, caps at total_weeks).
+- /hello skips paid Foundation steps; Black Tip: Poom<15, Dan 15+.
 
 - GST-included mode: `taxInclusiveFor` (`src/utils/taxMode.ts`) = SQL `_gst_inclusive` (AU always; SG from 2027 Term 1), so old SG terms keep GST on top.
 - Current term: today's, else latest started, else next.
