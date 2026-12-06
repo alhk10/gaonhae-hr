@@ -52,3 +52,4 @@
 - GST-included mode: `taxInclusiveFor` (`src/utils/taxMode.ts`) = SQL `_gst_inclusive` (AU always; SG from 2027 Term 1), so old SG terms keep GST on top.
 - A branch's "current term" is the term containing today, else the latest started, else the next upcoming (never latest start date).
 - /access Summary approvals use `access_*_decide` RPCs mirroring Superadmin logic, so results match.
+- Approved invoice deletions run only through SQL `_delete_invoice_with_refund` (via `access_invoice_deletion_decide` / `superadmin_invoice_deletion_approve`): counted payments become one idempotent student credit, linked grading/competition/seminar/guards/rental records are cancelled and stock returned, and the request keeps an invoice snapshot, so no deletion path loses money or leaves orphaned orders.

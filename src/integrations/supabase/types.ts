@@ -3182,8 +3182,11 @@ export type Database = {
       invoice_deletion_requests: {
         Row: {
           created_at: string
+          credit_amount: number | null
           id: string
-          invoice_id: string
+          invoice_id: string | null
+          invoice_number: string | null
+          invoice_total: number | null
           reason: string | null
           requested_by: string
           requested_by_email: string | null
@@ -3194,8 +3197,11 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          credit_amount?: number | null
           id?: string
-          invoice_id: string
+          invoice_id?: string | null
+          invoice_number?: string | null
+          invoice_total?: number | null
           reason?: string | null
           requested_by: string
           requested_by_email?: string | null
@@ -3205,8 +3211,11 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          credit_amount?: number | null
           id?: string
-          invoice_id?: string
+          invoice_id?: string | null
+          invoice_number?: string | null
+          invoice_total?: number | null
           reason?: string | null
           requested_by?: string
           requested_by_email?: string | null
@@ -9078,6 +9087,14 @@ export type Database = {
         }
         Returns: string
       }
+      _delete_invoice_with_refund: {
+        Args: {
+          p_invoice_id: string
+          p_request_id?: string
+          p_reviewer: string
+        }
+        Returns: number
+      }
       _double_promotion_slot: { Args: { p_slot_id: string }; Returns: string }
       _external_stock_move: {
         Args: { p_by: string; p_invoice: string; p_sign: number }
@@ -12422,6 +12439,10 @@ export type Database = {
           p_user_agent?: string
         }
         Returns: boolean
+      }
+      superadmin_invoice_deletion_approve: {
+        Args: { p_id: string }
+        Returns: number
       }
       superadmin_pending_counts: {
         Args: Record<PropertyKey, never>

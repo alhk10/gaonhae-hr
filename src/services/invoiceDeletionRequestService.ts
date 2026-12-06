@@ -5,7 +5,6 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
-import { deleteInvoice } from './invoiceService';
 
 export interface InvoiceDeletionRequest {
   id: string;
@@ -142,33 +141,10 @@ export const approveInvoiceDeletionRequest = async (requestId: string): Promise<
       throw new Error('User not authenticated');
     }
 
-    // Get the request to find the invoice ID
-    const { data: request, error: fetchError } = await supabase
-      .from('invoice_deletion_requests')
-      .select('invoice_id')
-      .eq('id', requestId)
-      .single();
-
-    if (fetchError || !request) {
-      throw new Error('Deletion request not found');
-    }
-
-    // Delete the actual invoice
-    await deleteInvoice(request.invoice_id);
-
-    // Update request status to approved
-    const { error: updateError } = await supabase
-      .from('invoice_deletion_requests')
-      .update({
-        status: 'approved',
-        reviewed_by: user.email,
-        reviewed_at: new Date().toISOString()
-      })
-      .eq('id', requestId);
-
-    if (updateError) {
-      throw new Error(`Failed to update request status: ${updateError.message}`);
-    }
+    // Server routine refunds counted payments as student credit, cancels linked
+    // grading/competition/uniform orders, returns stock, then deletes the invoice.
+    const { error } = await (supabase as any).rpc('superadmin_invoice_deletion_approve', { p_id: requestId });
+    if (error) throw new Error(`Failed to approve deletion: ${error.message}`);
   } catch (error) {
     logger.error('Error in approveInvoiceDeletionRequest', error);
     throw error;
