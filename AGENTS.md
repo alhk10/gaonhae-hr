@@ -49,8 +49,7 @@
 
 - GST-included mode: `taxInclusiveFor` (`src/utils/taxMode.ts`) = SQL `_gst_inclusive` (AU always; SG from 2027 Term 1), so old SG terms keep GST on top.
 - Current term: today's, else latest started, else next.
-- /access Summary approvals use `access_*_decide` RPCs mirroring Superadmin.
+- /access Summary approvals use `access_*_decide` RPCs mirroring Superadmin; Staff on duty uses `access_staff_on_duty`.
 - Invoice deletions go only through SQL `_delete_invoice_with_refund` (payments → one credit, linked orders cancelled, stock returned), so no path loses money.
 - AI 402/429/5xx proof scans stay unread; hourly cron `scan-payment-proof-retry` retries.
 - /access discount/item-refund approvals: `access_invoice_*_decide` RPCs (SQL `_refund_line_item` mirrors `refundLineItem`), so password sessions need no table access.
-- /access Summary Staff on duty: `access_staff_on_duty` joins `slot_bookings_new` to `attendance` by employee+date, scoped by password.
