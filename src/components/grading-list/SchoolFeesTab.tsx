@@ -4,6 +4,7 @@
  * unlocked staff verify, reject or delete a submission (with its auto invoice).
  */
 import React, { useEffect, useMemo, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 import PdfPagesPreview from '@/components/common/PdfPagesPreview';
 import InvoiceDialog from '@/components/sales/InvoiceDialog';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -179,6 +180,23 @@ const SchoolFeesTab: React.FC<Props> = ({ branchFilter, canEdit, canDelete, dril
   });
 
 
+  const [sortBy, setSortBy] = useState<'invoice' | 'payment'>(() => (localStorage.getItem('school_fees_sort') === 'payment' ? 'payment' : 'invoice'));
+  const toggleSort = () => setSortBy((v) => { const n = v === 'invoice' ? 'payment' : 'invoice'; localStorage.setItem('school_fees_sort', n); return n; });
+  const paymentIds = useMemo(() => Array.from(new Set((rows as SchoolFeesRow[]).map((r: any) => r.payment_id).filter(Boolean))) as string[], [rows]);
+  const { data: paidAtMap = {} } = useQuery({
+    queryKey: ['school-fees-payment-dates', paymentIds.join(',')],
+    enabled: sortBy === 'payment' && paymentIds.length > 0,
+    staleTime: 30 * 1000,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).rpc('get_school_fee_payment_dates', { p_ids: paymentIds });
+      if (error) throw error;
+      return Object.fromEntries((data || []).map((d: any) => [d.id, d.paid_at])) as Record<string, string>;
+    },
+  });
+  const rowDate = (r: any): string | null => sortBy === 'invoice'
+    ? r.created_at
+    : (r.payment_id ? paidAtMap[r.payment_id] || null : (r.source === 'submission' ? r.created_at : null));
+
   const filtered = useMemo(() => {
     let res = rows as SchoolFeesRow[];
     if (branchFilter !== 'all') res = res.filter((r) => (r.branch_name || '—') === branchFilter);
@@ -190,8 +208,9 @@ const SchoolFeesTab: React.FC<Props> = ({ branchFilter, canEdit, canDelete, dril
           .includes(q),
       );
     }
-    return res;
-  }, [rows, branchFilter, search]);
+    const t = (r: any) => { const d = rowDate(r); return d ? new Date(d).getTime() : -Infinity; };
+    return [...res].sort((a, b) => t(b) - t(a));
+  }, [rows, branchFilter, search, sortBy, paidAtMap]);
 
 
   const refresh = () => {
@@ -316,6 +335,9 @@ const SchoolFeesTab: React.FC<Props> = ({ branchFilter, canEdit, canDelete, dril
             <SelectItem value="rejected">Rejected</SelectItem>
           </SelectContent>
         </Select>
+        <Button variant="outline" size="sm" className="h-8 text-xs" onClick={toggleSort}>
+          Sort: {sortBy === 'invoice' ? 'Invoice date' : 'Payment date'}
+        </Button>
         {canEdit && (
           <Button
             variant="outline"
@@ -364,7 +386,7 @@ const SchoolFeesTab: React.FC<Props> = ({ branchFilter, canEdit, canDelete, dril
             <TableBody>
               {filtered.map((row) => (
                 <TableRow key={row.id}>
-                  <TableCell data-label="Date" data-field="date" className="text-xs whitespace-nowrap">{formatDateTime(row.created_at)}</TableCell>
+                  <TableCell data-label="Date" data-field="date" className="text-xs whitespace-nowrap">{formatDateTime(rowDate(row), '—')}</TableCell>
                   <TableCell data-label="Student" data-field="student" className="text-xs font-medium">
                     <StudentNameButton
                       name={row.student_name || row.contact_name || '—'}

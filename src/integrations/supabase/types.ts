@@ -11852,6 +11852,13 @@ export type Database = {
           term_name: string
         }[]
       }
+      get_school_fee_payment_dates: {
+        Args: { p_ids: string[] }
+        Returns: {
+          id: string
+          paid_at: string
+        }[]
+      }
       get_student_available_credit: {
         Args: { p_student_id: string }
         Returns: number
