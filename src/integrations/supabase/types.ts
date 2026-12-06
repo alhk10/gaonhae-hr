@@ -9688,6 +9688,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      access_invoice_edit_decide: {
+        Args: {
+          p_approve: boolean
+          p_id: string
+          p_password: string
+          p_reason?: string
+        }
+        Returns: string
+      }
       access_invoice_payments: {
         Args: { p_invoice_id: string; p_password: string }
         Returns: Json

@@ -24,12 +24,30 @@ const PendingApprovalsList: React.FC = () => {
     queryFn: async () => {
       const { data, error } = await (supabase as any).rpc('access_pending_approvals', { p_password: pw() });
       if (error) throw error;
-      return data as { refunds: any[]; deletions: any[] };
+      return data as { refunds: any[]; deletions: any[]; edits?: any[] };
     },
   });
   if (isError || !data) return null;
   const refunds = data.refunds || [];
   const deletions = data.deletions || [];
+  const edits = data.edits || [];
+  const total = refunds.length + deletions.length + edits.length;
+
+  const decideEdit = async (r: any, approve: boolean) => {
+    let reason: string | null = null;
+    if (approve) {
+      if (!window.confirm(`Approve the edit to invoice ${r.invoice_number || ''}? The requested changes will be applied.`)) return;
+    } else {
+      reason = window.prompt('Reason for rejecting this edit?');
+      if (reason === null) return;
+    }
+    setBusy(r.id);
+    const { data: res, error } = await (supabase as any).rpc('access_invoice_edit_decide', { p_password: pw(), p_id: r.id, p_approve: approve, p_reason: reason });
+    setBusy(null);
+    if (error) { toast.error(error.message); return; }
+    toast.success(!approve ? 'Rejected' : res === 'note' ? 'Closed. Apply the described change in the invoice editor.' : 'Edit approved and applied');
+    qc.invalidateQueries({ queryKey: ['access-pending-approvals'] });
+  };
 
   const runDeletion = async (r: any, approve: boolean, refund: boolean) => {
     setBusy(r.id);
@@ -75,11 +93,32 @@ const PendingApprovalsList: React.FC = () => {
     <Card>
       <CardHeader className="py-3">
         <CardTitle className="text-base flex items-center gap-2">
-          Waiting for approval {refunds.length + deletions.length > 0 && <Badge variant="destructive">{refunds.length + deletions.length}</Badge>}
+          Waiting for approval {total > 0 && <Badge variant="destructive">{total}</Badge>}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
-        {refunds.length + deletions.length === 0 && <p className="text-sm text-muted-foreground">Nothing waiting for approval.</p>}
+        {total === 0 && <p className="text-sm text-muted-foreground">Nothing waiting for approval.</p>}
+        {edits.map((r) => (
+          <div key={r.id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
+            <div className="min-w-0">
+              <div className="font-medium break-words">
+                <Badge variant="outline" className="mr-1">Edit invoice</Badge>
+                {r.invoice_id && r.invoice_number
+                  ? <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => setInvoiceView({ id: r.invoice_id, number: r.invoice_number })}>{r.invoice_number}</button>
+                  : (r.invoice_number || '')}
+                {r.student_name ? <> · {name(r)}</> : null}
+                {r.new_total != null ? <> · ${Number(r.old_total || 0).toFixed(2)} → ${Number(r.new_total).toFixed(2)}</> : null}
+              </div>
+              <div className="text-xs text-muted-foreground break-words">
+                {r.item_count ? `${r.item_count} line${r.item_count === 1 ? '' : 's'} · ` : ''}{r.note ? `${r.note} · ` : ''}by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}
+              </div>
+            </div>
+            <div className="flex gap-1 shrink-0">
+              <Button size="sm" className="h-7 text-xs" disabled={busy === r.id} onClick={() => decideEdit(r, true)}>Approve</Button>
+              <Button size="sm" variant="outline" className="h-7 text-xs" disabled={busy === r.id} onClick={() => decideEdit(r, false)}>Reject</Button>
+            </div>
+          </div>
+        ))}
         {refunds.map((r) => (
           <div key={r.id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
             <div className="min-w-0">
