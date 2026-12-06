@@ -40,7 +40,6 @@
 - Multi-branch students live in `student_branches` (home stays `students.branch_id`); a BEFORE INSERT invoice trigger moves their invoices to the home branch (`issued_at_branch` keeps the issuer) and entitlements copy `valid_branch_ids` into `branch_scopes`, so finance stays at home while lessons work at each branch.
 - Limited edition items live in `limited_edition_products` (all-branch password via `access_limited_edition_*`), each backed by a `products` row; /hello orders are `guards_purchases` lines keyed `le:<id>:<design>:<size>`, so they share the Uniforms & Guards list, verification and invoicing.
 - Grading scorecard options are per branch in `grading_branch_score_settings`, changed only via `access_grading_branch_score_settings_set` (all-branch/superadmin), so branch staff can't alter them.
-- /access refetch/daily reload: `accessAutoRefresh.ts`, `accessDailyRefresh.ts`.
 
 - Uniforms & Guards / Limited Edition orders are proof-scanned server-side by `scan-payment-proof` (`guards_purchase_ids`) right after submit; `_guards_auto_invoice` trigger invoices verified, matched limited-edition-only carts, so auto-verified orders never wait for staff.
 - Branches with `term_fees_external` (partner/school-billed, e.g. Carpe Diem) count as term-fee-paid for grading via `_branch_fees_external` in `hello_grading_eligibility` and `access_grading_term_fee_status`, so /hello and /access agree without per-child class invoices.
@@ -52,4 +51,4 @@
 - GST-included mode: `taxInclusiveFor` (`src/utils/taxMode.ts`) = SQL `_gst_inclusive` (AU always; SG from 2027 Term 1), so old SG terms keep GST on top.
 - A branch's "current term" is the term containing today, else the latest started, else the next upcoming (never latest start date).
 - /access Summary approvals use `access_*_decide` RPCs mirroring Superadmin logic, so results match.
-- Approved invoice deletions run only through SQL `_delete_invoice_with_refund` (via `access_invoice_deletion_decide` / `superadmin_invoice_deletion_approve`): counted payments become one idempotent student credit, linked grading/competition/seminar/guards/rental records are cancelled and stock returned, and the request keeps an invoice snapshot, so no deletion path loses money or leaves orphaned orders.
+- Invoice deletions go only through SQL `_delete_invoice_with_refund` (payments → one credit, linked orders cancelled, stock returned), so no path loses money.
