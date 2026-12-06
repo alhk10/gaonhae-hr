@@ -15,19 +15,24 @@ const statusOf = (p: any) => {
 
 const InvoicePaymentsList: React.FC<Props> = ({ invoiceId, signedIn, reloadKey, currency, balance }) => {
   const [rows, setRows] = useState<any[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   useEffect(() => {
     let off = false;
     (async () => {
-      let data: any[] = [];
-      if (signedIn) {
+      let data: any[] | null = null;
+      const pw = (() => { try { return sessionStorage.getItem('access_pw_v1') || ''; } catch { return ''; } })();
+      const viaPw = async () => {
+        const r = await (supabase as any).rpc('access_invoice_payments', { p_password: pw, p_invoice_id: invoiceId });
+        return r.error ? null : (r.data || []);
+      };
+      if (pw) data = await viaPw();
+      if ((data === null || data.length === 0) && signedIn) {
         const r = await supabase.from('payments').select('*').eq('invoice_id', invoiceId).order('payment_date').order('created_at');
-        data = r.data || [];
-      } else {
-        const r = await (supabase as any).rpc('access_invoice_payments', { p_password: sessionStorage.getItem('access_pw_v1') || '', p_invoice_id: invoiceId });
-        data = r.data || [];
+        if (!r.error && (r.data?.length || data === null)) data = r.data || [];
       }
-      if (!off) setRows(data);
+      if (!off) { setFailed(data === null); setRows(data || []); }
+      return;
     })();
     return () => { off = true; };
   }, [invoiceId, signedIn, reloadKey]);
@@ -41,7 +46,7 @@ const InvoicePaymentsList: React.FC<Props> = ({ invoiceId, signedIn, reloadKey, 
   return (
     <div className="border rounded-md p-2 text-xs space-y-1">
       <p className="font-semibold text-sm">Payments</p>
-      {rows.length === 0 ? <p className="text-muted-foreground">No payments recorded</p> : (
+      {failed ? <p className="text-destructive">Couldn't load payments</p> : rows.length === 0 ? <p className="text-muted-foreground">No payments recorded</p> : (
         <ul className="divide-y">
           {rows.map((p) => {
             const st = statusOf(p);
