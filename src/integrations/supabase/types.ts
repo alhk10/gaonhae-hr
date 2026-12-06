@@ -9309,6 +9309,15 @@ export type Database = {
         Args: { p_branch_id: string; p_product_id: string; p_term_id: string }
         Returns: number
       }
+      _refund_line_item: {
+        Args: {
+          p_actor: string
+          p_item_id: string
+          p_qty: number
+          p_reason: string
+        }
+        Returns: number
+      }
       _remember_student_email: {
         Args: { p_email: string; p_student_id: string }
         Returns: undefined
@@ -9697,6 +9706,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      access_invoice_discount_decide: {
+        Args: {
+          p_approve: boolean
+          p_id: string
+          p_password: string
+          p_reason: string
+        }
+        Returns: Json
+      }
       access_invoice_edit_decide: {
         Args: {
           p_approve: boolean
@@ -9705,6 +9723,15 @@ export type Database = {
           p_reason?: string
         }
         Returns: string
+      }
+      access_invoice_item_refund_decide: {
+        Args: {
+          p_approve: boolean
+          p_id: string
+          p_password: string
+          p_reason: string
+        }
+        Returns: Json
       }
       access_invoice_limited_edit: {
         Args: {

@@ -24,14 +24,44 @@ const PendingApprovalsList: React.FC = () => {
     queryFn: async () => {
       const { data, error } = await (supabase as any).rpc('access_pending_approvals', { p_password: pw() });
       if (error) throw error;
-      return data as { refunds: any[]; deletions: any[]; edits?: any[] };
+      return data as { refunds: any[]; deletions: any[]; edits?: any[]; item_refunds?: any[]; discounts?: any[] };
     },
   });
   if (isError || !data) return null;
   const refunds = data.refunds || [];
   const deletions = data.deletions || [];
   const edits = data.edits || [];
-  const total = refunds.length + deletions.length + edits.length;
+  const itemRefunds = data.item_refunds || [];
+  const discounts = data.discounts || [];
+  const total = refunds.length + deletions.length + edits.length + itemRefunds.length + discounts.length;
+
+  const decideOther = async (kind: 'discount' | 'item_refund', r: any, approve: boolean) => {
+    let reason: string | null = null;
+    if (approve) {
+      const msg = kind === 'discount'
+        ? `Approve the discount for ${r.student_name || 'this student'}? The invoice will be created.`
+        : `Approve the item refund on ${r.invoice_number || 'this invoice'}? The amount becomes student credit.`;
+      if (!window.confirm(msg)) return;
+    } else {
+      reason = window.prompt('Reason for rejecting?');
+      if (reason === null) return;
+    }
+    setBusy(r.id);
+    const fn = kind === 'discount' ? 'access_invoice_discount_decide' : 'access_invoice_item_refund_decide';
+    const { data: res, error } = await (supabase as any).rpc(fn, { p_password: pw(), p_id: r.id, p_approve: approve, p_reason: reason });
+    setBusy(null);
+    if (error) { toast.error(error.message); return; }
+    toast.success(!approve ? 'Rejected'
+      : kind === 'discount' ? `Approved${res?.invoice_number ? ` · ${res.invoice_number} created` : ''}`
+      : `Refunded $${Number(res?.refunded || 0).toFixed(2)} as credit`);
+    qc.invalidateQueries({ queryKey: ['access-pending-approvals'] });
+  };
+  const otherActions = (kind: 'discount' | 'item_refund', r: any) => (
+    <div className="flex gap-1 shrink-0">
+      <Button size="sm" className="h-7 text-xs" disabled={busy === r.id} onClick={() => decideOther(kind, r, true)}>Approve</Button>
+      <Button size="sm" variant="outline" className="h-7 text-xs" disabled={busy === r.id} onClick={() => decideOther(kind, r, false)}>Reject</Button>
+    </div>
+  );
 
   const decideEdit = async (r: any, approve: boolean) => {
     let reason: string | null = null;
@@ -98,6 +128,37 @@ const PendingApprovalsList: React.FC = () => {
       </CardHeader>
       <CardContent className="space-y-2">
         {total === 0 && <p className="text-sm text-muted-foreground">Nothing waiting for approval.</p>}
+        {discounts.map((r) => (
+          <div key={r.id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
+            <div className="min-w-0">
+              <div className="font-medium break-words">
+                <Badge variant="outline" className="mr-1">Invoice discount</Badge>{name(r)}
+                {r.branch_name ? ` · ${r.branch_name}` : ''} · Total ${Number(r.total || 0).toFixed(2)} · <span className="text-destructive">Discount ${Number(r.discount || 0).toFixed(2)}</span>
+              </div>
+              <div className="text-xs text-muted-foreground break-words">
+                {r.items ? `${r.items} · ` : ''}{r.reason ? `${r.reason} · ` : ''}by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}
+              </div>
+            </div>
+            {otherActions('discount', r)}
+          </div>
+        ))}
+        {itemRefunds.map((r) => (
+          <div key={r.id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
+            <div className="min-w-0">
+              <div className="font-medium break-words">
+                <Badge variant="outline" className="mr-1">Item refund</Badge>
+                {r.invoice_id && r.invoice_number
+                  ? <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => setInvoiceView({ id: r.invoice_id, number: r.invoice_number })}>{r.invoice_number}</button>
+                  : (r.invoice_number || '')}
+                {r.student_name ? <> · {name(r)}</> : null}
+              </div>
+              <div className="text-xs text-muted-foreground break-words">
+                {r.items ? `${r.items} · ` : ''}{r.reason ? `${r.reason} · ` : ''}by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}
+              </div>
+            </div>
+            {otherActions('item_refund', r)}
+          </div>
+        ))}
         {edits.map((r) => (
           <div key={r.id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
             <div className="min-w-0">
