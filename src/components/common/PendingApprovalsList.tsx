@@ -1,0 +1,97 @@
+import React from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { formatDateTime } from '@/utils/dateFormat';
+import { toast } from 'sonner';
+import StudentProfileDialog from '@/components/grading-list/StudentProfileDialog';
+import InvoiceDetailDialog from '@/components/grading-list/InvoiceDetailDialog';
+
+/** Pending credit refunds + invoice deletions. Renders only for the all-branch password (RPC refuses others). */
+const PendingApprovalsList: React.FC = () => {
+  const qc = useQueryClient();
+  const [profileId, setProfileId] = React.useState<string | null>(null);
+  const [invoiceView, setInvoiceView] = React.useState<{ id: string; number: string } | null>(null);
+  const [busy, setBusy] = React.useState<string | null>(null);
+  const pw = () => sessionStorage.getItem('access_pw_v1') || '';
+  const { data, isError } = useQuery({
+    queryKey: ['access-pending-approvals'],
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).rpc('access_pending_approvals', { p_password: pw() });
+      if (error) throw error;
+      return data as { refunds: any[]; deletions: any[] };
+    },
+  });
+  if (isError || !data) return null;
+  const refunds = data.refunds || [];
+  const deletions = data.deletions || [];
+
+  const decide = async (kind: 'refund' | 'deletion', r: any, approve: boolean) => {
+    const what = kind === 'refund'
+      ? `${approve ? 'Approve' : 'Reject'} the $${Number(r.amount || 0).toFixed(2)} credit refund for ${r.student_name || 'this student'}?`
+      : `${approve ? 'Approve deleting' : 'Reject deleting'} invoice ${r.invoice_number || ''}?${approve ? ' This permanently removes the invoice and its payments.' : ''}`;
+    if (!window.confirm(what)) return;
+    setBusy(r.id);
+    const { error } = kind === 'refund'
+      ? await (supabase as any).rpc('access_credit_refund_decide', { p_password: pw(), p_id: r.id, p_approve: approve })
+      : await (supabase as any).rpc('access_invoice_deletion_decide', { p_password: pw(), p_id: r.id, p_approve: approve });
+    setBusy(null);
+    if (error) { toast.error(error.message); return; }
+    toast.success(approve ? 'Approved' : 'Rejected');
+    qc.invalidateQueries({ queryKey: ['access-pending-approvals'] });
+  };
+
+  const actions = (kind: 'refund' | 'deletion', r: any) => (
+    <div className="flex gap-1 shrink-0">
+      <Button size="sm" className="h-7 text-xs" disabled={busy === r.id} onClick={() => decide(kind, r, true)}>Approve</Button>
+      <Button size="sm" variant="outline" className="h-7 text-xs" disabled={busy === r.id} onClick={() => decide(kind, r, false)}>Reject</Button>
+    </div>
+  );
+  const name = (r: any) => r.student_id && r.student_name
+    ? <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => setProfileId(r.student_id)}>{r.student_name}</button>
+    : (r.student_name || '');
+
+  return (
+    <Card>
+      <CardHeader className="py-3">
+        <CardTitle className="text-base flex items-center gap-2">
+          Waiting for approval {refunds.length + deletions.length > 0 && <Badge variant="destructive">{refunds.length + deletions.length}</Badge>}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {refunds.length + deletions.length === 0 && <p className="text-sm text-muted-foreground">Nothing waiting for approval.</p>}
+        {refunds.map((r) => (
+          <div key={r.id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
+            <div className="min-w-0">
+              <div className="font-medium break-words"><Badge variant="outline" className="mr-1">Credit refund</Badge>{name(r)} · ${Number(r.amount || 0).toFixed(2)}</div>
+              <div className="text-xs text-muted-foreground break-words">{r.reason ? `${r.reason} · ` : ''}by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}</div>
+            </div>
+            {actions('refund', r)}
+          </div>
+        ))}
+        {deletions.map((r) => (
+          <div key={r.id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
+            <div className="min-w-0">
+              <div className="font-medium break-words">
+                <Badge variant="outline" className="mr-1">Delete invoice</Badge>
+                {r.invoice_id && r.invoice_number
+                  ? <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => setInvoiceView({ id: r.invoice_id, number: r.invoice_number })}>{r.invoice_number}</button>
+                  : (r.invoice_number || 'Invoice already removed')}
+                {r.student_name ? <> · {name(r)}</> : null}{r.total != null ? ` · $${Number(r.total).toFixed(2)}` : ''}
+              </div>
+              <div className="text-xs text-muted-foreground break-words">{[r.branch_name, r.reason].filter(Boolean).join(' · ')}{r.branch_name || r.reason ? ' · ' : ''}by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}</div>
+            </div>
+            {actions('deletion', r)}
+          </div>
+        ))}
+      </CardContent>
+      <StudentProfileDialog studentId={profileId} open={!!profileId} onOpenChange={(o) => !o && setProfileId(null)} />
+      <InvoiceDetailDialog invoiceId={invoiceView?.id ?? null} invoiceNumber={invoiceView?.number ?? null} open={!!invoiceView} onOpenChange={(o) => !o && setInvoiceView(null)} />
+    </Card>
+  );
+};
+
+export default PendingApprovalsList;

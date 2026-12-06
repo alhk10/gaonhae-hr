@@ -26,7 +26,7 @@ const TrialRequestsList: React.FC<Props> = ({ mode, branchId }) => {
       if (mode === 'access') {
         const { data, error } = await (supabase as any).rpc('access_trial_requests', { p_password: pw() });
         if (error) throw error;
-        return ((data || []) as any[]).filter((r) => !branchId || r.branch_id === branchId);
+        return ((data || []) as any[]).filter((r) => (!branchId || r.branch_id === branchId) && r.status !== 'closed');
       }
       const { data, error } = await (supabase as any)
         .from('trial_requests').select('*, branches(name)').order('created_at', { ascending: false }).limit(500);

@@ -9561,6 +9561,15 @@ export type Database = {
         Args: { p_password: string; p_student_ids: string[] }
         Returns: Json
       }
+      access_credit_refund_decide: {
+        Args: {
+          p_approve: boolean
+          p_id: string
+          p_password: string
+          p_reason?: string
+        }
+        Returns: undefined
+      }
       access_delete_draft_invoice: {
         Args: { p_invoice_id: string; p_password: string; p_reason?: string }
         Returns: undefined
@@ -9648,6 +9657,10 @@ export type Database = {
           term_label: string
           term_status: string
         }[]
+      }
+      access_invoice_deletion_decide: {
+        Args: { p_approve: boolean; p_id: string; p_password: string }
+        Returns: undefined
       }
       access_invoice_payments: {
         Args: { p_invoice_id: string; p_password: string }
@@ -9737,6 +9750,7 @@ export type Database = {
         }
         Returns: string
       }
+      access_pending_approvals: { Args: { p_password: string }; Returns: Json }
       access_pending_certificates: {
         Args: { p_password: string }
         Returns: Json

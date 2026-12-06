@@ -51,3 +51,4 @@
 
 - GST-included mode: `taxInclusiveFor` (`src/utils/taxMode.ts`) = SQL `_gst_inclusive` (AU always; SG from 2027 Term 1), so old SG terms keep GST on top.
 - A branch's "current term" is the term containing today, else the latest started, else the next upcoming (never latest start date).
+- /access Summary 'Waiting for approval' (all-branch password only) decides credit refunds and invoice deletions via `access_credit_refund_decide` / `access_invoice_deletion_decide`, mirroring the Superadmin dashboard logic, so both paths give the same result.

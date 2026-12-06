@@ -75,7 +75,7 @@ const DiscountOverridesList: React.FC<Props> = ({ mode }) => {
                   <div className="break-words">{r.reason}</div>
                 </div>
               </div>
-              {!r.seen_at
+              {mode === 'superadmin' && !r.seen_at
                 ? <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => markSeen(r.id)}>Mark seen</Button>
                 : null}
             </div>

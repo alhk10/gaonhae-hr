@@ -89,7 +89,7 @@ const GradingOverridesList: React.FC<Props> = ({ mode }) => {
                   {r.branch_name} · {r.term_name} · {r.paid_weeks ?? '?'} of {r.term_weeks ?? '?'} weeks paid · by {r.password_label || 'staff'} · {formatDateTime(r.created_at)}
                 </div>
               </div>
-              {!r.seen_at
+              {mode === 'superadmin' && !r.seen_at
                 ? <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => markSeen(r.id)}>Mark seen</Button>
                 : null}
             </div>
