@@ -52,3 +52,4 @@
 - Current term: containing today, else latest started, else next.
 - /access Summary approvals use `access_*_decide` RPCs mirroring Superadmin logic, so results match.
 - Invoice deletions go only through SQL `_delete_invoice_with_refund` (payments → one credit, linked orders cancelled, stock returned), so no path loses money.
+- `scan-payment-proof` leaves `proof_scan_status` null on AI gateway 402/429/5xx, and the hourly `scan-payment-proof-retry` cron re-reads such proofs, so credit outages never permanently block auto-verification.

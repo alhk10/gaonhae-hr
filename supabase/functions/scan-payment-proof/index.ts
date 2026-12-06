@@ -86,6 +86,11 @@ async function readStreamedJson(res: Response): Promise<string> {
 type ScanOut = { status: ScanStatus; amount: number | null; details: Record<string, unknown> };
 const unread = (reason: string, details: Record<string, unknown> = {}): ScanOut =>
   ({ status: "unreadable", amount: null, details: { reason, ...details } });
+// Out of AI credit, rate-limited or gateway down: leave the proof unread so it is retried.
+const isTransient = (o: ScanOut) => {
+  const h = Number((o.details as any)?.http_status);
+  return (o.details as any)?.reason === "ai_error" && (h === 402 || h === 429 || h >= 500);
+};
 
 async function scanImage(imageDataUrl: string, expectedAmount: number, currency: string): Promise<ScanOut> {
   try {
@@ -214,6 +219,7 @@ async function scanStoredPayments(body: any) {
   }
 
   const results: Record<string, ScanStatus> = {};
+  let transient = false;
   for (const [url, group] of groups) {
     const total = Number(group.reduce((s, r) => s + Number(r.amount || 0), 0).toFixed(2));
     const { data: inv } = await admin.from("invoices").select("branch_id").eq("id", group[0].invoice_id).maybeSingle();
@@ -230,6 +236,7 @@ async function scanStoredPayments(body: any) {
       const dataUrl = `data:${file.type};base64,${toBase64(new Uint8Array(await file.arrayBuffer()))}`;
       out = await scanImage(dataUrl, total, currency);
     }
+    if (isTransient(out)) { for (const r of group) results[r.id] = "unreadable"; transient = true; continue; }
     for (const r of group) {
       await admin.from("payments").update({
         proof_scan_status: out.status,
@@ -239,7 +246,22 @@ async function scanStoredPayments(body: any) {
       results[r.id] = out.status;
     }
   }
-  return json({ scanned: results });
+  return json({ scanned: results, deferred: transient });
+}
+
+// Retry proofs left unread (e.g. AI credit ran out): pending, non-cash, last 7 days.
+async function retryPending() {
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const since = new Date(Date.now() - 7 * 86400000).toISOString();
+  const { data: pays } = await admin.from("payments").select("id").is("proof_scan_status", null).eq("is_verified", false)
+    .neq("verification_status", "rejected").not("proof_of_payment_url", "is", null)
+    .not("payment_method", "in", "(cash,credit)").gte("created_at", since).limit(30);
+  const { data: gp } = await admin.from("guards_purchases").select("id").is("proof_scan_status", null)
+    .eq("sale_status", "pending_verification").not("proof_url", "is", null).gte("created_at", since).limit(20);
+  const out: Record<string, unknown> = {};
+  if (pays?.length) out.payments = await (await scanStoredPayments({ payment_ids: pays.map((r) => r.id) })).json();
+  if (gp?.length) out.guards = await (await scanGuardsPurchases(gp.map((r) => r.id))).json();
+  return json(out);
 }
 
 // Server-side scan of pending Uniforms & Guards / Limited Edition orders.
@@ -265,6 +287,7 @@ async function scanGuardsPurchases(ids: string[]) {
     else if (!file.type?.startsWith("image/")) out = unread("not_image");
     else if (file.size > MAX_IMAGE_BYTES) out = unread("image_too_large");
     else out = await scanImage(`data:${file.type};base64,${toBase64(new Uint8Array(await file.arrayBuffer()))}`, Number(r.total), currency);
+    if (isTransient(out)) { results[r.id] = "unreadable"; continue; }
     await admin.from("guards_purchases").update({
       proof_scan_status: out.status, proof_scan_amount: out.amount,
       proof_scan_details: { ...out.details, source: "server_scan" },
@@ -290,6 +313,7 @@ async function rescanPayment(paymentId: string) {
   else if (!file.type?.startsWith("image/")) out = unread("not_image");
   else if (file.size > MAX_IMAGE_BYTES) out = unread("image_too_large");
   else out = await scanImage(`data:${file.type};base64,${toBase64(new Uint8Array(await file.arrayBuffer()))}`, Number(p.amount), currency);
+  if (isTransient(out)) return json({ status: "unavailable", reason: "ai_unavailable", http_status: (out.details as any).http_status });
   await admin.from("payments").update({
     proof_scan_status: out.status, proof_scan_amount: out.amount,
     proof_scan_details: { ...out.details, source: "rescan", rescanned_at: new Date().toISOString() },
@@ -301,6 +325,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
     const body = await req.json().catch(() => null);
+    if (body && body.retry_pending === true) return await retryPending();
     if (body && typeof body.rescan_payment_id === "string") return await rescanPayment(body.rescan_payment_id);
     if (body && Array.isArray(body.guards_purchase_ids)) return await scanGuardsPurchases(body.guards_purchase_ids);
     if (body && (body.payment_ids || body.invoice_ids)) return await scanStoredPayments(body);
