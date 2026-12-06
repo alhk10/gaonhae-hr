@@ -52,4 +52,4 @@
 - Current term: today's, else latest started, else next.
 - /access Summary approvals use `access_*_decide` RPCs mirroring Superadmin.
 - Invoice deletions go only through SQL `_delete_invoice_with_refund` (payments → one credit, linked orders cancelled, stock returned), so no path loses money.
-- Proof scans on AI 402/429/5xx stay unread; hourly cron `scan-payment-proof-retry` re-reads them.
+- AI 402/429/5xx proof scans stay unread; hourly cron `scan-payment-proof-retry` retries.
