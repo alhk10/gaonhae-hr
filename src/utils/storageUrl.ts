@@ -81,10 +81,26 @@ export const resolveStorageUrl = async (
     .from(parsed.bucket)
     .createSignedUrl(parsed.path, SIGNED_TTL_SECONDS);
 
-  if (error || !data?.signedUrl) {
-    return null;
+  if (!error && data?.signedUrl) return data.signedUrl;
+  // Staff using an /access password have no signed-in session, so storage
+  // refuses; fall back to the server signer for /hello & public proof paths.
+  if (parsed.bucket === 'payment-proofs' && SERVER_SIGNABLE.test(parsed.path)) {
+    return signViaServer(parsed.path);
   }
-  return data.signedUrl;
+  return null;
+};
+
+const SERVER_SIGNABLE = /^(public-hello|public-fees|public-grading|public-competition|public-guards|competition)\/[\w\-./]+$/;
+const serverCache = new Map<string, { url: string; at: number }>();
+const signViaServer = async (path: string): Promise<string | null> => {
+  const hit = serverCache.get(path);
+  if (hit && Date.now() - hit.at < 50 * 60 * 1000) return hit.url;
+  try {
+    const { data } = await supabase.functions.invoke('sign-payment-proof', { body: { paths: [path] } });
+    const url = (data as any)?.urls?.[path];
+    if (typeof url === 'string' && url) { serverCache.set(path, { url, at: Date.now() }); return url; }
+  } catch { /* ignore */ }
+  return null;
 };
 
 /**

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { SignedImage, SignedLink } from '@/components/common/SignedMedia';
+import { SignedImage, SignedImageWithStatus, SignedLink } from '@/components/common/SignedMedia';
 import { formatDate } from '@/utils/dateFormat';
 
 interface Props { invoiceId: string; signedIn: boolean; reloadKey: number; currency: string; balance: number; }
@@ -75,7 +75,7 @@ const InvoicePaymentsList: React.FC<Props> = ({ invoiceId, signedIn, reloadKey, 
       </div>
       <Dialog open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
         <DialogContent className="max-w-[95vw] sm:max-w-2xl max-h-[85vh] overflow-auto">
-          {preview && <div className="space-y-2"><SignedImage src={preview} alt="Proof" className="w-full h-auto" /><SignedLink href={preview} target="_blank" rel="noreferrer" className="text-primary underline text-xs">Open in new tab</SignedLink></div>}
+          {preview && <div className="space-y-2"><SignedImageWithStatus src={preview} alt="Proof" className="w-full h-auto" /><SignedLink href={preview} target="_blank" rel="noreferrer" className="text-primary underline text-xs">Open in new tab</SignedLink></div>}
         </DialogContent>
       </Dialog>
     </div>

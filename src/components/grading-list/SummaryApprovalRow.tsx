@@ -14,7 +14,7 @@ import { Check, X, Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { formatDate, formatDateTime } from '@/utils/dateFormat';
 import { tryAutoImport } from '@/utils/submissionAutoImport';
-import { SignedImage, SignedLink } from '@/components/common/SignedMedia';
+import { SignedImage, SignedImageWithStatus, SignedLink } from '@/components/common/SignedMedia';
 import StudentNameButton from './StudentNameButton';
 import InvoiceNumberButton from './InvoiceNumberButton';
 import AccessRecordPaymentDialog from './AccessRecordPaymentDialog';

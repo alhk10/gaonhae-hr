@@ -32,9 +32,35 @@ interface SignedImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'sr
 }
 
 export const SignedImage = ({ src, fallback = null, ...rest }: SignedImageProps) => {
-  const resolved = useResolvedUrl(src);
-  if (!resolved) return <>{fallback}</>;
-  return <img src={resolved} {...rest} />;
+  const [state, setState] = useState<{ src?: string | null; url: string | null; done: boolean }>({ url: null, done: false });
+  useEffect(() => {
+    let cancelled = false;
+    setState({ src, url: null, done: !src });
+    if (src) resolveStorageUrl(src).then((u) => { if (!cancelled) setState({ src, url: u, done: true }); });
+    return () => { cancelled = true; };
+  }, [src]);
+  if (!state.url) return <>{fallback}</>;
+  return <img src={state.url} {...rest} />;
+};
+
+/** SignedImage with visible loading / error text, for full-size previews. */
+export const SignedImageWithStatus = ({ src, ...rest }: SignedImageProps) => {
+  const [url, setUrl] = useState<string | null>(null);
+  const [status, setStatus] = useState<'loading' | 'ok' | 'error'>('loading');
+  useEffect(() => {
+    let cancelled = false;
+    setUrl(null); setStatus('loading');
+    if (!src) { setStatus('error'); return; }
+    resolveStorageUrl(src).then((u) => { if (cancelled) return; if (u) setUrl(u); else setStatus('error'); });
+    return () => { cancelled = true; };
+  }, [src]);
+  return (
+    <>
+      {status === 'loading' && <p className="text-xs text-muted-foreground">Loading…</p>}
+      {status === 'error' && <p className="text-xs text-destructive">Couldn't load proof</p>}
+      {url && status !== 'error' && <img src={url} {...rest} onLoad={() => setStatus('ok')} onError={() => setStatus('error')} />}
+    </>
+  );
 };
 
 interface SignedLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> {
