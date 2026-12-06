@@ -49,7 +49,7 @@
 - /hello skips paid Foundation steps; Black Tip: Poom <15, Dan 15+.
 
 - GST-included mode: `taxInclusiveFor` (`src/utils/taxMode.ts`) = SQL `_gst_inclusive` (AU always; SG from 2027 Term 1), so old SG terms keep GST on top.
-- Current term: containing today, else latest started, else next.
+- Current term: today's, else latest started, else next.
 - /access Summary approvals use `access_*_decide` RPCs mirroring Superadmin logic, so results match.
 - Invoice deletions go only through SQL `_delete_invoice_with_refund` (payments → one credit, linked orders cancelled, stock returned), so no path loses money.
-- `scan-payment-proof` leaves `proof_scan_status` null on AI gateway 402/429/5xx, and the hourly `scan-payment-proof-retry` cron re-reads such proofs, so credit outages never permanently block auto-verification.
+- Proof scans on AI 402/429/5xx stay unread; hourly cron `scan-payment-proof-retry` re-reads them.
