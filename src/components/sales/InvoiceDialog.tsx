@@ -6,6 +6,7 @@ import { listStudentBranches } from '@/services/studentBranchesService';
  */
 
 import { taxRound } from '@/utils/invoiceTotals';
+import { invoiceDetailChanges } from '@/utils/invoiceDetailsEdit';
 import { scanStoredPayments } from '@/hooks/usePaymentProofScan';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { hasClassTypeException } from '@/utils/classTypeEligibility';
@@ -65,6 +66,7 @@ import RefundAsCreditDialog from '@/components/sales/RefundAsCreditDialog';
 // ─── Props ──────────────────────────────────────────────────────────
 interface InvoiceDialogProps {
   mode: 'create' | 'view' | 'edit';
+  detailsOnly?: boolean;
   trigger?: React.ReactNode;
   invoiceId?: string;
   open?: boolean;
@@ -326,7 +328,8 @@ const LineDiscountPopover: React.FC<{
   earlyAvailable?: number;
   onAddSibling?: () => void;
   onAddEarly?: () => void;
-}> = ({ discountType = 'percentage', discountValue = 0, onChange, siblingAvailable, earlyAvailable, onAddSibling, onAddEarly }) => {
+  disabled?: boolean;
+}> = ({ discountType = 'percentage', discountValue = 0, onChange, siblingAvailable, earlyAvailable, onAddSibling, onAddEarly, disabled = false }) => {
   const [open, setOpen] = useState(false);
   const [localType, setLocalType] = useState<'percentage' | 'amount'>(discountType);
   const [localValue, setLocalValue] = useState(discountValue.toString());
@@ -341,7 +344,7 @@ const LineDiscountPopover: React.FC<{
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" className="h-8 px-2 text-xs font-normal min-w-[40px]">{displayText}</Button>
+        <Button disabled={disabled} variant="ghost" className="h-8 px-2 text-xs font-normal min-w-[40px]">{displayText}</Button>
       </PopoverTrigger>
       <PopoverContent className="w-48 p-3 space-y-2">
         <div className="flex gap-1">
@@ -364,6 +367,7 @@ const LineDiscountPopover: React.FC<{
 // ─── Main Component ─────────────────────────────────────────────────
 const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   mode: initialMode,
+  detailsOnly = false,
   trigger,
   invoiceId,
   open: externalOpen,
@@ -378,7 +382,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   const isSuperadmin = userrole === 'superadmin';
   const addProductTriggerRef = useRef<HTMLButtonElement>(null);
   // Password-only /access sessions can't read protected tables; load everything via one RPC.
-  const accessMode = !!onSubmitOverride;
+  const accessMode = !!onSubmitOverride || (detailsOnly && !isSuperadmin);
   const catalogPromise = useRef<Promise<AccessInvoiceCatalog> | null>(null);
   const getCatalog = () => {
     if (!catalogPromise.current) catalogPromise.current = getAccessInvoiceCatalog(lockedBranchId || null).catch(e => { catalogPromise.current = null; throw e; });
@@ -626,7 +630,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
           discount_value: lineDiscount?.value || 0,
         };
       });
-      setEditItems(items.map(recalcItem));
+      setEditItems(detailsOnly ? items : items.map(recalcItem));
 
       const slots: Record<string, string[]> = {};
       (invoice.items || []).forEach((item) => {
@@ -655,7 +659,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     if (!invoice) return;
     // Student DOB and allowed_class_types
     (async () => {
-      const { data } = await supabase.from('students').select('date_of_birth, allowed_class_types').eq('id', invoice.student_id).maybeSingle();
+      const { data } = accessMode ? { data: (await getCatalog()).students.find(s => s.id === invoice.student_id) } : await supabase.from('students').select('date_of_birth, allowed_class_types').eq('id', invoice.student_id).maybeSingle();
       if (data?.date_of_birth) setStudentDob(data.date_of_birth);
       if (data?.allowed_class_types) setViewStudentAllowedClassTypes(data.allowed_class_types as string[]);
     })();
@@ -669,7 +673,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       });
       if (termIds.size === 0) return;
       const map: Record<string, Term> = {};
-      await Promise.all(Array.from(termIds).map(async (id) => { const t = await getTerm(id); if (t) map[id] = t; }));
+      await Promise.all(Array.from(termIds).map(async (id) => { const t = accessMode ? (await getCatalog()).terms.find(t => t.id === id) : await getTerm(id); if (t) map[id] = t; }));
       setTermDataMap(map);
     })();
     // Timetable times
@@ -689,7 +693,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     })();
     // Branch terms
     if (invoice.branch_id) {
-      getTerms(invoice.branch_id).then(terms => setBranchTerms(terms)).catch(() => {});
+      (accessMode ? getCatalog().then(c => c.terms.filter(t => t.branch_id === invoice.branch_id)) : getTerms(invoice.branch_id)).then(terms => setBranchTerms(terms)).catch(() => {});
     }
   }, [invoice]);
 
@@ -1634,6 +1638,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   };
 
   const handleEditItemFieldChange = (itemId: string, field: string, value: number | string) => {
+    if (detailsOnly && field !== 'size_variant' && field !== 'color_variant') return;
     setEditItems(prev => prev.map(item => {
       if (item.id !== itemId) return item;
       const updated: any = { ...item, [field]: value };
@@ -1915,6 +1920,27 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
 
   const handleSaveWithApproval = async () => {
     if (!invoice) return;
+    if (detailsOnly) {
+      setSaving(true);
+      try {
+        const changes = invoiceDetailChanges(invoice.items, editItems, editingClassSlots);
+        if (changes.length) {
+          const { error } = await supabase.rpc('access_invoice_limited_edit', {
+            p_password: sessionStorage.getItem('access_pw_v1') || '',
+            p_invoice_id: invoice.id,
+            p_changes: changes,
+            p_actor: user?.email || null,
+          });
+          if (error) throw error;
+        }
+        toast.success('Invoice details saved');
+        queryClient.invalidateQueries();
+        onInvoiceUpdated?.();
+        setDialogOpen(false);
+      } catch (error: any) { toast.error(error?.message || 'Could not save invoice details'); }
+      finally { setSaving(false); }
+      return;
+    }
     if (editOverpayment > 0) {
       setOverpaymentCreditPromptOpen(true);
       return;
@@ -2070,7 +2096,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                   )}
                 </>
               ) : mode === 'edit' ? (
-                <Button variant="outline" size="sm" className="h-7 text-xs px-2" onClick={() => setMode('view')}>
+                <Button variant="outline" size="sm" className="h-7 text-xs px-2" onClick={() => detailsOnly ? setDialogOpen(false) : setMode('view')}>
                   <X className="h-3.5 w-3.5 sm:mr-1" /><span className="hidden sm:inline">Cancel</span>
                 </Button>
               ) : null}
@@ -2369,7 +2395,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
             </div>
             <div className="bg-muted/50 rounded-lg p-2">
               <span className="text-muted-foreground">Date</span>
-              {mode === 'edit' && isSuperadmin ? (
+              {mode === 'edit' && isSuperadmin && !detailsOnly ? (
                 <DatePicker
                   selected={editIssueDate ? new Date(editIssueDate + 'T00:00:00') : undefined}
                   onSelect={(d) => {
@@ -2385,11 +2411,11 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
             </div>
             <div className="bg-muted/50 rounded-lg p-2">
               <span className="text-muted-foreground">Total</span>
-              <div className="font-medium">{formatCurrency(mode === 'edit' ? editTotals.total : invoice.total_amount)}</div>
+              <div className="font-medium">{formatCurrency(mode === 'edit' && !detailsOnly ? editTotals.total : invoice.total_amount)}</div>
             </div>
             <div className="bg-muted/50 rounded-lg p-2">
               <span className="text-muted-foreground">Balance</span>
-              {(() => { const bal = mode === 'edit' ? editTotals.balanceDue : invoice.balance_due; return (
+              {(() => { const bal = mode === 'edit' && !detailsOnly ? editTotals.balanceDue : invoice.balance_due; return (
                 <div className={`font-medium ${bal > 0 ? 'text-destructive' : 'text-green-600'}`}>{formatCurrency(bal)}</div>
               ); })()}
             </div>
@@ -2430,7 +2456,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                             <TableCell className="px-2 min-w-[180px]">
                               <Popover>
                                 <PopoverTrigger asChild>
-                                  <Button variant="outline" role="combobox" className="w-full justify-between font-normal h-7 text-xs">
+                                  <Button disabled={detailsOnly} variant="outline" role="combobox" className="w-full justify-between font-normal h-7 text-xs">
                                     <span className="truncate">{item.product_id ? (viewProducts.find(p => p.id === item.product_id)?.name || 'Select...') : 'Select product...'}</span>
                                     <ChevronsUpDown className="ml-1 h-3 w-3 shrink-0 opacity-50" />
                                   </Button>
@@ -2451,9 +2477,9 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                                 </PopoverContent>
                               </Popover>
                             </TableCell>
-                            <TableCell className="px-2"><Input type="number" min={1} value={item.quantity} onChange={(e) => handleEditItemFieldChange(item.id, 'quantity', parseInt(e.target.value) || 1)} className="w-12 h-7 text-xs px-1" /></TableCell>
-                            <TableCell className="px-2"><Input type="number" step="0.01" min={0} value={item.unit_price} onChange={(e) => handleEditItemFieldChange(item.id, 'unit_price', parseFloat(e.target.value) || 0)} className="w-16 h-7 text-xs px-1" /></TableCell>
-                            <TableCell className="px-2">{item.metadata?.discount_kind ? <span className="text-muted-foreground">-</span> : <LineDiscountPopover discountType={item.discount_type} discountValue={item.discount_value} onChange={(type, value) => handleEditItemDiscountChange(item.id, type, value)} earlyAvailable={editEarlyAvailable(item)} siblingAvailable={editSiblingAvailable(item)} onAddEarly={() => addEditDiscount(item, 'early')} onAddSibling={() => addEditDiscount(item, 'sibling')} />}</TableCell>
+                            <TableCell className="px-2"><Input disabled={detailsOnly} type="number" min={1} value={item.quantity} onChange={(e) => handleEditItemFieldChange(item.id, 'quantity', parseInt(e.target.value) || 1)} className="w-12 h-7 text-xs px-1" /></TableCell>
+                            <TableCell className="px-2"><Input disabled={detailsOnly} type="number" step="0.01" min={0} value={item.unit_price} onChange={(e) => handleEditItemFieldChange(item.id, 'unit_price', parseFloat(e.target.value) || 0)} className="w-16 h-7 text-xs px-1" /></TableCell>
+                            <TableCell className="px-2">{item.metadata?.discount_kind ? <span className="text-muted-foreground">-</span> : <LineDiscountPopover disabled={detailsOnly} discountType={item.discount_type} discountValue={item.discount_value} onChange={(type, value) => handleEditItemDiscountChange(item.id, type, value)} earlyAvailable={editEarlyAvailable(item)} siblingAvailable={editSiblingAvailable(item)} onAddEarly={() => addEditDiscount(item, 'early')} onAddSibling={() => addEditDiscount(item, 'sibling')} />}</TableCell>
                             <TableCell className="px-2">{availableSizes.length > 0 ? (
                               <Select value={item.size_variant || ''} onValueChange={(v) => handleEditItemFieldChange(item.id, 'size_variant', v)}>
                                 <SelectTrigger className="h-7 w-16 text-xs"><SelectValue placeholder="Size" /></SelectTrigger>
@@ -2497,9 +2523,9 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                                 ) : <span className="text-muted-foreground text-[10px] leading-tight block">No grading slots for this branch — create one in Sales → Grading</span>
                               ) : <span className="text-muted-foreground">-</span>}
                             </TableCell>
-                            <TableCell className="px-2"><Input value={(item as any).remark || ''} onChange={(e) => { const v = e.target.value; setEditItems(prev => prev.map(ei => ei.id !== item.id ? ei : ({ ...ei, remark: v } as any))); }} placeholder="Why this change?" className="h-7 text-xs min-w-[140px]" /></TableCell>
+                            <TableCell className="px-2"><Input disabled={detailsOnly} value={(item as any).remark || ''} onChange={(e) => { const v = e.target.value; setEditItems(prev => prev.map(ei => ei.id !== item.id ? ei : ({ ...ei, remark: v } as any))); }} placeholder="Why this change?" className="h-7 text-xs min-w-[140px]" /></TableCell>
                             <TableCell className="px-2 font-medium text-right">{formatCurrency(item.total_amount)}</TableCell>
-                            <TableCell className="px-1"><Button type="button" variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleRemoveEditItem(item.id)}><Trash2 className="h-3.5 w-3.5" /></Button></TableCell>
+                            <TableCell className="px-1"><Button disabled={detailsOnly} type="button" variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleRemoveEditItem(item.id)}><Trash2 className="h-3.5 w-3.5" /></Button></TableCell>
                           </TableRow>
                         );
                       })}
@@ -2522,7 +2548,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                         const term = termDataMap[termId];
                         if (!term) return null;
                         return (
-                          <ClassScheduleSelector key={termId} branchId={invoice.branch_id!} studentAge={studentAge} selectedSlots={editingClassSlots[item.id] || []} onSlotsChange={(slots) => setEditingClassSlots(prev => ({ ...prev, [item.id]: slots }))} term={term} allowedClassTypes={product?.allowed_class_types} allowedDays={product?.lesson_days} lessonsPerWeek={product?.lessons_per_week} studentAllowedClassTypes={viewStudentAllowedClassTypes} />
+                          <ClassScheduleSelector key={termId} branchId={invoice.branch_id} classesLoader={accessMode ? async () => (await getCatalog()).timetables.filter(t => t.branch_id === invoice.branch_id) : undefined} studentAge={studentAge} selectedSlots={editingClassSlots[item.id] || []} onSlotsChange={(slots) => setEditingClassSlots(prev => ({ ...prev, [item.id]: slots }))} term={term} allowedClassTypes={product?.allowed_class_types} allowedDays={product?.lesson_days} lessonsPerWeek={product?.lessons_per_week} studentAllowedClassTypes={viewStudentAllowedClassTypes} />
                         );
                       })}
                       {classSlots.length > 0 && renderClassSlotBadges(classSlots)}
@@ -2530,16 +2556,16 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                   );
                 })}
 
-                <Button variant="outline" className="w-full mt-2 h-8 text-xs" onClick={handleAddEditItem}><Plus className="h-3.5 w-3.5 mr-1" />Add Item</Button>
+                <Button disabled={detailsOnly} variant="outline" className="w-full mt-2 h-8 text-xs" onClick={handleAddEditItem}><Plus className="h-3.5 w-3.5 mr-1" />Add Item</Button>
                 <Separator className="my-3" />
                 <div className="flex justify-end">
                   <div className="w-full md:w-64 space-y-1.5">
-                    <div className="flex justify-between text-xs md:text-sm"><span>Subtotal:</span><span>{formatCurrency(editTotals.subtotal)}</span></div>
-                    <div className="flex justify-between text-xs md:text-sm text-muted-foreground"><span>{editTaxRatePct > 0 ? `GST (${editTaxRatePct}%${editIsTaxInclusive ? ' incl.' : ''})` : 'Tax'}:</span><span>{formatCurrency(editTotals.tax)}</span></div>
+                    <div className="flex justify-between text-xs md:text-sm"><span>Subtotal:</span><span>{formatCurrency(detailsOnly ? invoice.subtotal : editTotals.subtotal)}</span></div>
+                    <div className="flex justify-between text-xs md:text-sm text-muted-foreground"><span>{editTaxRatePct > 0 ? `GST (${editTaxRatePct}%${editIsTaxInclusive ? ' incl.' : ''})` : 'Tax'}:</span><span>{formatCurrency(detailsOnly ? invoice.tax_amount : editTotals.tax)}</span></div>
                     <Separator />
-                    <div className="flex justify-between font-bold text-sm md:text-base"><span>Total:</span><span>{formatCurrency(editTotals.total)}</span></div>
+                    <div className="flex justify-between font-bold text-sm md:text-base"><span>Total:</span><span>{formatCurrency(detailsOnly ? invoice.total_amount : editTotals.total)}</span></div>
                     <div className="flex justify-between text-xs md:text-sm"><span>Paid:</span><span className="text-green-600">{formatCurrency(invoice.amount_paid)}</span></div>
-                    <div className="flex justify-between font-bold text-sm md:text-base"><span>Balance Due:</span><span className={editTotals.balanceDue > 0 ? 'text-destructive' : 'text-green-600'}>{formatCurrency(editTotals.balanceDue)}</span></div>
+                    <div className="flex justify-between font-bold text-sm md:text-base"><span>Balance Due:</span><span className={editTotals.balanceDue > 0 ? 'text-destructive' : 'text-green-600'}>{formatCurrency(detailsOnly ? invoice.balance_due : editTotals.balanceDue)}</span></div>
                   </div>
                 </div>
               </>
@@ -2615,7 +2641,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                 <CreditCard className="mx-auto h-6 w-6 text-muted-foreground mb-1" />
                 <p className="text-xs text-muted-foreground mb-2">No payments recorded</p>
                 {invoice.balance_due > 0 && (
-                  <CreatePaymentDialog trigger={<Button size="sm" className="h-7 text-xs"><DollarSign className="h-3 w-3 mr-1" />Record Payment</Button>} preSelectedInvoiceId={invoice.id} onPaymentCreated={loadInvoiceData} />
+                  <CreatePaymentDialog trigger={<Button disabled={detailsOnly} size="sm" className="h-7 text-xs"><DollarSign className="h-3 w-3 mr-1" />Record Payment</Button>} preSelectedInvoiceId={invoice.id} onPaymentCreated={loadInvoiceData} />
                 )}
               </div>
             ) : (
@@ -2637,9 +2663,9 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                           <Button variant="ghost" size="icon" className="h-6 w-6" asChild><a href={payment.proof_of_payment_url} target="_blank" rel="noopener noreferrer"><Eye className="h-3 w-3" /></a></Button>
                         )}
                         {payment.proof_of_payment_url && (
-                          <Button variant="ghost" size="icon" className="h-6 w-6" title="Rescan image for amount" disabled={rescan[payment.id]?.busy} onClick={() => handleRescanPayment(payment.id)}>{rescan[payment.id]?.busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <ScanSearch className="h-3 w-3" />}</Button>
+                          <Button variant="ghost" size="icon" className="h-6 w-6" title="Rescan image for amount" disabled={detailsOnly || rescan[payment.id]?.busy} onClick={() => handleRescanPayment(payment.id)}>{rescan[payment.id]?.busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <ScanSearch className="h-3 w-3" />}</Button>
                         )}
-                        <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive hover:text-destructive" onClick={() => { setPaymentToDelete(payment); setDeleteReason(''); setDeleteDialogOpen(true); }}><Trash2 className="h-3 w-3" /></Button>
+                        <Button disabled={detailsOnly} variant="ghost" size="icon" className="h-6 w-6 text-destructive hover:text-destructive" onClick={() => { setPaymentToDelete(payment); setDeleteReason(''); setDeleteDialogOpen(true); }}><Trash2 className="h-3 w-3" /></Button>
                       </div>
                     </div>
                     {rescan[payment.id]?.status && (() => {
@@ -2649,7 +2675,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                       return (
                         <div className="flex flex-wrap items-center justify-between gap-1 text-[10px]">
                           <span className={same ? 'text-green-600' : 'text-muted-foreground'}>{same ? 'Matches · ' : ''}Proof shows {formatCurrency(Number(rs.amount))} · Recorded {formatCurrency(Number(payment.amount))}</span>
-                          {!same && <Button size="sm" variant="outline" className="h-6 text-[10px]" disabled={rs.applying} onClick={() => handleApplyScannedAmount(payment.id)}>Update payment to {formatCurrency(Number(rs.amount))}</Button>}
+                          {!same && <Button size="sm" variant="outline" className="h-6 text-[10px]" disabled={detailsOnly || rs.applying} onClick={() => handleApplyScannedAmount(payment.id)}>Update payment to {formatCurrency(Number(rs.amount))}</Button>}
                         </div>
                       );
                     })()}
@@ -2657,7 +2683,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                 ))}
                 {invoice.balance_due > 0 && (
                   <div className="flex justify-end mt-2">
-                    <CreatePaymentDialog trigger={<Button size="sm" className="h-7 text-xs"><DollarSign className="h-3 w-3 mr-1" />Record Another Payment</Button>} preSelectedInvoiceId={invoice.id} onPaymentCreated={loadInvoiceData} />
+                    <CreatePaymentDialog trigger={<Button disabled={detailsOnly} size="sm" className="h-7 text-xs"><DollarSign className="h-3 w-3 mr-1" />Record Another Payment</Button>} preSelectedInvoiceId={invoice.id} onPaymentCreated={loadInvoiceData} />
                   </div>
                 )}
               </div>
@@ -2667,11 +2693,11 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
           {/* Edit mode footer */}
           {mode === 'edit' && (
             <DialogFooter className="mt-3">
-              <Button variant="outline" onClick={() => setMode('view')} className="h-8 text-xs md:text-sm md:h-10">Cancel</Button>
+              <Button variant="outline" onClick={() => detailsOnly ? setDialogOpen(false) : setMode('view')} className="h-8 text-xs md:text-sm md:h-10">Cancel</Button>
               <Button onClick={handleSaveWithApproval} disabled={saving} className="h-8 text-xs md:text-sm md:h-10">
                 {saving && <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />}
                 <Save className="h-3.5 w-3.5 mr-1" />
-                {isPaidOrVerified && !isSuperadmin ? 'Submit for Approval' : 'Save Changes'}
+                {!detailsOnly && isPaidOrVerified && !isSuperadmin ? 'Submit for Approval' : 'Save Changes'}
               </Button>
             </DialogFooter>
           )}

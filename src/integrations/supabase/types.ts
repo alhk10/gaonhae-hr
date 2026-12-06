@@ -9153,6 +9153,15 @@ export type Database = {
           product_id: string
         }[]
       }
+      _impl_invoice_limited_edit: {
+        Args: {
+          p_actor?: string
+          p_changes: Json
+          p_invoice_id: string
+          p_password: string
+        }
+        Returns: Json
+      }
       _impl_save_studio_rental_agreement_template: {
         Args: { p_actor: string; p_text: string }
         Returns: undefined

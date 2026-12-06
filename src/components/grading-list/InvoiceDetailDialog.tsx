@@ -57,6 +57,7 @@ export const InvoiceDetailDialog: React.FC<Props> = ({
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [detailsOnly, setDetailsOnly] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const { user, userrole } = useAuth();
   const isSuperadmin = userrole === 'superadmin';
@@ -77,7 +78,7 @@ export const InvoiceDetailDialog: React.FC<Props> = ({
   const canRefund = isPaid && !isExternal && !['cancelled', 'refunded'].includes(String(detail?.status || ''));
   const refundPending = (pending.refund_item_ids?.length || 0) > 0;
 
-  const handleEditClick = () => { setEditorOpen(true); };
+  const handleEditClick = () => { setDetailsOnly(true); setEditorOpen(true); };
   // Currency follows the invoice's own country: branch first, then its template (external invoices have no branch row loaded).
   const invoiceCountry = String(detail?.branch?.country || detail?.branch_country || detail?.template?.country || '');
   const balance = Number(detail?.balance_due ?? (Number(detail?.total_amount || 0) - Number(detail?.amount_paid || 0)));
@@ -213,8 +214,8 @@ export const InvoiceDetailDialog: React.FC<Props> = ({
         <DialogFooter className="gap-2 flex-wrap">
           {detail && !action && !readOnly && (
             <>
-              <Button variant="outline" size="sm" className="text-xs" onClick={handleEditClick} disabled={!signedIn && pending.edit_pending}>
-                <Pencil className="mr-1 h-3 w-3" /> {!signedIn && pending.edit_pending ? 'Edit pending' : 'Edit'}
+              <Button variant="outline" size="sm" className="text-xs" onClick={handleEditClick}>
+                <Pencil className="mr-1 h-3 w-3" /> Edit
               </Button>
               <Button variant="outline" size="sm" className="text-xs text-destructive" onClick={() => { setText(''); setAction('delete'); }} disabled={!isSuperadmin && pending.delete_pending}>
                 <Trash2 className="mr-1 h-3 w-3" /> {!isSuperadmin && pending.delete_pending ? 'Delete pending' : 'Delete'}
@@ -275,6 +276,7 @@ export const InvoiceDetailDialog: React.FC<Props> = ({
       {editorOpen && invoiceId && (
         <InvoiceDialog
           mode="edit"
+          detailsOnly={detailsOnly}
           invoiceId={invoiceId}
           open={editorOpen}
           onOpenChange={(o) => { setEditorOpen(o); if (!o) { setReloadKey((k) => k + 1); } }}

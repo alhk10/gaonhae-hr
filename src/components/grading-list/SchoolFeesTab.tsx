@@ -5,6 +5,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import PdfPagesPreview from '@/components/common/PdfPagesPreview';
+import InvoiceDialog from '@/components/sales/InvoiceDialog';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle, XCircle, Trash2, Loader2, AlertTriangle, FileText, UserPlus, Settings, Undo2, Upload, Pencil, ImagePlus, Coins } from 'lucide-react';
 import RefundAsCreditDialog from '@/components/sales/RefundAsCreditDialog';
@@ -95,6 +96,9 @@ const SchoolFeesTab: React.FC<Props> = ({ branchFilter, canEdit, canDelete, dril
   const [proofRow, setProofRow] = useState<SchoolFeesRow | null>(null);
   const [invoiceRow, setInvoiceRow] = useState<SchoolFeesRow | null>(null);
   const [refundInvoiceId, setRefundInvoiceId] = useState<string | null>(null);
+  const [invoiceEditOpen, setInvoiceEditOpen] = useState(false);
+  const [previewInvoiceId, setPreviewInvoiceId] = useState<string | null>(null);
+  const [invoiceRefresh, setInvoiceRefresh] = useState(0);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
   const [invoiceLoading, setInvoiceLoading] = useState(false);
   const [invoiceError, setInvoiceError] = useState<string | null>(null);
@@ -136,6 +140,7 @@ const SchoolFeesTab: React.FC<Props> = ({ branchFilter, canEdit, canDelete, dril
           ? await getPublicInvoiceFull(invoiceRow.invoice_id)
           : await getSchoolFeesInvoiceDetail(invoiceRow.id);
         if (!detail) throw new Error('No invoice found for this payment');
+        if (!cancelled) setPreviewInvoiceId(detail.id || invoiceRow.invoice_id || null);
         const blob = await getInvoicePDFBlob(detail);
         if (cancelled) return;
         objectUrl = URL.createObjectURL(blob);
@@ -150,7 +155,7 @@ const SchoolFeesTab: React.FC<Props> = ({ branchFilter, canEdit, canDelete, dril
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [invoiceRow]);
+  }, [invoiceRow, invoiceRefresh]);
 
 
   const { data: rows = [], isLoading } = useQuery({
@@ -594,6 +599,11 @@ const SchoolFeesTab: React.FC<Props> = ({ branchFilter, canEdit, canDelete, dril
             <PdfPagesPreview url={invoiceUrl} />
           ) : null}
           <DialogFooter className="gap-2">
+            {canEdit && previewInvoiceId && invoiceUrl && (
+              <Button variant="outline" size="sm" className="text-xs" onClick={() => setInvoiceEditOpen(true)}>
+                <Pencil className="mr-1 h-3 w-3" /> Edit
+              </Button>
+            )}
             {invoiceUrl && (
               <>
                 <Button
@@ -621,6 +631,12 @@ const SchoolFeesTab: React.FC<Props> = ({ branchFilter, canEdit, canDelete, dril
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {invoiceEditOpen && previewInvoiceId && (
+        <InvoiceDialog mode="edit" detailsOnly invoiceId={previewInvoiceId} open={invoiceEditOpen}
+          onOpenChange={setInvoiceEditOpen}
+          onInvoiceUpdated={() => { setInvoiceRefresh(k => k + 1); refreshList(); }} />
+      )}
 
       {/* Proof preview */}
 
