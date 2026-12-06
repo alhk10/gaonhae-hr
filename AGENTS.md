@@ -49,6 +49,6 @@
 - /hello skips paid Foundation steps; Black Tip offers Poom <15 / Dan 15+.
 
 - GST-included mode: `taxInclusiveFor` (`src/utils/taxMode.ts`) = SQL `_gst_inclusive` (AU always; SG from 2027 Term 1), so old SG terms keep GST on top.
-- A branch's "current term" is the term containing today, else the latest started, else the next upcoming (never latest start date).
+- Current term: containing today, else latest started, else next.
 - /access Summary approvals use `access_*_decide` RPCs mirroring Superadmin logic, so results match.
 - Invoice deletions go only through SQL `_delete_invoice_with_refund` (payments → one credit, linked orders cancelled, stock returned), so no path loses money.
