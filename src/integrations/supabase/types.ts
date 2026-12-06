@@ -9697,6 +9697,15 @@ export type Database = {
         }
         Returns: string
       }
+      access_invoice_limited_edit: {
+        Args: {
+          p_actor?: string
+          p_changes: Json
+          p_invoice_id: string
+          p_password: string
+        }
+        Returns: Json
+      }
       access_invoice_payments: {
         Args: { p_invoice_id: string; p_password: string }
         Returns: Json
