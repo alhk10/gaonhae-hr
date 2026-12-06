@@ -17,7 +17,7 @@ const GradingOverridesList: React.FC<Props> = ({ mode }) => {
   const [profileId, setProfileId] = React.useState<string | null>(null);
   const [invoiceView, setInvoiceView] = React.useState<{ id: string; number: string } | null>(null);
   const pw = () => sessionStorage.getItem('access_pw_v1') || '';
-  const { data: rows, isError } = useQuery({
+  const { data: allRows, isError } = useQuery({
     queryKey: ['grading-overrides', mode],
     retry: false,
     queryFn: async () => {
@@ -58,7 +58,13 @@ const GradingOverridesList: React.FC<Props> = ({ mode }) => {
     staleTime: 30 * 1000,
   });
 
-  if (isError || !rows) return null;
+  if (isError || !allRows) return null;
+  // /access has no Mark seen: show only the last 14 days, newest per student+term.
+  const rows = mode === 'access'
+    ? (() => { const cut = Date.now() - 14 * 864e5; const seen = new Set<string>();
+        return allRows.filter((r) => { if (new Date(r.created_at).getTime() < cut) return false;
+          const k = `${r.student_id}|${r.term_id}`; if (seen.has(k)) return false; seen.add(k); return true; }); })()
+    : allRows;
 
   const markSeen = async (id: string) => {
     const { error } = mode === 'access'

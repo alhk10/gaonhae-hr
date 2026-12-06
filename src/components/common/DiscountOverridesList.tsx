@@ -17,7 +17,7 @@ const DiscountOverridesList: React.FC<Props> = ({ mode }) => {
   const [profileId, setProfileId] = React.useState<string | null>(null);
   const [invoiceView, setInvoiceView] = React.useState<{ id: string; number: string } | null>(null);
   const pw = () => sessionStorage.getItem('access_pw_v1') || '';
-  const { data: rows, isError } = useQuery({
+  const { data: allRows, isError } = useQuery({
     queryKey: ['discount-overrides', mode],
     retry: false,
     queryFn: async () => {
@@ -43,7 +43,9 @@ const DiscountOverridesList: React.FC<Props> = ({ mode }) => {
     staleTime: 30 * 1000,
   });
 
-  if (isError || !rows) return null;
+  if (isError || !allRows) return null;
+  // /access has no Mark seen: show only the last 14 days.
+  const rows = mode === 'access' ? allRows.filter((r: any) => new Date(r.created_at).getTime() >= Date.now() - 14 * 864e5) : allRows;
 
   const markSeen = async (id: string) => {
     const { error } = mode === 'access'
