@@ -21,8 +21,12 @@ Add a read-only "Waiting for approval" card near the top of the Summary tab, vis
 - **Credit refunds** pending superadmin approval: student name, amount, reason, requested date.
 - **Invoice deletions** pending approval: invoice number, student, reason, requested date.
 
-Student names and invoice numbers open their details, like the override lists. Approving/rejecting stays on the Superadmin dashboard. Branch passwords see only their own branch's requests. Currently 1 deletion request is pending; no credit refund is pending.
+Student names and invoice numbers open their details, like the override lists. With Hp97533488, each row has **Approve** and **Reject** buttons that do exactly what the Superadmin dashboard does:
+- Approving a credit refund pays it out from the held credit; rejecting releases the hold back to the student's credit balance.
+- Approving a deletion runs the normal full invoice clean-up (grading, entitlements, enrolments, attendance, payments); rejecting keeps the invoice.
+Each decision is recorded with "Hp97533488" as the reviewer and asks for confirmation first. Branch passwords don't see this card. Currently 1 deletion request is pending; no credit refund is pending.
 
 ## Technical details
-- New password-gated SECURITY DEFINER RPC `access_pending_approvals(p_password)` reading `invoice_action_requests` (action_type `credit_refund`, status `pending`) and `invoice_deletion_requests` (status `pending`), scoped with `_access_scope`/`_scope_has` by student/invoice branch.
+- New password-gated SECURITY DEFINER RPC `access_pending_approvals(p_password)` reading `invoice_action_requests` (action_type `credit_refund`, status `pending`) and `invoice_deletion_requests` (status `pending`), gated by the all-branch password.
+- New gated RPCs `access_credit_refund_decide(p_password, p_id, p_approve)` and `access_invoice_deletion_decide(p_password, p_id, p_approve)` (via `_access_require_all`) that reuse the same database logic the Superadmin dashboard approval path uses, so both paths give identical results.
 - New `src/components/common/PendingApprovalsList.tsx`, rendered in `SummaryTab.tsx`; picked up by existing `/access` auto-refresh.
