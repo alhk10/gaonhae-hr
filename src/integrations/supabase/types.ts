@@ -12453,6 +12453,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      superadmin_delete_invoice: {
+        Args: { p_invoice_id: string; p_refund?: boolean }
+        Returns: number
+      }
       superadmin_invoice_deletion_approve: {
         Args: { p_id: string; p_refund?: boolean }
         Returns: number

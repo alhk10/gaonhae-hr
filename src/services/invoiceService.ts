@@ -748,8 +748,12 @@ export const updateInvoiceStatus = async (
 /**
  * Delete an invoice and its items
  */
-export const deleteInvoice = async (invoiceId: string): Promise<void> => {
+export const deleteInvoice = async (invoiceId: string, refund = true): Promise<void> => {
   try {
+    // Superadmin: server routine refunds payments as credit, cancels linked orders and returns stock.
+    const { error: rpcError } = await (supabase as any).rpc('superadmin_delete_invoice', { p_invoice_id: invoiceId, p_refund: refund });
+    if (!rpcError) return;
+    if (!/Superadmin required/i.test(rpcError.message || '')) throw new Error(rpcError.message);
     // Get invoice details for logging before deletion
     const { data: invoice } = await supabase
       .from('invoices')
