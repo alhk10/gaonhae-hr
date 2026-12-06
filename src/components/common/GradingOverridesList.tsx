@@ -59,12 +59,10 @@ const GradingOverridesList: React.FC<Props> = ({ mode }) => {
   });
 
   if (isError || !allRows) return null;
-  // /access has no Mark seen: show only the last 14 days, newest per student+term.
-  const rows = mode === 'access'
-    ? (() => { const cut = Date.now() - 14 * 864e5; const seen = new Set<string>();
-        return allRows.filter((r) => { if (new Date(r.created_at).getTime() < cut) return false;
-          const k = `${r.student_id}|${r.term_id}`; if (seen.has(k)) return false; seen.add(k); return true; }); })()
-    : allRows;
+  // Seen overrides are hidden; keep only the newest per student+term.
+  const rows = (() => { const seen = new Set<string>();
+    return allRows.filter((r) => { if (r.seen_at) return false;
+      const k = `${r.student_id}|${r.term_id}`; if (seen.has(k)) return false; seen.add(k); return true; }); })();
 
   const markSeen = async (id: string) => {
     const { error } = mode === 'access'
@@ -84,7 +82,7 @@ const GradingOverridesList: React.FC<Props> = ({ mode }) => {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
-        {rows.length === 0 ? <p className="text-sm text-muted-foreground">No overrides yet.</p>
+        {rows.length === 0 ? <p className="text-sm text-muted-foreground">No new overrides.</p>
           : rows.map((r) => (
             <div key={r.id} className={`flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm ${r.seen_at ? 'opacity-70' : ''}`}>
               <div className="min-w-0">
@@ -95,7 +93,7 @@ const GradingOverridesList: React.FC<Props> = ({ mode }) => {
                   {r.branch_name} · {r.term_name} · {r.paid_weeks ?? '?'} of {r.term_weeks ?? '?'} weeks paid · by {r.password_label || 'staff'} · {formatDateTime(r.created_at)}
                 </div>
               </div>
-              {mode === 'superadmin' && !r.seen_at
+              {!r.seen_at
                 ? <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => markSeen(r.id)}>Mark seen</Button>
                 : null}
             </div>
