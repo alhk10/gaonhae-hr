@@ -9932,6 +9932,10 @@ export type Database = {
         Args: { p_password: string; p_student_id: string; p_value: boolean }
         Returns: undefined
       }
+      access_staff_on_duty: {
+        Args: { p_date: string; p_password: string }
+        Returns: Json
+      }
       access_student_branch_set: {
         Args: {
           p_branch_id: string

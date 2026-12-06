@@ -1,5 +1,6 @@
 import TrialRequestsList from '@/components/common/TrialRequestsList';
 import PendingApprovalsList from '@/components/common/PendingApprovalsList';
+import StaffOnDutyCard from '@/components/common/StaffOnDutyCard';
 import GradingOverridesList from '@/components/common/GradingOverridesList';
 import DiscountOverridesList from '@/components/common/DiscountOverridesList';
 import PaymentShortageList from '@/components/common/PaymentShortageList';
@@ -299,6 +300,7 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
 
   return (
     <div className="space-y-4">
+      <StaffOnDutyCard branchId={lockedBranchId || null} />
       <PendingApprovalsList />
       <TrialRequestsList mode="access" branchId={lockedBranchId || null} />
       <GradingOverridesList mode="access" />
