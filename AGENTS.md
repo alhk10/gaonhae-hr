@@ -50,6 +50,6 @@
 
 - GST-included mode: `taxInclusiveFor` (`src/utils/taxMode.ts`) = SQL `_gst_inclusive` (AU always; SG from 2027 Term 1), so old SG terms keep GST on top.
 - Current term: today's, else latest started, else next.
-- /access Summary approvals use `access_*_decide` RPCs mirroring Superadmin logic, so results match.
+- /access Summary approvals use `access_*_decide` RPCs mirroring Superadmin.
 - Invoice deletions go only through SQL `_delete_invoice_with_refund` (payments → one credit, linked orders cancelled, stock returned), so no path loses money.
 - Proof scans on AI 402/429/5xx stay unread; hourly cron `scan-payment-proof-retry` re-reads them.
