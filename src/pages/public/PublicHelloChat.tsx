@@ -432,9 +432,12 @@ const PublicHelloChat: React.FC = () => {
   }, [stage, sessionLinked, matched?.id, refetchCredit]);
 
   const { data: products = [], isLoading: productsLoading } = useQuery({
-    queryKey: ['hello-products', branchId, payCategory?.id, sessionId, matched?.id],
+    queryKey: ['hello-products', branchId, payCategory?.id, sessionId, matched?.id, limitedEditions.length],
     queryFn: async () => {
-      const list = await getChatProducts(branchId, payCategory!.id, sessionId, matched?.id);
+      const raw = await getChatProducts(branchId, payCategory!.id, sessionId, matched?.id);
+      // Limited Edition items are ordered only via their pop-up, where design and size are required.
+      const leIds = new Set(limitedEditions.map((l) => l.product_id).filter(Boolean));
+      const list = raw.filter((p) => !leIds.has(p.product_id) && !(p.metadata as Record<string, unknown> | null)?.limited_edition);
       if (payCategory!.id !== PROTECTION_CATEGORY_ID) return list;
       // Guard packages are bundles (not catalogue products) priced per branch.
       const guards = await getPublicGuardsProducts(branchId).catch(() => []);
