@@ -3188,6 +3188,7 @@ export type Database = {
           invoice_number: string | null
           invoice_total: number | null
           reason: string | null
+          refund_choice: string | null
           requested_by: string
           requested_by_email: string | null
           reviewed_at: string | null
@@ -3203,6 +3204,7 @@ export type Database = {
           invoice_number?: string | null
           invoice_total?: number | null
           reason?: string | null
+          refund_choice?: string | null
           requested_by: string
           requested_by_email?: string | null
           reviewed_at?: string | null
@@ -3217,6 +3219,7 @@ export type Database = {
           invoice_number?: string | null
           invoice_total?: number | null
           reason?: string | null
+          refund_choice?: string | null
           requested_by?: string
           requested_by_email?: string | null
           reviewed_at?: string | null
@@ -9090,6 +9093,7 @@ export type Database = {
       _delete_invoice_with_refund: {
         Args: {
           p_invoice_id: string
+          p_refund?: boolean
           p_request_id?: string
           p_reviewer: string
         }
@@ -9676,7 +9680,12 @@ export type Database = {
         }[]
       }
       access_invoice_deletion_decide: {
-        Args: { p_approve: boolean; p_id: string; p_password: string }
+        Args: {
+          p_approve: boolean
+          p_id: string
+          p_password: string
+          p_refund?: boolean
+        }
         Returns: undefined
       }
       access_invoice_payments: {
@@ -11909,6 +11918,10 @@ export type Database = {
         }
         Returns: Json
       }
+      invoice_deletion_paid_amount: {
+        Args: { p_id: string; p_password?: string }
+        Returns: number
+      }
       invoice_fully_refunded: {
         Args: { p_invoice_id: string }
         Returns: boolean
@@ -12441,7 +12454,7 @@ export type Database = {
         Returns: boolean
       }
       superadmin_invoice_deletion_approve: {
-        Args: { p_id: string }
+        Args: { p_id: string; p_refund?: boolean }
         Returns: number
       }
       superadmin_pending_counts: {

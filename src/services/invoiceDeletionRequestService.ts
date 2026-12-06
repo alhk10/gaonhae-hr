@@ -133,7 +133,7 @@ export const getPendingInvoiceDeletionRequestsCount = async (): Promise<number> 
 /**
  * Approve a deletion request and execute the invoice deletion
  */
-export const approveInvoiceDeletionRequest = async (requestId: string): Promise<void> => {
+export const approveInvoiceDeletionRequest = async (requestId: string, refund = true): Promise<void> => {
   try {
     // Get current user info
     const { data: { user } } = await supabase.auth.getUser();
@@ -143,7 +143,7 @@ export const approveInvoiceDeletionRequest = async (requestId: string): Promise<
 
     // Server routine refunds counted payments as student credit, cancels linked
     // grading/competition/uniform orders, returns stock, then deletes the invoice.
-    const { error } = await (supabase as any).rpc('superadmin_invoice_deletion_approve', { p_id: requestId });
+    const { error } = await (supabase as any).rpc('superadmin_invoice_deletion_approve', { p_id: requestId, p_refund: refund });
     if (error) throw new Error(`Failed to approve deletion: ${error.message}`);
   } catch (error) {
     logger.error('Error in approveInvoiceDeletionRequest', error);
@@ -183,6 +183,13 @@ export const rejectInvoiceDeletionRequest = async (requestId: string): Promise<v
 /**
  * Check if an invoice has a pending deletion request
  */
+/** Counted (non-rejected) amount paid on the invoice behind a deletion request. */
+export const getDeletionPaidAmount = async (requestId: string): Promise<number> => {
+  const { data, error } = await (supabase as any).rpc('invoice_deletion_paid_amount', { p_id: requestId });
+  if (error) throw new Error(error.message);
+  return Number(data) || 0;
+};
+
 export const hasPendingInvoiceDeletionRequest = async (invoiceId: string): Promise<boolean> => {
   try {
     const { count, error } = await supabase

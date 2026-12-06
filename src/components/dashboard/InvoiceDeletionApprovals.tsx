@@ -16,14 +16,17 @@ import {
   getPendingInvoiceDeletionRequests,
   approveInvoiceDeletionRequest,
   rejectInvoiceDeletionRequest,
+  getDeletionPaidAmount,
   type InvoiceDeletionRequest
 } from '@/services/invoiceDeletionRequestService';
 import { formatCurrency } from '@/utils/currencyUtils';
 import InvoiceDialog from '@/components/sales/InvoiceDialog';
+import DeletionRefundDialog from '@/components/common/DeletionRefundDialog';
 
 const InvoiceDeletionApprovals: React.FC = () => {
   const queryClient = useQueryClient();
   const [viewInvoiceId, setViewInvoiceId] = useState<string | null>(null);
+  const [refundAsk, setRefundAsk] = useState<{ id: string; number?: string; paid: number } | null>(null);
 
   const { data: requests = [], isLoading, error } = useQuery({
     queryKey: ['pending-invoice-deletion-requests'],
@@ -33,9 +36,10 @@ const InvoiceDeletionApprovals: React.FC = () => {
   });
 
   const approveMutation = useMutation({
-    mutationFn: approveInvoiceDeletionRequest,
-    onSuccess: () => {
-      toast.success('Invoice deletion approved and executed');
+    mutationFn: ({ id, refund }: { id: string; refund: boolean }) => approveInvoiceDeletionRequest(id, refund),
+    onSuccess: (_d, v) => {
+      setRefundAsk(null);
+      toast.success(v.refund ? 'Invoice deleted — payments refunded as credit' : 'Invoice deleted without refund');
       queryClient.invalidateQueries({ queryKey: ['pending-invoice-deletion-requests'] });
       queryClient.invalidateQueries({ queryKey: ['pending-invoice-deletion-count'] });
     },
@@ -52,9 +56,16 @@ const InvoiceDeletionApprovals: React.FC = () => {
     onError: (error: Error) => { toast.error(`Failed to reject: ${error.message}`); }
   });
 
-  const handleApprove = (requestId: string) => {
+  const handleApprove = async (requestId: string) => {
+    let paid = 0;
+    try { paid = await getDeletionPaidAmount(requestId); } catch (e: any) { toast.error(e.message); return; }
+    if (paid > 0) {
+      const req = requests.find((r) => r.id === requestId);
+      setRefundAsk({ id: requestId, number: req?.invoice_number, paid });
+      return;
+    }
     if (confirm('Are you sure you want to approve this invoice deletion? This action cannot be undone.')) {
-      approveMutation.mutate(requestId);
+      approveMutation.mutate({ id: requestId, refund: true });
     }
   };
 
@@ -182,6 +193,8 @@ const InvoiceDeletionApprovals: React.FC = () => {
           onOpenChange={(open) => !open && setViewInvoiceId(null)}
         />
       )}
+      <DeletionRefundDialog open={!!refundAsk} invoiceNumber={refundAsk?.number} paid={refundAsk?.paid ?? 0} busy={approveMutation.isPending}
+        onCancel={() => setRefundAsk(null)} onConfirm={(refund) => refundAsk && approveMutation.mutate({ id: refundAsk.id, refund })} />
     </>
   );
 };

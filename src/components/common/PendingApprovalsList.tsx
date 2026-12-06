@@ -8,6 +8,7 @@ import { formatDateTime } from '@/utils/dateFormat';
 import { toast } from 'sonner';
 import StudentProfileDialog from '@/components/grading-list/StudentProfileDialog';
 import InvoiceDetailDialog from '@/components/grading-list/InvoiceDetailDialog';
+import DeletionRefundDialog from '@/components/common/DeletionRefundDialog';
 
 /** Pending credit refunds + invoice deletions. Renders only for the all-branch password (RPC refuses others). */
 const PendingApprovalsList: React.FC = () => {
@@ -15,6 +16,7 @@ const PendingApprovalsList: React.FC = () => {
   const [profileId, setProfileId] = React.useState<string | null>(null);
   const [invoiceView, setInvoiceView] = React.useState<{ id: string; number: string } | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
+  const [refundAsk, setRefundAsk] = React.useState<{ r: any; paid: number } | null>(null);
   const pw = () => sessionStorage.getItem('access_pw_v1') || '';
   const { data, isError } = useQuery({
     queryKey: ['access-pending-approvals'],
@@ -29,7 +31,22 @@ const PendingApprovalsList: React.FC = () => {
   const refunds = data.refunds || [];
   const deletions = data.deletions || [];
 
+  const runDeletion = async (r: any, approve: boolean, refund: boolean) => {
+    setBusy(r.id);
+    const { error } = await (supabase as any).rpc('access_invoice_deletion_decide', { p_password: pw(), p_id: r.id, p_approve: approve, p_refund: refund });
+    setBusy(null);
+    setRefundAsk(null);
+    if (error) { toast.error(error.message); return; }
+    toast.success(approve ? (refund ? 'Deleted — payments refunded as credit' : 'Deleted without refund') : 'Rejected');
+    qc.invalidateQueries({ queryKey: ['access-pending-approvals'] });
+  };
+
   const decide = async (kind: 'refund' | 'deletion', r: any, approve: boolean) => {
+    if (kind === 'deletion' && approve && r.invoice_id) {
+      const { data: paid, error } = await (supabase as any).rpc('invoice_deletion_paid_amount', { p_id: r.id, p_password: pw() });
+      if (error) { toast.error(error.message); return; }
+      if (Number(paid) > 0) { setRefundAsk({ r, paid: Number(paid) }); return; }
+    }
     const what = kind === 'refund'
       ? `${approve ? 'Approve' : 'Reject'} the $${Number(r.amount || 0).toFixed(2)} credit refund for ${r.student_name || 'this student'}?`
       : `${approve ? 'Approve deleting' : 'Reject deleting'} invoice ${r.invoice_number || ''}?${approve ? ' This permanently removes the invoice and its payments.' : ''}`;
@@ -89,6 +106,8 @@ const PendingApprovalsList: React.FC = () => {
         ))}
       </CardContent>
       <StudentProfileDialog studentId={profileId} open={!!profileId} onOpenChange={(o) => !o && setProfileId(null)} />
+      <DeletionRefundDialog open={!!refundAsk} invoiceNumber={refundAsk?.r.invoice_number} paid={refundAsk?.paid ?? 0} busy={!!busy}
+        onCancel={() => setRefundAsk(null)} onConfirm={(refund) => refundAsk && runDeletion(refundAsk.r, true, refund)} />
       <InvoiceDetailDialog invoiceId={invoiceView?.id ?? null} invoiceNumber={invoiceView?.number ?? null} open={!!invoiceView} onOpenChange={(o) => !o && setInvoiceView(null)} />
     </Card>
   );
