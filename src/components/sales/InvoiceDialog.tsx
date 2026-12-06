@@ -977,10 +977,17 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       const { data } = await supabase.rpc('get_public_limited_editions' as any, { p_branch_id: (isCreateMode ? formData.branch_id : invoice?.branch_id) || formData.branch_id || null } as any);
       const map: Record<string, { name: string; designs: string[]; sizes: string[] }> = {};
       ((data as any[]) || []).forEach((l: any) => { if (l.product_id) map[l.product_id] = { name: l.name, designs: l.designs || [], sizes: l.sizes || [] }; });
+      if (!isCreateMode) {
+        const ids = Array.from(new Set((editItems || []).map((i: any) => i.product_id).filter(Boolean)));
+        if (ids.length) {
+          const { data: opts } = await supabase.rpc('get_limited_edition_options' as any, { p_product_ids: ids } as any);
+          ((opts as any[]) || []).forEach((l: any) => { if (l.product_id && !map[l.product_id]) map[l.product_id] = { name: l.name, designs: l.designs || [], sizes: l.sizes || [] }; });
+        }
+      }
       setLeByProduct(map);
     })();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formData.branch_id, invoice?.branch_id, isCreateMode]);
+  }, [formData.branch_id, invoice?.branch_id, isCreateMode, editItems.map((i: any) => i.product_id).join(',')]);
   const selectedProduct = products.find(p => p.id === newItem.product_id);
   const selectedLe = selectedProduct ? leByProduct[selectedProduct.id] : undefined;
   const sizeOptions = selectedLe?.sizes?.length ? selectedLe.sizes : selectedProduct?.available_variants?.sizes?.length ? selectedProduct.available_variants.sizes : (selectedProduct?.available_sizes || []);

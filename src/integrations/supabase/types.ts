@@ -10997,6 +10997,15 @@ export type Database = {
         Args: { p_invoice_id: string }
         Returns: Json
       }
+      get_limited_edition_options: {
+        Args: { p_product_ids: string[] }
+        Returns: {
+          designs: string[]
+          name: string
+          product_id: string
+          sizes: string[]
+        }[]
+      }
       get_linked_students_for_auth: {
         Args: { p_email: string }
         Returns: {
