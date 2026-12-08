@@ -7,13 +7,15 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useBranches } from '@/hooks/useBranches';
 import { accessPassword } from '@/utils/accessBranchScope';
+import { taxRound } from '@/utils/invoiceTotals';
 import { resolveTermPrice, termLabel, TermPriceRow } from '@/utils/termPrice';
 
 const CLASSES_CATEGORY = 'a416f120-4ec2-4826-8d37-375db3e002bc';
 const FROM_YEAR = 2027, FROM_TERM = 1;
 const TODAY_KEY = 20264;
 
-interface Row { key: string; productId: string; productName: string; branchId: string | null; branchName: string; country: string; current: number }
+interface Row { key: string; productId: string; productName: string; branchId: string | null; branchName: string; country: string; current: number; ex: number | null }
+const incl = (v: number, c: string | undefined, rate: any) => c === 'Australia' ? v : taxRound(v * (1 + (Number(rate) || 9) / 100));
 const money = (n: number) => `$${n.toFixed(2)}`;
 
 export function BulkTermPriceDialog({ open, onOpenChange, onChanged }: { open: boolean; onOpenChange: (o: boolean) => void; onChanged?: () => void }) {
@@ -32,7 +34,7 @@ export function BulkTermPriceDialog({ open, onOpenChange, onChanged }: { open: b
     (async () => {
       setLoading(true);
       const [{ data: prods }, { data: rules }, { data: tp }] = await Promise.all([
-        supabase.from('products').select('id, name, base_price').eq('category_id', CLASSES_CATEGORY).eq('is_active', true).order('name'),
+        supabase.from('products').select('id, name, base_price, tax_rate').eq('category_id', CLASSES_CATEGORY).eq('is_active', true).order('name'),
         supabase.from('price_rules').select('product_id, branch_id, price_override').eq('is_active', true).not('price_override', 'is', null),
         supabase.from('product_term_prices' as any).select('product_id, branch_id, from_year, from_term, price'),
       ]);
@@ -50,7 +52,7 @@ export function BulkTermPriceDialog({ open, onOpenChange, onChanged }: { open: b
           const base = rule ? Number(rule.price_override) : Number(p.base_price) || 0;
           const scheduledNow = resolveTermPrice(termRows.filter(r => (r.branch_id ?? null) === bid || r.branch_id == null), p.id, bid, TODAY_KEY);
           const key = `${p.id}|${bid ?? ''}`;
-          out.push({ key, productId: p.id, productName: p.name, branchId: bid, branchName: b?.name || 'All branches (default)', country: (b as any)?.country || 'all', current: scheduledNow ?? base });
+          out.push({ key, productId: p.id, productName: p.name, branchId: bid, branchName: b?.name || 'All branches (default)', country: (b as any)?.country || 'all', current: incl(scheduledNow ?? base, (b as any)?.country, p.tax_rate), ex: (b as any)?.country === 'Australia' ? null : (scheduledNow ?? base) });
           const exact = termRows.find(r => r.product_id === p.id && (r.branch_id ?? null) === bid && r.from_year === FROM_YEAR && r.from_term === FROM_TERM);
           if (exact) pre[key] = String(Number(exact.price));
         }
@@ -94,7 +96,7 @@ export function BulkTermPriceDialog({ open, onOpenChange, onChanged }: { open: b
       <DialogContent className="max-w-[98vw] w-[98vw] max-h-[92vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Bulk fee update · from {termLabel(FROM_YEAR, FROM_TERM)}</DialogTitle>
-          <DialogDescription>Enter the new weekly fee. Blank rows keep the current fee. Earlier terms and existing invoices are not changed. New fees from {termLabel(FROM_YEAR, FROM_TERM)} include GST.</DialogDescription>
+          <DialogDescription>Enter the new weekly fee. Blank rows keep the current fee. Earlier terms and existing invoices are not changed. New fees from {termLabel(FROM_YEAR, FROM_TERM)} include GST. Current fees are shown as parents pay them today, including GST.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap gap-2 items-center">
           <Input className="h-8 w-48" placeholder="Search product or branch" value={search} onChange={e => setSearch(e.target.value)} />
@@ -112,8 +114,8 @@ export function BulkTermPriceDialog({ open, onOpenChange, onChanged }: { open: b
           <table className="w-full text-xs">
             <thead className="bg-muted sticky top-0"><tr className="text-left">
               <th className="p-1.5">Product</th><th className="p-1.5">Branch</th>
-              <th className="p-1.5 text-right">Current weekly</th><th className="p-1.5 text-right">Current 4 wks</th><th className="p-1.5 text-right">Current 12 wks</th>
-              <th className="p-1.5">New weekly</th><th className="p-1.5 text-right">New 4 wks</th><th className="p-1.5 text-right">New 12 wks</th><th className="p-1.5 text-right">Change</th>
+              <th className="p-1.5 text-right">Current weekly (incl. GST)</th><th className="p-1.5 text-right">Current 4 wks</th><th className="p-1.5 text-right">Current 12 wks</th>
+              <th className="p-1.5">New weekly (incl. GST)</th><th className="p-1.5 text-right">New 4 wks</th><th className="p-1.5 text-right">New 12 wks</th><th className="p-1.5 text-right">Change</th>
             </tr></thead>
             <tbody>
               {loading && <tr><td colSpan={9} className="p-3 text-center text-muted-foreground">Loading…</td></tr>}
@@ -123,7 +125,7 @@ export function BulkTermPriceDialog({ open, onOpenChange, onChanged }: { open: b
                 return (
                   <tr key={r.key} className={`border-t ${isChanged ? 'bg-amber-50' : ''}`}>
                     <td className="p-1.5">{r.productName}</td><td className="p-1.5">{r.branchName}</td>
-                    <td className="p-1.5 text-right">{money(r.current)}</td><td className="p-1.5 text-right">{money(r.current * 4)}</td><td className="p-1.5 text-right">{money(r.current * 12)}</td>
+                    {[1, 4, 12].map(w => <td key={w} className="p-1.5 text-right">{money(r.current * w)}{r.ex != null && <div className="text-[10px] text-muted-foreground">{money(r.ex * w)} before GST</div>}</td>)}
                     <td className="p-1.5"><Input className="h-7 w-24 text-xs" inputMode="decimal" value={v} aria-label={`New weekly fee ${r.productName} ${r.branchName}`}
                       onChange={e => setEdits(s => ({ ...s, [r.key]: e.target.value }))} /></td>
                     <td className="p-1.5 text-right">{has ? money(n * 4) : '—'}</td><td className="p-1.5 text-right">{has ? money(n * 12) : '—'}</td>
