@@ -2,7 +2,7 @@
 
 ## What changes
 - In Create Invoice → Record payment now → Method, add a **Student credit** option that shows the amount, e.g. "Student credit (S$45.00 available)".
-- The option only appears when the selected student has credit above zero. It also shows when there is no credit for a student with none (hidden).
+- The option only appears when the selected student has credit above zero. Students with no credit don't see it.
 - Choosing it:
   - sets Amount to the smaller of the available credit and the invoice total (staff can lower it, not exceed it);
   - removes the proof-of-payment requirement and hides the upload box;
