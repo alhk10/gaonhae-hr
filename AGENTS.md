@@ -34,7 +34,7 @@
 - Grading fee overrides are logged in `grading_override_log` by `access_set_ready_for_grading` and shown only to superadmins / the all-branch password, so overrides are always reviewable.
 - Public branch pickers (/hello, /register, /rental) filter by visitor country via `useLocalBranches` (IP lookup, timezone fallback, 'Show all branches' escape), so families see only their local branches.
 - GST/tax is rounded up to the cent via `taxRound` (JS) / `_tax_floor` (SQL, ceil despite name) and payment comparisons use whole cents, so exact payments never show $0.00 overpayments.
-- Monthly student counts (`get_public_student_counts_by_month`) count a student in a month only when `_term_coverage` paid weeks cover more than half that month's term lesson weeks, so part-term payments aren't over-counted.
+- Monthly student counts need `_term_coverage` paid weeks over half the month's lesson weeks.
 - Class-fee discounts use `siblingEligible`/`earlyEligible`/`siblingDiscountUsed` in `src/utils/schoolFeePlan.ts` (SQL `sibling_discount_used`), and staff discount overrides are logged via `log_discount_override` into `invoice_discount_override_log`, so every fee path applies the same rules and overrides stay reviewable.
 - Students tab and Attendance payment badges come from `src/utils/paymentBadges.ts` plus `access_student_invoice_dues` (term invoice date, other unpaid total/oldest), so both pages show identical wording and red/amber/green ageing.
 - Multi-branch students live in `student_branches` (home stays `students.branch_id`); a BEFORE INSERT invoice trigger moves their invoices to the home branch (`issued_at_branch` keeps the issuer) and entitlements copy `valid_branch_ids` into `branch_scopes`, so finance stays at home while lessons work at each branch.
@@ -54,3 +54,4 @@
 - Invoice deletions go only through SQL `_delete_invoice_with_refund` (payments → one credit, linked orders cancelled, stock returned), so no path loses money.
 - AI 402/429/5xx proof scans stay unread; hourly cron `scan-payment-proof-retry` retries.
 - /access discount/item-refund approvals: `access_invoice_*_decide` RPCs (SQL `_refund_line_item` mirrors `refundLineItem`), so password sessions need no table access.
+- Item refunds: `lineRefundGross` = SQL `_line_refund_gross`, capped at invoice total, so GST/discounts never double.

@@ -9269,6 +9269,18 @@ export type Database = {
           unlimited: boolean
         }[]
       }
+      _line_refund_gross: {
+        Args: {
+          p_cust: number
+          p_disc: number
+          p_qty: number
+          p_rate: number
+          p_tax: number
+          p_total: number
+          p_unit: number
+        }
+        Returns: number
+      }
       _next_belt: { Args: { p: string }; Returns: string }
       _next_invoice_number: {
         Args: Record<PropertyKey, never>

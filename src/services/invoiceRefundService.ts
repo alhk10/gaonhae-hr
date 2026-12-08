@@ -1,3 +1,4 @@
+import { lineRefundGross } from '@/utils/lineRefundAmount';
 /**
  * Invoice Refund Service
  * Handles individual line-item refunds and refund approval requests
@@ -25,7 +26,7 @@ export const refundLineItem = async (
   // 1. Get the item and parent invoice
   const { data: item, error: itemError } = await supabase
     .from('invoice_items')
-    .select('id, invoice_id, product_id, quantity, total_amount, tax_amount, description, metadata, products(name)')
+    .select('id, invoice_id, product_id, quantity, unit_price, tax_rate, total_amount, tax_amount, description, metadata, products(name)')
     .eq('id', invoiceItemId)
     .single();
 
@@ -70,7 +71,8 @@ export const refundLineItem = async (
   const linkedDiscountTotal = activeDiscounts.reduce((s: number, d: any) => s + Number(d.total_amount || 0), 0);
   const lineGross = Number(item.total_amount || 0);
   const discountFactor = lineGross > 0 ? Math.max(0, (lineGross + linkedDiscountTotal) / lineGross) : 1;
-  const refundAmount = round2q(((item.total_amount * discountFactor + item.tax_amount) / itemQty) * refundQty);
+  const gross = lineRefundGross({ unitPrice: Number((item as any).unit_price || 0), quantity: itemQty, taxRate: Number((item as any).tax_rate || 0), taxAmount: Number(item.tax_amount || 0), totalAmount: lineGross, customerLineTotal: (item.metadata as any)?.customer_line_total != null ? Number((item.metadata as any).customer_line_total) : null, linkedDiscountTotal });
+  const refundAmount = round2q((gross / itemQty) * refundQty);
   const refundItemAmount = round2q(((item.total_amount * discountFactor) / itemQty) * refundQty);
   const refundTaxAmount = round2q((item.tax_amount / itemQty) * refundQty);
 
