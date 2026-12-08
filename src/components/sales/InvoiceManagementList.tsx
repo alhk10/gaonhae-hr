@@ -393,7 +393,8 @@ const InvoiceManagementList: React.FC = () => {
           total_amount: item.total_amount,
           tax_rate: item.tax_rate,
           tax_amount: item.tax_amount,
-          metadata,
+          size_variant: (item as any).size_variant ?? null,
+          metadata: { ...((item.metadata as any) || {}), ...(metadata || {}) },
           term_info,
           grading_info
         };

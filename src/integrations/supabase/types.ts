@@ -9108,6 +9108,7 @@ export type Database = {
         Args: { p_by: string; p_invoice: string; p_sign: number }
         Returns: undefined
       }
+      _gp_sync_line: { Args: { p_product: string }; Returns: boolean }
       _grading_effective_belts: {
         Args: { p_reg_id: string }
         Returns: Record<string, unknown>

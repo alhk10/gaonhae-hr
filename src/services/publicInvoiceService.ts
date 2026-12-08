@@ -50,6 +50,8 @@ export async function getPublicInvoiceFull(invoiceId: string): Promise<InvoiceDa
       total_amount: Number(it.total_price || 0),
       tax_rate: 0,
       tax_amount: 0,
+      size_variant: it.size_variant ?? null,
+      design: it.design ?? null,
       metadata: (it.refunded || it.term_id)
         ? ({ ...(it.refunded ? { refunded: true } : {}), ...(it.term_id ? { term_id: it.term_id } : {}) } as any)
         : undefined,

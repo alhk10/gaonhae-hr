@@ -408,6 +408,7 @@ const BranchDashboard: React.FC<BranchDashboardProps> = ({ branchId }) => {
           total_amount: item.total_amount,
           tax_rate: item.tax_rate,
           tax_amount: item.tax_amount,
+          size_variant: item.size_variant ?? null,
           metadata: item.metadata,
         })) || [],
         branch: branch ? { name: branch.name, address: branch.address } : undefined,
@@ -712,7 +713,7 @@ const BranchDashboard: React.FC<BranchDashboardProps> = ({ branchId }) => {
             const s = gradingMap[metadata.grading_slot_id];
             grading_info = s.start_time ? `${fmtFull(s.grading_date)} at ${s.start_time.substring(0, 5)}` : fmtFull(s.grading_date);
           }
-          return { id: item.id, description: item.description, quantity: item.quantity, unit_price: item.unit_price, total_amount: item.total_amount, tax_rate: item.tax_rate, tax_amount: item.tax_amount, metadata, term_info, grading_info };
+          return { id: item.id, description: item.description, quantity: item.quantity, unit_price: item.unit_price, total_amount: item.total_amount, tax_rate: item.tax_rate, tax_amount: item.tax_amount, size_variant: item.size_variant ?? null, metadata, term_info, grading_info };
         }) || [],
         branch: branch ? { name: branch.name, address: branch.address } : undefined,
          template

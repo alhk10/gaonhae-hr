@@ -26,6 +26,8 @@ export interface InvoiceItem {
     };
     [key: string]: any;
   };
+  size_variant?: string | null;
+  design?: string | null;
   term_info?: string;      // e.g., "Term 1 2026 (19 Jan - 10 Apr)"
   grading_info?: string;   // e.g., "11 Apr 2026 at 08:40"
 }
@@ -145,11 +147,23 @@ const resolveInvoiceStatus = (invoice: InvoiceData): string => {
   return normalizedStatus;
 };
 
+/** Appends the saved colour/design and size to a line's description, e.g. "Uniform — Size 140". */
+export const withVariantLabel = (item: InvoiceItem): InvoiceItem => {
+  const md = (item.metadata || {}) as any;
+  const design = String(item.design ?? md.design ?? '').trim();
+  const size = String(md.size || item.size_variant || '').trim();
+  const parts = [design && `Design: ${design}`, size && `Size ${size}`].filter(Boolean) as string[];
+  const desc = item.description || '';
+  if (!parts.length || (size && desc.includes(size) && (!design || desc.includes(design)))) return item;
+  return { ...item, description: `${desc} \u2014 ${parts.join(' \u00b7 ')}` };
+};
+
 export const generateInvoicePDF = async (invoice: InvoiceData): Promise<jsPDF> => {
   if (!invoice.template?.country || !invoice.template.letterhead_url?.trim()) {
     throw new Error('The country invoice template and letterhead are required to generate this PDF');
   }
   setCurrencyFor(invoice);
+  invoice = { ...invoice, items: (invoice.items || []).map(withVariantLabel) };
   const doc = new jsPDF({ compress: true });
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 20;
