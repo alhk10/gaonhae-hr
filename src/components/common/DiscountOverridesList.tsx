@@ -9,10 +9,10 @@ import { toast } from 'sonner';
 import StudentProfileDialog from '@/components/grading-list/StudentProfileDialog';
 import InvoiceDetailDialog from '@/components/grading-list/InvoiceDetailDialog';
 
-interface Props { mode: 'access' | 'superadmin' }
+interface Props { mode: 'access' | 'superadmin'; hideWhenEmpty?: boolean }
 
 /** Staff discount overrides log. Access mode only renders for the all-branch password (RPC refuses others). */
-const DiscountOverridesList: React.FC<Props> = ({ mode }) => {
+const DiscountOverridesList: React.FC<Props> = ({ mode, hideWhenEmpty }) => {
   const qc = useQueryClient();
   const [profileId, setProfileId] = React.useState<string | null>(null);
   const [invoiceView, setInvoiceView] = React.useState<{ id: string; number: string } | null>(null);
@@ -57,6 +57,7 @@ const DiscountOverridesList: React.FC<Props> = ({ mode }) => {
 
   const unseen = rows.filter((r) => !r.seen_at).length;
 
+  if (hideWhenEmpty && rows.length === 0) return null;
   return (
     <Card>
       <CardHeader className="py-3">

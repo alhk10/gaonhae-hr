@@ -11,7 +11,7 @@ import InvoiceDetailDialog from '@/components/grading-list/InvoiceDetailDialog';
 import DeletionRefundDialog from '@/components/common/DeletionRefundDialog';
 
 /** Pending credit refunds + invoice deletions. Renders only for the all-branch password (RPC refuses others). */
-const PendingApprovalsList: React.FC = () => {
+const PendingApprovalsList: React.FC<{ hideWhenEmpty?: boolean }> = ({ hideWhenEmpty }) => {
   const qc = useQueryClient();
   const [profileId, setProfileId] = React.useState<string | null>(null);
   const [invoiceView, setInvoiceView] = React.useState<{ id: string; number: string } | null>(null);
@@ -119,6 +119,7 @@ const PendingApprovalsList: React.FC = () => {
     ? <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => setProfileId(r.student_id)}>{r.student_name}</button>
     : (r.student_name || '');
 
+  if (hideWhenEmpty && !isError && total === 0) return null;
   return (
     <Card>
       <CardHeader className="py-3">

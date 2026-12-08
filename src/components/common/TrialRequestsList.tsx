@@ -14,9 +14,10 @@ interface Props {
   mode: 'access' | 'superadmin';
   /** Access mode: limit to the currently active branch */
   branchId?: string | null;
+  hideWhenEmpty?: boolean;
 }
 
-const TrialRequestsList: React.FC<Props> = ({ mode, branchId }) => {
+const TrialRequestsList: React.FC<Props> = ({ mode, branchId, hideWhenEmpty }) => {
   const qc = useQueryClient();
   const pw = () => sessionStorage.getItem('access_pw_v1') || '';
   const key = ['trial-requests', mode, branchId || 'all'];
@@ -46,6 +47,7 @@ const TrialRequestsList: React.FC<Props> = ({ mode, branchId }) => {
 
   const open = rows.filter((r: any) => r.status === 'new').length;
 
+  if (hideWhenEmpty && !isLoading && rows.length === 0) return null;
   return (
     <Card>
       <CardHeader className="py-3">

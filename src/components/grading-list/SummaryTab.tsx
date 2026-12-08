@@ -167,14 +167,18 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
     queryFn: () => getPendingStudentApprovals(lockedBranchId || null),
     staleTime: 30 * 1000,
   });
-  const { data: paySummary = [], isLoading: loadingPay } = useQuery({
-    queryKey: ['access-student-payment-summary', lockedBranchId || 'all'],
+  const { data: paySummary = [], isLoading: loadingPay, isError: payError, refetch: refetchPay } = useQuery({
+    queryKey: ['access-student-payment-summary', lockedBranchId || 'all', branches.length],
+    enabled: !!lockedBranchId || branches.length > 0,
     queryFn: async () => {
-      const { data, error } = await (supabase as any).rpc('get_access_student_payment_summary', {
-        p_branch_id: lockedBranchId || null,
-      });
-      if (error) throw error;
-      return (data || []) as Array<{ branch_id: string | null; branch_name: string | null; current_count: number; paid_count: number; unpaid_count: number; no_invoice_count: number }>;
+      // One call per branch, in parallel: an all-branch call is too slow for the request time limit.
+      const ids: string[] = lockedBranchId ? [lockedBranchId] : (branches as any[]).map((b) => b.id);
+      const parts = await Promise.all(ids.map(async (id) => {
+        const { data, error } = await (supabase as any).rpc('get_access_student_payment_summary', { p_branch_id: id });
+        if (error) throw error;
+        return (data || []) as any[];
+      }));
+      return parts.flat().sort((a, b) => String(a.branch_name || '').localeCompare(String(b.branch_name || ''))) as Array<{ branch_id: string | null; branch_name: string | null; current_count: number; paid_count: number; unpaid_count: number; no_invoice_count: number }>;
     },
     staleTime: 30 * 1000,
   });
@@ -301,10 +305,7 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
   return (
     <div className="space-y-4">
       <StaffOnDutyCard branchId={lockedBranchId || null} />
-      <PendingApprovalsList />
-      <TrialRequestsList mode="access" branchId={lockedBranchId || null} />
-      <GradingOverridesList mode="access" />
-      <DiscountOverridesList mode="access" />
+      <PendingApprovalsList hideWhenEmpty />
       {/* 1. Student snapshot */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {tiles.map((t) => (
@@ -317,7 +318,13 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
           >
             <CardContent className="p-3">
               <p className="text-xs text-muted-foreground">{t.label}</p>
-              <p className={`text-2xl font-semibold ${t.tone}`}>{loadingPay ? '…' : t.value}</p>
+              {payError ? (
+                <button type="button" className="text-xs text-destructive underline" onClick={(e) => { e.stopPropagation(); refetchPay(); }}>
+                  Couldn't load · Retry
+                </button>
+              ) : (
+                <p className={`text-2xl font-semibold ${t.tone}`}>{loadingPay ? '…' : t.value}</p>
+              )}
               {!lockedBranchName && paySummary.length > 1 && (
                 <div className="mt-2 space-y-0.5">
                   {paySummary.map((r) => (
@@ -336,6 +343,9 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
         Current = active and trial students. Paid / Unpaid / No invoice is based on each student's current-term invoice.
       </p>
 
+      <TrialRequestsList mode="access" branchId={lockedBranchId || null} hideWhenEmpty />
+      <GradingOverridesList mode="access" hideWhenEmpty />
+      <DiscountOverridesList mode="access" hideWhenEmpty />
       <PendingCertificatesCard onOpenStudent={setProfileId} />
 
       {/* 2. For Action: approvals, payment shortages, /hello messages */}
