@@ -112,24 +112,27 @@ export function BulkTermPriceDialog({ open, onOpenChange, onChanged }: { open: b
         </div>
         <div className="overflow-auto flex-1 border rounded">
           <table className="w-full text-xs">
-            <thead className="bg-muted sticky top-0"><tr className="text-left">
-              <th className="p-1.5">Product</th><th className="p-1.5">Branch</th>
-              <th className="p-1.5 text-right">Current weekly (incl. GST)</th><th className="p-1.5 text-right">Current 4 wks</th><th className="p-1.5 text-right">Current 12 wks</th>
-              <th className="p-1.5">New weekly (incl. GST)</th><th className="p-1.5 text-right">New 4 wks</th><th className="p-1.5 text-right">New 12 wks</th><th className="p-1.5 text-right">Change</th>
-            </tr></thead>
+            <thead className="bg-muted sticky top-0 z-10">
+              <tr className="text-center">
+                <th rowSpan={2} className="p-1.5 text-left">Product</th><th rowSpan={2} className="p-1.5 text-left w-28">Branch</th>
+                <th colSpan={3} className="p-1 border-l">Current (incl. GST)</th><th colSpan={3} className="p-1 border-l">New (incl. GST)</th><th colSpan={3} className="p-1 border-l">Change</th>
+              </tr>
+              <tr className="text-right">
+                {[0,1,2].map(g => ['Weekly','4 wks','12 wks'].map((h,k) => <th key={g+h} className={`p-1 w-[72px] whitespace-nowrap ${k===0?'border-l':''}`}>{h}</th>))}
+              </tr></thead>
             <tbody>
-              {loading && <tr><td colSpan={9} className="p-3 text-center text-muted-foreground">Loading…</td></tr>}
+              {loading && <tr><td colSpan={11} className="p-3 text-center text-muted-foreground">Loading…</td></tr>}
               {visible.map(r => {
                 const v = edits[r.key] ?? ''; const n = parseFloat(v); const has = v !== '' && !isNaN(n);
                 const isChanged = v !== '' && v !== initial[r.key];
                 return (
                   <tr key={r.key} className={`border-t ${isChanged ? 'bg-amber-50' : ''}`}>
-                    <td className="p-1.5">{r.productName}</td><td className="p-1.5">{r.branchName}</td>
-                    {[1, 4, 12].map(w => <td key={w} className="p-1.5 text-right">{money(r.current * w)}{r.ex != null && <div className="text-[10px] text-muted-foreground">{money(r.ex * w)} before GST</div>}</td>)}
-                    <td className="p-1.5"><Input className="h-7 w-24 text-xs" inputMode="decimal" value={v} aria-label={`New weekly fee ${r.productName} ${r.branchName}`}
+                    <td className="p-1.5">{r.productName}</td><td className="p-1.5 whitespace-nowrap">{r.branchName}</td>
+                    {[1, 4, 12].map((w,k) => <td key={w} className={`p-1 text-right whitespace-nowrap ${k===0?'border-l':''}`}>{money(r.current * w)}{r.ex != null && <div className="text-[10px] text-muted-foreground">{money(r.ex * w)} ex</div>}</td>)}
+                    <td className="p-1 border-l"><Input className="h-7 w-[72px] text-xs ml-auto" inputMode="decimal" value={v} aria-label={`New weekly fee ${r.productName} ${r.branchName}`}
                       onChange={e => setEdits(s => ({ ...s, [r.key]: e.target.value }))} /></td>
-                    <td className="p-1.5 text-right">{has ? money(n * 4) : '—'}</td><td className="p-1.5 text-right">{has ? money(n * 12) : '—'}</td>
-                    <td className={`p-1.5 text-right ${has && n > r.current ? 'text-green-700' : has && n < r.current ? 'text-red-600' : ''}`}>{has ? `${n - r.current >= 0 ? '+' : ''}${money(n - r.current)}` : ''}</td>
+                    <td className="p-1 text-right whitespace-nowrap">{has ? money(n * 4) : '—'}</td><td className="p-1 text-right whitespace-nowrap">{has ? money(n * 12) : '—'}</td>
+                    {[1, 4, 12].map((w,k) => { const d = has ? (n - r.current) * w : 0; return <td key={'c'+w} className={`p-1 text-right whitespace-nowrap ${k===0?'border-l':''} ${has && d > 0.0001 ? 'text-green-700' : has && d < -0.0001 ? 'text-red-600' : ''}`}>{has ? `${d >= 0 ? '+' : '−'}${money(Math.abs(d))}` : ''}</td>; })}
                   </tr>);
               })}
             </tbody>
