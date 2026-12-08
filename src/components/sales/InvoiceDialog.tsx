@@ -987,8 +987,8 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       const { data } = await supabase.rpc('get_public_limited_editions' as any, { p_branch_id: (isCreateMode ? formData.branch_id : invoice?.branch_id) || formData.branch_id || null } as any);
       const map: Record<string, { name: string; designs: string[]; sizes: string[] }> = {};
       ((data as any[]) || []).forEach((l: any) => { if (l.product_id) map[l.product_id] = { name: l.name, designs: l.designs || [], sizes: l.sizes || [] }; });
-      if (!isCreateMode) {
-        const ids = Array.from(new Set((editItems || []).map((i: any) => i.product_id).filter(Boolean)));
+      {
+        const ids = Array.from(new Set([...(isCreateMode ? [...items.map((i: any) => i.product_id), newItem.product_id] : (editItems || []).map((i: any) => i.product_id))].filter(Boolean)));
         if (ids.length) {
           const { data: opts } = await supabase.rpc('get_limited_edition_options' as any, { p_product_ids: ids } as any);
           ((opts as any[]) || []).forEach((l: any) => { if (l.product_id && !map[l.product_id]) map[l.product_id] = { name: l.name, designs: l.designs || [], sizes: l.sizes || [] }; });
@@ -997,7 +997,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       setLeByProduct(map);
     })();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formData.branch_id, invoice?.branch_id, isCreateMode, editItems.map((i: any) => i.product_id).join(',')]);
+  }, [formData.branch_id, invoice?.branch_id, isCreateMode, editItems.map((i: any) => i.product_id).join(','), items.map((i: any) => i.product_id).join(','), newItem.product_id]);
   const selectedProduct = products.find(p => p.id === newItem.product_id);
   const selectedLe = selectedProduct ? leByProduct[selectedProduct.id] : undefined;
   const sizeOptions = selectedLe?.sizes?.length ? selectedLe.sizes : selectedProduct?.available_variants?.sizes?.length ? selectedProduct.available_variants.sizes : (selectedProduct?.available_sizes || []);
@@ -2287,8 +2287,22 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                         <TableCell className="px-2"><Input type="number" min="1" value={item.quantity || ''} onChange={(e) => updateItemQuantity(index, e.target.value)} onBlur={() => finalizeItemQuantity(index)} className="w-12 h-7 text-xs px-1" /></TableCell>
                         <TableCell className="px-2"><Input type="number" min="0" step="0.01" value={item.unit_price || ''} onChange={(e) => updateItemPrice(index, e.target.value)} onBlur={() => finalizeItemPrice(index)} className="w-14 h-7 text-xs px-1" /></TableCell>
                         <TableCell className="px-2"><LineDiscountPopover discountType={manualOf(item).type} discountValue={manualOf(item).value} onChange={(type, value) => updateItemDiscount(index, type, value)} siblingAvailable={siblingAvailableFor(item)} earlyAvailable={earlyAvailableFor(item)} onAddSibling={() => setLineExtra(index, 'sibling', true)} onAddEarly={() => setLineExtra(index, 'early', true)} /></TableCell>
-                        <TableCell className="px-2">{item.size_variant || '-'}</TableCell>
-                        <TableCell className="px-2">{item.color_variant || '-'}</TableCell>
+                        {(['size_variant', 'color_variant'] as const).map(f => {
+                          const le = leByProduct[item.product_id];
+                          const opts = le ? (f === 'size_variant' ? le.sizes : le.designs) : [];
+                          return <TableCell key={f} className="px-2">{opts.length > 0 ? (
+                            <Select value={(item as any)[f] || ''} onValueChange={(v) => setItems(prev => prev.map((it, i) => {
+                              if (i !== index) return it;
+                              const u: any = { ...it, [f]: v };
+                              const o = [u.color_variant, u.size_variant].filter(Boolean).join(' / ');
+                              u.description = `Limited Edition - ${le!.name}${o ? ` (${o})` : ''}`;
+                              return u;
+                            }))}>
+                              <SelectTrigger className="h-7 w-16 text-xs"><SelectValue placeholder={f === 'size_variant' ? 'Size' : 'Color'} /></SelectTrigger>
+                              <SelectContent>{opts.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+                            </Select>
+                          ) : ((item as any)[f] || '-')}</TableCell>;
+                        })}
                         <TableCell className="px-2">{item.term_name || item.grading_slot_title || '-'}</TableCell>
                         <TableCell className="px-2 font-medium text-right">${lineGrossLessManual(item).toFixed(2)}</TableCell>
                         <TableCell className="px-1"><Button type="button" variant="ghost" size="icon" onClick={() => removeItem(index)} className="h-7 w-7 text-destructive hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button></TableCell>
