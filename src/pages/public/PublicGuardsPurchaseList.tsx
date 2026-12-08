@@ -40,7 +40,10 @@ import {
   type GuardsPurchaseRow,
   type VariantSelectionsMap,
   adminReplaceGuardsProof,
+  invoiceVariantLines,
 } from '@/services/guardsPurchaseService';
+import GuardsCollectDialog from '@/components/grading-list/GuardsCollectDialog';
+import GuardsInvoiceVariantDialog from '@/components/grading-list/GuardsInvoiceVariantDialog';
 
 const PASSWORDS = ['Hp97533488', 'Hp96706488', 'Hp89234866', 'Hp84944041', 'Hp84128821', 'Hp88769491'];
 const SS_KEY = 'guards_list_unlocked_v1';
@@ -191,7 +194,11 @@ const PublicGuardsPurchaseList: React.FC<PublicGuardsPurchaseListProps> = ({ emb
     }
   };
 
+  const [collectRow, setCollectRow] = useState<GuardsPurchaseRow | null>(null);
+  const [variantRow, setVariantRow] = useState<GuardsPurchaseRow | null>(null);
   const handleCollectedToggle = async (r: GuardsPurchaseRow, v: boolean) => {
+    if (v) { setCollectRow(r); return; }
+    if (!confirm('Mark this order as not collected? The collection date and signature will be cleared.')) return;
     setBusyId(r.id);
     try {
       await setGuardsCollected(r.id, v, user?.email || 'staff');
@@ -378,7 +385,23 @@ const PublicGuardsPurchaseList: React.FC<PublicGuardsPurchaseListProps> = ({ emb
                           )}
                         </TableCell>
                         <TableCell data-label="Variants" data-field="variants" onClick={(e) => e.stopPropagation()}>
-                          {components.length === 0 ? (
+                          {invoiceVariantLines(items).length > 0 ? (
+                            <div className="space-y-0.5 min-w-[150px]">
+                              {invoiceVariantLines(items).map((l) => (
+                                <div key={l.itemId} className="text-[10px]">
+                                  <span className="text-muted-foreground">{l.name}</span>
+                                  {' · '}
+                                  {l.size || l.design
+                                    ? <span className="font-medium">{[l.design, l.size].filter(Boolean).join(' / ')}</span>
+                                    : <span className="text-amber-700">missing</span>}
+                                </div>
+                              ))}
+                              <Button size="sm" variant="outline" className="h-6 text-[10px] px-2"
+                                onClick={() => setVariantRow(r)}>
+                                {variantsComplete ? 'Edit variant' : 'Add variant'}
+                              </Button>
+                            </div>
+                          ) : components.length === 0 ? (
                             <span className="text-muted-foreground">—</span>
                           ) : (
                             <div className="space-y-1 min-w-[180px]">
@@ -433,6 +456,9 @@ const PublicGuardsPurchaseList: React.FC<PublicGuardsPurchaseListProps> = ({ emb
                               disabled={busyId === r.id || collectedBlocked}
                             />
                             {r.collected_at && <span className="text-[10px] text-muted-foreground">{formatDate(r.collected_at)}</span>}
+                            {r.collected && r.collected_signature_url && (
+                              <img src={r.collected_signature_url} alt="Collection signature" className="h-6 max-w-[60px] border rounded bg-white" />
+                            )}
                           </div>
                           {collectedBlocked && (
                             <div className="text-[9px] text-muted-foreground mt-0.5">
@@ -627,6 +653,21 @@ const PublicGuardsPurchaseList: React.FC<PublicGuardsPurchaseListProps> = ({ emb
         invoiceNumber={invoiceView?.number ?? null}
         open={!!invoiceView}
         onOpenChange={(o) => !o && setInvoiceView(null)}
+      />
+      <GuardsCollectDialog
+        row={collectRow}
+        onOpenChange={(o) => !o && setCollectRow(null)}
+        onSave={async (collectedAt, signature) => {
+          if (!collectRow) return;
+          await setGuardsCollected(collectRow.id, true, user?.email || 'staff', { collectedAt, signatureUrl: signature });
+          setCollectRow(null);
+          refresh();
+        }}
+      />
+      <GuardsInvoiceVariantDialog
+        row={variantRow}
+        onOpenChange={(o) => !o && setVariantRow(null)}
+        onSaved={() => { setVariantRow(null); refresh(); }}
       />
     </div>
   );

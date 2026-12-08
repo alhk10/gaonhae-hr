@@ -2652,6 +2652,7 @@ export type Database = {
           collected: boolean
           collected_at: string | null
           collected_by: string | null
+          collected_signature_url: string | null
           created_at: string
           current_belt: string | null
           date_of_birth: string | null
@@ -2685,6 +2686,7 @@ export type Database = {
           collected?: boolean
           collected_at?: string | null
           collected_by?: string | null
+          collected_signature_url?: string | null
           created_at?: string
           current_belt?: string | null
           date_of_birth?: string | null
@@ -2717,6 +2719,7 @@ export type Database = {
           collected?: boolean
           collected_at?: string | null
           collected_by?: string | null
+          collected_signature_url?: string | null
           created_at?: string
           current_belt?: string | null
           date_of_birth?: string | null
@@ -11555,6 +11558,7 @@ export type Database = {
           collected: boolean
           collected_at: string
           collected_by: string
+          collected_signature_url: string
           created_at: string
           current_belt: string
           date_of_birth: string
@@ -12274,8 +12278,23 @@ export type Database = {
         Returns: string
       }
       public_set_guards_collected: {
-        Args: { p_by: string; p_collected: boolean; p_id: string }
+        Args: {
+          p_by: string
+          p_collected: boolean
+          p_collected_at?: string
+          p_id: string
+          p_signature_url?: string
+        }
         Returns: Json
+      }
+      public_set_guards_invoice_variant: {
+        Args: {
+          p_color?: string
+          p_id: string
+          p_item_id: string
+          p_size: string
+        }
+        Returns: undefined
       }
       public_set_guards_status: {
         Args: { p_id: string; p_status: string }

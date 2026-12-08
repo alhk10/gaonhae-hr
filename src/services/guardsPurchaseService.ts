@@ -219,6 +219,7 @@ export interface GuardsPurchaseRow {
   updated_at: string;
   invoice_status?: string | null;
   invoice_number?: string | null;
+  collected_signature_url?: string | null;
 }
 
 export interface PurchaseComponentSpec {
@@ -240,6 +241,26 @@ const sizesForItem = (name: string, stored?: unknown): string[] => {
   if (Array.isArray(stored) && stored.length) return stored as string[];
   const hit = UNIFORM_SIZE_FALLBACKS.find(f => f.match.test(name || ''));
   return hit ? hit.sizes : ['XS','S','M','L','XL'];
+};
+
+/** Lines of an order created from a staff invoice (item key `inv:<invoice_item_id>`). */
+export interface InvoiceVariantLine { itemId: string; name: string; qty: number; size: string | null; design: string | null; sizes: string[] }
+export const invoiceVariantLines = (items: any[]): InvoiceVariantLine[] =>
+  (items || []).filter((it: any) => String(it?.key || '').startsWith('inv:')).map((it: any) => ({
+    itemId: String(it.key).slice(4),
+    name: it.label || 'Item',
+    qty: Number(it.qty || 1),
+    size: it.size ? String(it.size) : null,
+    design: it.design ? String(it.design) : null,
+    sizes: [...sizesForItem(it.label || ''), 'One size'],
+  }));
+
+/** Save size/colour on the invoice line behind a staff-invoice order (amounts unchanged). */
+export const setGuardsInvoiceVariant = async (id: string, itemId: string, size: string, color: string | null): Promise<void> => {
+  const { error } = await supabase.rpc('public_set_guards_invoice_variant' as any, {
+    p_id: id, p_item_id: itemId, p_size: size, p_color: color,
+  });
+  if (error) throw error;
 };
 
 /** Build the list of components that need a size/color choice for a purchase. */
@@ -281,6 +302,8 @@ export const isVariantSelectionComplete = (
   gender: string | null,
   selections: VariantSelectionsMap | null,
 ): boolean => {
+  const invLines = invoiceVariantLines(items);
+  if (invLines.length) return invLines.every((l) => !!l.size);
   const specs = getComponentsForCart(items, gender);
   // Limited edition lines carry their size/design from the order itself.
   if (!specs.length) return (items || []).some((it: any) => String(it?.key || '').startsWith('le:'));
@@ -477,11 +500,16 @@ export const setGuardsVariantSelections = async (
   if (error) throw error;
 };
 
-export const setGuardsCollected = async (id: string, collected: boolean, by: string | null): Promise<void> => {
+export const setGuardsCollected = async (
+  id: string, collected: boolean, by: string | null,
+  opts?: { collectedAt?: string | null; signatureUrl?: string | null },
+): Promise<void> => {
   const { data, error } = await supabase.rpc('public_set_guards_collected' as any, {
     p_id: id,
     p_collected: collected,
     p_by: by,
+    p_collected_at: opts?.collectedAt ?? null,
+    p_signature_url: opts?.signatureUrl ?? null,
   });
   if (error) throw error;
 
