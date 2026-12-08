@@ -1,2 +1,2 @@
 # Invoice editing
-- Restricted invoice editing reuses `InvoiceDialog` with `detailsOnly` and saves only through `access_invoice_limited_edit`; server-side allowlisting preserves financial fields and synchronizes linked orders and schedules.
+- Restricted invoice editing reuses `InvoiceDialog` with `detailsOnly` and saves only through `access_invoice_limited_edit`; server-side allowlisting preserves financial fields and synchronizes linked orders and schedules.- Bulk fee updates (BulkTermPriceDialog) write scheduled rows via `access_product_term_prices_bulk_set` (all-branch guard), so bulk and single-product schedules share one price source.

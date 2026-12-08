@@ -9890,6 +9890,15 @@ export type Database = {
         }
         Returns: string
       }
+      access_product_term_prices_bulk_set: {
+        Args: {
+          p_from_term: number
+          p_from_year: number
+          p_password: string
+          p_rows: Json
+        }
+        Returns: number
+      }
       access_progress_card_get: {
         Args: { p_password: string; p_student_id: string; p_term_id: string }
         Returns: Json

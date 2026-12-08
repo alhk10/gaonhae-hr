@@ -33,6 +33,7 @@ import {
   CalendarClock
 } from 'lucide-react';
 import { TermPriceScheduleDialog } from './TermPriceScheduleDialog';
+import { BulkTermPriceDialog } from './BulkTermPriceDialog';
 import { termLabel } from '@/utils/termPrice';
 import { getProducts, Product, getProductCategories, deleteProduct } from '@/services/productService';
 import { getProductInventory, ProductInventory } from '@/services/inventoryService';
@@ -55,6 +56,7 @@ interface ProductManagementListProps {
 
 const ProductManagementList: React.FC<ProductManagementListProps> = ({ onDataChange }) => {
   const [products, setProducts] = useState<Product[]>([]);
+  const [showBulkFees, setShowBulkFees] = useState(false);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -432,6 +434,10 @@ const ProductManagementList: React.FC<ProductManagementListProps> = ({ onDataCha
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          <Button variant="outline" onClick={() => setShowBulkFees(true)} className="flex items-center gap-2">
+            <CalendarClock className="w-4 h-4" />
+            Bulk fee update
+          </Button>
           <Button
             variant="outline"
             onClick={() => setShowCategoriesDialog(true)}
@@ -726,6 +732,8 @@ const ProductManagementList: React.FC<ProductManagementListProps> = ({ onDataCha
           onOpenChange={(open) => !open && setBranchPricingProduct(null)}
         />
       )}
+
+      <BulkTermPriceDialog open={showBulkFees} onOpenChange={setShowBulkFees} onChanged={loadTermPrices} />
 
       {termPriceProduct && (
         <TermPriceScheduleDialog
