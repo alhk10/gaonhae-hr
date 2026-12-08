@@ -1,0 +1,1 @@
+- Correction cards: `correctionChanges` mirrors `approve_submission_edit_request`; current values come from `get_submission_edit_request_context`.
