@@ -829,18 +829,7 @@ export const createInvoiceForPurchase = async (
     items: allItems,
   });
 
-  // Mark invoice as paid (or verified) since payment is already collected.
-  const status = purchase.payment_method === 'paynow' || purchase.payment_method === 'bank_transfer'
-    ? 'verified'
-    : 'paid';
-  await supabase
-    .from('invoices')
-    .update({
-      status,
-      amount_paid: invoice.total_amount,
-      balance_due: 0,
-    } as any)
-    .eq('id', invoice.id);
+  // The payment row (and paid status) is added by the guards_purchases trigger once the order is linked.
 
   // Persist link on purchase (the invoice-items trigger also links it server-side).
   const { error: linkErr } = await supabase

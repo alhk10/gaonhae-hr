@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public._guards_record_payment() FROM public, anon, authenticated;
