@@ -51,6 +51,8 @@ import { taxInclusiveFor, SG_GST_INCLUSIVE_FROM } from '@/utils/taxMode';
 import type { Term } from '@/services/termCalendarService';
 import { getTerm, getTerms } from '@/services/termCalendarService';
 import ClassScheduleSelector from '@/components/dashboard/ClassScheduleSelector';
+import TermWeekStrip from '@/components/shared/TermWeekStrip';
+import { formatCoverage } from '@/utils/coverageWeeks';
 import CreatePaymentDialog from './CreatePaymentDialog';
 import InvoiceChangeLogDialog from './InvoiceChangeLogDialog';
 import { differenceInYears, differenceInMonths, format, parseISO } from 'date-fns';
@@ -128,6 +130,8 @@ interface InvoiceItem {
   adhoc_price?: number;
   /** Staff confirmed a custom price on a 1-week class line. */
   price_override_logged?: boolean;
+  /** Staff-picked first week this line pays for (yyyy-mm-dd); unset = next unpaid weeks. */
+  coverage_start?: string;
   total: number;
 }
 
@@ -420,6 +424,8 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   // ─── Create Mode State ──────────────────────────────────────────
   const [studentStatusFilter, setStudentStatusFilter] = useState<'active' | 'trial' | 'all'>('active');
   const [selectedClassSlots, setSelectedClassSlots] = useState<string[]>([]);
+  const [newCoverageStart, setNewCoverageStart] = useState<string | null>(null);
+  const [editCoverage, setEditCoverage] = useState<Record<string, string>>({});
   const [branchTerms, setBranchTerms] = useState<Term[]>([]);
   const [termLoading, setTermLoading] = useState(false);
   const [termError, setTermError] = useState<string | null>(null);
@@ -1168,6 +1174,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       quantity: newItem.quantity, unit_price: unitPrice, weekly_price: weeklyPrice, adhoc_price: adhocPrice,
       size_variant: newItem.size_variant || undefined, color_variant: newItem.color_variant || undefined,
       term_id: newItem.term_id || undefined, term_name: term?.name || undefined,
+      coverage_start: newCoverageStart || undefined,
       grading_slot_id: newItem.grading_slot_id || undefined, grading_slot_title: gradingSlot?.title || undefined,
       selected_class_slots: selectedClassSlots.length > 0 ? [...selectedClassSlots] : undefined,
       discount_type: siblingDiscountType, discount_value: siblingDiscountValue,
@@ -1177,6 +1184,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     };
     setItems([...items, item]);
     setSelectedClassSlots([]);
+    setNewCoverageStart(null);
     setNewItem({ product_id: '', category_id: '', quantity: 1, unit_price: 0, size_variant: '', color_variant: '', term_id: '', grading_slot_id: '' });
   };
 
@@ -1414,7 +1422,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         return {
           product_id: item.product_id, description: item.description, quantity: item.quantity, unit_price: item.unit_price,
           size_variant: item.size_variant || undefined, total_override: item.total,
-          metadata: { ...(item.term_id ? { term_id: item.term_id } : {}), ...(item.selected_class_slots?.length ? { selected_class_slots: item.selected_class_slots } : {}), ...(item.grading_slot_id ? { grading_slot_id: item.grading_slot_id } : {}), ...(ld ? { line_discount: ld } : {}), ...(item.color_variant ? { color_variant: item.color_variant, ...(leByProduct[item.product_id] ? { design: item.color_variant, limited_edition: true } : {}) } : {}), ...(item.sibling_applied && item.sibling_amount ? { sibling_discount: true, sibling_discount_amount: item.sibling_value ?? item.sibling_amount } : {}), ...(item.early_value && item.discount_type === 'amount' ? { early_payment_discount: true, early_payment_discount_amount: item.early_value } : {}), ...(canShareBranches && sharedBranchIds.length && categories.find(c => c.id === products.find(p => p.id === item.product_id)?.category_id)?.name === 'Classes' ? { valid_branch_ids: Array.from(new Set([formData.branch_id, ...sharedBranchIds])) } : {}) }
+          metadata: { ...(item.term_id ? { term_id: item.term_id } : {}), ...(item.term_id && item.coverage_start ? { coverage_start: item.coverage_start } : {}), ...(item.selected_class_slots?.length ? { selected_class_slots: item.selected_class_slots } : {}), ...(item.grading_slot_id ? { grading_slot_id: item.grading_slot_id } : {}), ...(ld ? { line_discount: ld } : {}), ...(item.color_variant ? { color_variant: item.color_variant, ...(leByProduct[item.product_id] ? { design: item.color_variant, limited_edition: true } : {}) } : {}), ...(item.sibling_applied && item.sibling_amount ? { sibling_discount: true, sibling_discount_amount: item.sibling_value ?? item.sibling_amount } : {}), ...(item.early_value && item.discount_type === 'amount' ? { early_payment_discount: true, early_payment_discount_amount: item.early_value } : {}), ...(canShareBranches && sharedBranchIds.length && categories.find(c => c.id === products.find(p => p.id === item.product_id)?.category_id)?.name === 'Classes' ? { valid_branch_ids: Array.from(new Set([formData.branch_id, ...sharedBranchIds])) } : {}) }
         };
       });
 
@@ -1918,8 +1926,19 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     loadInvoiceData(); onInvoiceUpdated?.();
   };
 
+  const saveEditCoverage = async () => {
+    const entries = Object.entries(editCoverage).filter(([id, v]) => v && !String(id).startsWith('new_') && (editItems.find(i => i.id === id) as any)?.metadata?.coverage_start !== v);
+    for (const [id, v] of entries) {
+      const { error } = await (supabase as any).rpc('access_invoice_set_coverage', { p_password: sessionStorage.getItem('access_pw_v1') || '', p_item_id: id, p_start: v, p_actor: user?.email || null });
+      if (error) throw error;
+    }
+    if (entries.length) { setEditCoverage({}); queryClient.invalidateQueries({ queryKey: ['term-week-strip'] }); }
+    return entries.length;
+  };
+
   const handleSaveWithApproval = async () => {
     if (!invoice) return;
+    try { await saveEditCoverage(); } catch (e: any) { toast.error(e?.message || 'Could not save the weeks covered'); return; }
     if (detailsOnly) {
       setSaving(true);
       try {
@@ -2306,6 +2325,12 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
             {/* Class Schedule Selector */}
             {selectedCategory?.name === 'Classes' && newItem.term_id && formData.branch_id && (
               <div className="space-y-1 md:space-y-2">
+                {formData.student_id && (
+                  <div className="space-y-1">
+                    <h4 className="text-xs md:text-sm font-medium">Weeks this payment covers</h4>
+                    <TermWeekStrip studentId={formData.student_id} termId={newItem.term_id} weeks={newItem.quantity} value={newCoverageStart} onChange={setNewCoverageStart} />
+                  </div>
+                )}
                 <h4 className="text-xs md:text-sm font-medium">Select Class Schedule</h4>
                 <ClassScheduleSelector branchId={formData.branch_id} studentAge={studentAge} selectedSlots={selectedClassSlots} onSlotsChange={setSelectedClassSlots} term={branchTerms.find(t => t.id === newItem.term_id)!} allowedClassTypes={selectedProduct?.allowed_class_types} allowedDays={selectedProduct?.lesson_days} lessonsPerWeek={selectedProduct?.lessons_per_week} studentAllowedClassTypes={studentAllowedClassTypes} classesLoader={accessMode ? async () => (await getCatalog()).timetables.filter((t: any) => t.branch_id === formData.branch_id) : undefined} />
               </div>
@@ -2543,6 +2568,13 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                   const product = viewProducts.find(p => p.id === item.product_id);
                   return (
                     <div key={`sched-${item.id}`} className="space-y-1 md:space-y-2 mt-2">
+                      {metadata?.term_id && invoice.student_id && (
+                        <div className="space-y-1">
+                          <h4 className="text-xs md:text-sm font-medium">{product?.name || 'Class'} — Weeks covered</h4>
+                          {!editCoverage[item.id] && !metadata?.coverage_start && <p className="text-[11px] text-muted-foreground">No weeks recorded yet — tap the first week this payment is for.</p>}
+                          <TermWeekStrip studentId={invoice.student_id} termId={metadata.term_id} weeks={Number(metadata?.weeks) || Math.ceil(Number(item.quantity) || 0)} value={editCoverage[item.id] || metadata?.coverage_start || null} onChange={(v) => setEditCoverage(prev => ({ ...prev, [item.id]: v }))} excludeInvoiceId={invoice.id} label="Covers" />
+                        </div>
+                      )}
                       <h4 className="text-xs md:text-sm font-medium">{product?.name || 'Class'} — Select Class Schedule</h4>
                       {termIds.map(termId => {
                         const term = termDataMap[termId];

@@ -9078,6 +9078,10 @@ export type Database = {
         Args: { p_password: string; p_student_id: string }
         Returns: boolean
       }
+      _coverage_for: {
+        Args: { p_start: string; p_term_id: string; p_weeks: number }
+        Returns: Json
+      }
       _dan_conversion_check: {
         Args: {
           p_as_of?: string
@@ -9414,9 +9418,24 @@ export type Database = {
       }
       _sur_reviewer: { Args: { p_actor: string }; Returns: string }
       _tax_floor: { Args: { x: number }; Returns: number }
+      _term_class_lines: {
+        Args: { p_student_id: string; p_term_id: string }
+        Returns: {
+          cov_end: string
+          cov_start: string
+          invoice_id: string
+          item_id: string
+          status: string
+          weeks: number
+        }[]
+      }
       _term_coverage: {
         Args: { p_student_id: string; p_term_id: string }
         Returns: Json
+      }
+      _term_coverage_from: {
+        Args: { p_student_id: string; p_term_id: string }
+        Returns: string
       }
       _term_key: {
         Args: { p_name: string; p_term_number: number; p_year: number }
@@ -9433,6 +9452,14 @@ export type Database = {
       _term_required_weeks: {
         Args: { p_student_id: string; p_term_id: string }
         Returns: number
+      }
+      _term_teaching_weeks: {
+        Args: { p_term_id: string }
+        Returns: {
+          wend: string
+          wk: number
+          wstart: string
+        }[]
       }
       _timetable_runs_on: {
         Args: { p_date: string; p_dates: string[]; p_weekday: number }
@@ -9744,6 +9771,15 @@ export type Database = {
       }
       access_invoice_payments: {
         Args: { p_invoice_id: string; p_password: string }
+        Returns: Json
+      }
+      access_invoice_set_coverage: {
+        Args: {
+          p_actor?: string
+          p_item_id: string
+          p_password: string
+          p_start: string
+        }
         Returns: Json
       }
       access_invoice_student_credit: {
@@ -12564,6 +12600,20 @@ export type Database = {
           remaining_weeks: number
           status: string
           student_id: string
+        }[]
+      }
+      term_week_strip: {
+        Args: {
+          p_exclude_invoice?: string
+          p_student_id: string
+          p_term_id: string
+        }
+        Returns: {
+          booked: boolean
+          paid: boolean
+          wend: string
+          wk: number
+          wstart: string
         }[]
       }
       unsubscribe_public_chat_push: {

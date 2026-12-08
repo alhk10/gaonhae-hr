@@ -1,3 +1,4 @@
+import TermWeekStrip from '@/components/shared/TermWeekStrip';
 import { taxRound } from '@/utils/invoiceTotals';
 import { taxInclusiveFor } from '@/utils/taxMode';
 import { helloProgressCards, helloMarkCardViewed, downloadStudentCard, type StudentCard } from '@/services/progressCardService';
@@ -2719,6 +2720,7 @@ const PublicHelloChat: React.FC = () => {
                         siblingDiscount={siblingDiscount}
                         siblingUsedTerms={siblingUsedTerms}
                         lockedPlans={lockedPlans}
+                        studentId={matched?.id || null}
                         draft={rowDrafts[p.product_id]}
                         onDraftChange={(d) => setRowDrafts(prev => {
                           // School fees: only one class may be selected at a time
@@ -3527,9 +3529,10 @@ const ProductRow: React.FC<{
   siblingDiscount?: number;
   siblingUsedTerms?: Record<string, boolean>;
   lockedPlans?: Record<string, FeePaymentPlan | null>;
+  studentId?: string | null;
   draft?: RowDraftShape;
   onDraftChange: (d: RowDraftShape) => void;
-}> = ({ product, branchCountry, terms, defaultGender, isLessonCategory, isSchoolFees, siblingDiscount: siblingDiscountRaw = 0, siblingUsedTerms = {}, lockedPlans = {}, draft, onDraftChange }) => {
+}> = ({ product, branchCountry, terms, defaultGender, isLessonCategory, isSchoolFees, siblingDiscount: siblingDiscountRaw = 0, siblingUsedTerms = {}, lockedPlans = {}, studentId, draft, onDraftChange }) => {
   const sizes = product.requires_size ? (product.available_sizes || getVariantArray(product, 'sizes')) : [];
   const colors = getVariantArray(product, 'colors');
   const genders = getVariantArray(product, 'genders');
@@ -3683,6 +3686,9 @@ const ProductRow: React.FC<{
                         )}
                       </button>
                     </div>
+                    {studentId && d.termId && (
+                      <TermWeekStrip studentId={studentId} termId={d.termId} weeks={plan === 'four_weeks' ? FOUR_WEEK_WEEKS : termWeeks} always />
+                    )}
                     <p className="text-[11px] text-muted-foreground">
                       {locked === 'four_weeks'
                         ? 'You are on the 4-week plan for this term, so only that option is available.'

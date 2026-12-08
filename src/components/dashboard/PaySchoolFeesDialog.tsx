@@ -1,3 +1,4 @@
+import TermWeekStrip from '@/components/shared/TermWeekStrip';
 import React, { useState, useEffect, useMemo } from 'react';
 import { formatDate, formatMonthShort, toISODate } from '@/utils/dateFormat';
 import {
@@ -900,6 +901,7 @@ const PaySchoolFeesDialog: React.FC<PaySchoolFeesDialogProps> = ({
                         )}
                       </button>
                     </div>
+                    {selectedTerm && <TermWeekStrip studentId={studentId} termId={selectedTerm.id} weeks={termWeeks} always />}
                     <p className="text-xs text-muted-foreground">
                       {lockedPlan === 'four_weeks'
                         ? 'You are on the 4-week plan for this term, so only that option is available.'

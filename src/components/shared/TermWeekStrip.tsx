@@ -1,0 +1,68 @@
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { cn } from '@/lib/utils';
+import { coverageRange, defaultStartWeek, formatCoverage, type StripWeek } from '@/utils/coverageWeeks';
+
+interface Props {
+  studentId?: string | null;
+  termId?: string | null;
+  /** Number of weeks this line pays for. */
+  weeks: number;
+  /** Chosen first-week start date (yyyy-mm-dd); null = next unpaid weeks. */
+  value?: string | null;
+  onChange?: (startIso: string) => void;
+  excludeInvoiceId?: string | null;
+  /** Show even for a full-term line. */
+  always?: boolean;
+  label?: string;
+}
+
+/** Term weeks with paid (grey), on another open invoice (amber) and this payment (highlighted). */
+export default function TermWeekStrip({ studentId, termId, weeks, value, onChange, excludeInvoiceId, always, label = 'Paying for' }: Props) {
+  const { data = [] } = useQuery({
+    queryKey: ['term-week-strip', studentId, termId, excludeInvoiceId || null],
+    enabled: !!studentId && !!termId,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).rpc('term_week_strip', { p_student_id: studentId, p_term_id: termId, p_exclude_invoice: excludeInvoiceId || null });
+      if (error) throw error;
+      return (data || []) as StripWeek[];
+    },
+  });
+  const startWk = useMemo(() => {
+    if (value) return data.find((w) => w.wend >= value)?.wk ?? null;
+    return defaultStartWeek(data);
+  }, [data, value]);
+  const range = coverageRange(data, startWk, weeks);
+  if (!data.length || (!always && weeks >= data.length)) return null;
+  return (
+    <div className="space-y-1" data-row-control>
+      <div className="flex flex-wrap gap-1">
+        {data.map((w) => {
+          const sel = !!range && w.wk >= range.from && w.wk <= range.to;
+          return (
+            <button
+              key={w.wk}
+              type="button"
+              disabled={!onChange}
+              onClick={() => onChange?.(w.wstart)}
+              title={`Week ${w.wk}: ${formatCoverage(w.wstart, w.wend)}${w.paid ? ' · paid' : w.booked ? ' · on another invoice' : ''}`}
+              className={cn(
+                'rounded border px-1.5 py-0.5 text-[10px] leading-tight min-w-[2.25rem] text-center',
+                sel ? 'bg-primary text-primary-foreground border-primary' :
+                w.paid ? 'bg-muted text-muted-foreground line-through' :
+                w.booked ? 'border-amber-400 text-amber-700' : 'bg-background',
+                onChange && 'hover:border-primary',
+              )}
+            >
+              Wk {w.wk}
+              <span className="block opacity-80">{w.wstart.slice(8, 10)}/{w.wstart.slice(5, 7)}</span>
+            </button>
+          );
+        })}
+      </div>
+      {range && <p className="text-[11px] font-medium">{label}: {formatCoverage(range.start, range.end)}</p>}
+      <p className="text-[10px] text-muted-foreground">Grey = already paid{data.some((w) => w.booked) ? ' · amber = on another unpaid invoice' : ''}{onChange ? ' · tap a week to change the start' : ''}</p>
+    </div>
+  );
+}

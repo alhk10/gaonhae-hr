@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public._coverage_for(uuid, date, int), public._invoice_item_set_coverage(), public._term_class_lines(uuid, uuid), public._term_coverage_from(uuid, uuid), public._term_teaching_weeks(uuid) FROM public, anon, authenticated;

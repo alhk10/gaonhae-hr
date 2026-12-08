@@ -1,3 +1,4 @@
+import { formatCoverage } from '@/utils/coverageWeeks';
 import jsPDF from 'jspdf';
 import { sortInvoiceLines } from "./invoiceLineSort";
 import australiaLogo from '@/assets/certificates/au/gaonhae-logo.jpg';
@@ -373,6 +374,15 @@ export const generateInvoicePDF = async (invoice: InvoiceData): Promise<jsPDF> =
         doc.setFontSize(9);
         doc.setTextColor(100, 100, 100);
         doc.text(`  Grading: ${item.grading_info}`, margin + 2, yPos);
+        doc.setTextColor(0, 0, 0);
+        yPos += g(5);
+      }
+
+      // Weeks this class line pays for
+      if ((item.metadata as any)?.coverage_start && (item.metadata as any)?.coverage_end && !(item.metadata as any)?.discount_kind) {
+        doc.setFontSize(9);
+        doc.setTextColor(100, 100, 100);
+        doc.text(`  Covers: ${formatCoverage((item.metadata as any).coverage_start, (item.metadata as any).coverage_end)}`, margin + 2, yPos);
         doc.setTextColor(0, 0, 0);
         yPos += g(5);
       }
