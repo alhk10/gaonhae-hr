@@ -25,7 +25,22 @@ import {
   getPendingSubmissionEditRequests,
   approveSubmissionEditRequest,
   rejectSubmissionEditRequest,
+  getSubmissionEditRequestContext,
 } from '@/services/publicDuplicateSubmissionService';
+import { correctionChanges, isNoteOnly } from '@/utils/correctionChanges';
+
+const fmtVal = (field: string, v: string | number | null) =>
+  v == null || v === '' ? '(empty)' : field === 'amount' ? formatCurrency(Number(v)) : String(v);
+
+const invoiceBadge = (status: string | null, balance: number | null) => {
+  const st = (status || '').toLowerCase();
+  if (balance != null && Number(balance) <= 0.004 && ['paid', 'verified'].includes(st))
+    return { label: 'Paid', cls: 'bg-green-100 text-green-800 border-green-200' };
+  if (st.includes('partial')) return { label: 'Partially paid', cls: 'bg-amber-100 text-amber-800 border-amber-200' };
+  if (st === 'paid' || st === 'verified') return { label: 'Paid', cls: 'bg-green-100 text-green-800 border-green-200' };
+  if (st === 'cancelled') return { label: 'Cancelled', cls: 'bg-muted text-muted-foreground' };
+  return { label: 'Unpaid', cls: 'bg-red-100 text-red-800 border-red-200' };
+};
 
 const SubmissionDeleteApprovalsCard: React.FC = () => {
   const qc = useQueryClient();
@@ -146,6 +161,15 @@ const SubmissionEditApprovals: React.FC = () => {
     refetchInterval: 60_000,
   });
 
+  const ids = requests.map((r) => r.id);
+  const { data: contexts = [] } = useQuery({
+    queryKey: ['pending-submission-edit-requests', 'context', ids],
+    queryFn: () => getSubmissionEditRequestContext(ids),
+    enabled: ids.length > 0,
+    staleTime: 30_000,
+  });
+  const ctxById = new Map(contexts.map((c) => [c.request_id, c]));
+
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ['pending-submission-edit-requests'] });
     qc.invalidateQueries({ queryKey: ['submission-flags'] });
@@ -190,14 +214,43 @@ const SubmissionEditApprovals: React.FC = () => {
                 )}
                 {r.amount != null && <span className="text-muted-foreground">{formatCurrency(r.amount)}</span>}
               </div>
-              <div className="text-muted-foreground">
-                Requested changes:{' '}
-                {[
-                  r.proposed_changes?.amount != null ? `amount → ${formatCurrency(r.proposed_changes.amount)}` : null,
-                  r.proposed_changes?.email ? `email → ${r.proposed_changes.email}` : null,
-                  r.proposed_changes?.phone ? `phone → ${r.proposed_changes.phone}` : null,
-                ].filter(Boolean).join(', ') || '—'}
-              </div>
+              {(() => {
+                const ctx = ctxById.get(r.id);
+                const changes = correctionChanges(r.proposed_changes, ctx);
+                const noteOnly = isNoteOnly(changes);
+                const b = ctx?.invoice_number ? invoiceBadge(ctx.invoice_status, ctx.invoice_balance) : null;
+                return (
+                  <>
+                    <div className="space-y-0.5">
+                      <div className="font-medium">What will change if approved:</div>
+                      {noteOnly ? (
+                        <Badge variant="outline" className="text-[10px] bg-muted">No changes – note only</Badge>
+                      ) : (
+                        changes.filter((c) => !c.same).map((c) => (
+                          <div key={c.field} className="text-muted-foreground">
+                            {c.label}: {fmtVal(c.field, c.from)} → <span className="font-medium text-foreground">{fmtVal(c.field, c.to)}</span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                    {ctx && (
+                      <div className="flex flex-wrap items-center gap-1 text-muted-foreground">
+                        {b ? (
+                          <>
+                            <span className="font-mono">{ctx.invoice_number}</span>
+                            <Badge variant="outline" className={`text-[10px] ${b.cls}`}>{b.label}</Badge>
+                            <span>
+                              Total {formatCurrency(Number(ctx.invoice_total ?? 0))} · Paid {formatCurrency(Number(ctx.invoice_paid ?? 0))} · Due {formatCurrency(Number(ctx.invoice_balance ?? 0))} · {ctx.payment_count ?? 0} payment{ctx.payment_count === 1 ? '' : 's'}
+                            </span>
+                          </>
+                        ) : (
+                          <Badge variant="outline" className="text-[10px]">No invoice yet</Badge>
+                        )}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
               <div className="text-[11px] text-muted-foreground">
                 Requested {formatDateTime(r.created_at)}
                 {r.requested_by ? ` by ${r.requested_by}` : ''}
@@ -209,10 +262,15 @@ const SubmissionEditApprovals: React.FC = () => {
                   className="h-7 text-xs"
                   disabled={approve.isPending}
                   onClick={() => {
-                    if (confirm('Approve and apply these changes to the submission?')) approve.mutate(r.id);
+                    const noteOnly = isNoteOnly(correctionChanges(r.proposed_changes, ctxById.get(r.id)));
+                    const msg = noteOnly
+                      ? 'Nothing will be changed. Close this note?'
+                      : 'Approve and apply these changes to the submission?';
+                    if (confirm(msg)) approve.mutate(r.id);
                   }}
                 >
-                  <Check className="w-3 h-3 mr-1" /> Approve
+                  <Check className="w-3 h-3 mr-1" />
+                  {isNoteOnly(correctionChanges(r.proposed_changes, ctxById.get(r.id))) ? 'Close (note only)' : 'Approve'}
                 </Button>
                 <Button
                   size="sm"

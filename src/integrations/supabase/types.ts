@@ -11941,6 +11941,22 @@ export type Database = {
           monthly_threshold_hours: number
         }[]
       }
+      get_submission_edit_request_context: {
+        Args: { p_ids: string[] }
+        Returns: {
+          cur_amount: number
+          cur_email: string
+          cur_payment_method: string
+          cur_phone: string
+          invoice_balance: number
+          invoice_number: string
+          invoice_paid: number
+          invoice_status: string
+          invoice_total: number
+          payment_count: number
+          request_id: string
+        }[]
+      }
       get_submission_match_event_detail: {
         Args: { p_event_id: string }
         Returns: Json

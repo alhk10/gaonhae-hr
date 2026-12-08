@@ -122,7 +122,7 @@ export interface SubmissionEditRequest {
   student_name: string | null;
   reference_number: string | null;
   amount: number | null;
-  proposed_changes: { amount?: number | null; email?: string | null; phone?: string | null };
+  proposed_changes: { amount?: number | null; email?: string | null; phone?: string | null; payment_method?: string | null };
   reason: string | null;
   requested_by: string | null;
   created_at: string;
@@ -149,4 +149,26 @@ export const approveSubmissionEditRequest = async (id: string): Promise<void> =>
 export const rejectSubmissionEditRequest = async (id: string): Promise<void> => {
   const { error } = await db.rpc('reject_submission_edit_request', { p_id: id, p_note: null });
   if (error) throw new Error(error.message);
+};
+
+export interface SubmissionEditRequestContext {
+  request_id: string;
+  cur_amount: number | null;
+  cur_email: string | null;
+  cur_phone: string | null;
+  cur_payment_method: string | null;
+  invoice_number: string | null;
+  invoice_status: string | null;
+  invoice_total: number | null;
+  invoice_paid: number | null;
+  invoice_balance: number | null;
+  payment_count: number | null;
+}
+
+/** Superadmin: current values + linked invoice status for each request. */
+export const getSubmissionEditRequestContext = async (ids: string[]): Promise<SubmissionEditRequestContext[]> => {
+  if (ids.length === 0) return [];
+  const { data, error } = await db.rpc('get_submission_edit_request_context', { p_ids: ids });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as SubmissionEditRequestContext[];
 };

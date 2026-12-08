@@ -53,3 +53,4 @@
 - Invoice deletions go only through SQL `_delete_invoice_with_refund` (payments → one credit, linked orders cancelled, stock returned), so no path loses money.
 - AI 402/429/5xx proof scans stay unread; hourly cron `scan-payment-proof-retry` retries.
 - /access discount/item-refund approvals: `access_invoice_*_decide` RPCs (SQL `_refund_line_item` mirrors `refundLineItem`), so password sessions need no table access.
+- Submission correction cards list changes via `correctionChanges` (mirrors `approve_submission_edit_request`, incl. payment_method) and current values/invoice status from `get_submission_edit_request_context`, so staff see exactly what approval writes.
