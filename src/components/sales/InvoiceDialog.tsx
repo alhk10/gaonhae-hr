@@ -488,7 +488,8 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   useEffect(() => {
     if (!payDateTouched && formData.issue_date) setPayDate(formData.issue_date);
   }, [formData.issue_date, payDateTouched]);
-  const [payMethod, setPayMethod] = useState<'paynow' | 'cash' | 'bank_transfer'>('paynow');
+  const [payMethod, setPayMethod] = useState<'paynow' | 'cash' | 'bank_transfer' | 'credit'>('paynow');
+  const [createCreditBalance, setCreateCreditBalance] = useState(0);
   const [payReference, setPayReference] = useState('');
   const [payProofFile, setPayProofFile] = useState<File | null>(null);
 
@@ -1382,10 +1383,25 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   }, [payBranchCountry]);
 
   useEffect(() => {
+    if (!isCreateMode || !formData.student_id) { setCreateCreditBalance(0); return; }
+    let cancelled = false;
+    (async () => {
+      try {
+        const bal = accessMode ? Number((await getCatalog()).students.find((s: any) => s.id === formData.student_id)?.credit_balance || 0) : await getStudentCreditBalance(formData.student_id);
+        if (!cancelled) setCreateCreditBalance(Number(bal) || 0);
+      } catch { if (!cancelled) setCreateCreditBalance(0); }
+    })();
+    return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCreateMode, formData.student_id]);
+  const creditCap = Math.max(0, Math.min(createCreditBalance, total));
+
+  useEffect(() => {
+    if (payMethod === 'credit') { if (createCreditBalance <= 0.004) setPayMethod((payBranchCountry === 'Singapore' ? 'paynow' : 'bank_transfer') as any); return; }
     if (!payMethods.some(m => m.value === payMethod)) {
       setPayMethod((payBranchCountry === 'Singapore' ? 'paynow' : 'bank_transfer') as any);
     }
-  }, [payMethods, payBranchCountry]);
+  }, [payMethods, payBranchCountry, createCreditBalance]);
 
   useEffect(() => {
     if (recordPayment && !payAmountTouched) setPayAmount(total > 0 ? total.toFixed(2) : '');
@@ -1401,7 +1417,8 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     if (recordPayment) {
       const amt = parseFloat(payAmount);
       if (!amt || amt <= 0) { toast.error('Please enter a valid payment amount'); return; }
-      if (!payProofFile && payMethod !== 'cash' && !isSuperadmin) { toast.error('Please upload proof of payment'); return; }
+      if (payMethod === 'credit' && Math.round(amt * 100) > Math.round(creditCap * 100)) { toast.error(`Only $${creditCap.toFixed(2)} credit can be used`); return; }
+      if (!payProofFile && payMethod !== 'cash' && payMethod !== 'credit' && !isSuperadmin) { toast.error('Please upload proof of payment'); return; }
       if (Math.round(amt * 100) > Math.round(total * 100) && !window.confirm(`Payment exceeds the invoice total by $${(amt - total).toFixed(2)}. The excess will be stored as student credit. Continue?`)) return;
     }
     setLoading(true);
@@ -1469,11 +1486,12 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
           const creditBalance = accessMode ? Number((await getCatalog()).students.find((s: any) => s.id === formData.student_id)?.credit_balance || 0) : await getStudentCreditBalance(formData.student_id);
           if (creditBalance > 0) creditToApply = Math.min(creditBalance, invTotal);
         } catch { /* non-fatal */ }
+        if (recordPayment && payMethod === 'credit') creditToApply = Math.min(creditToApply, parseFloat(payAmount) || 0);
 
         let payment: AccessInvoicePayload['payment'] = null;
         if (recordPayment) {
           const requested = parseFloat(payAmount) || 0;
-          const amountToPay = Math.max(0, requested - creditToApply);
+          const amountToPay = payMethod === 'credit' ? 0 : Math.max(0, requested - creditToApply);
           if (amountToPay > 0) {
             let proofUrl: string | undefined;
             if (payProofFile) {
@@ -1514,7 +1532,8 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         const creditBalance = accessMode ? Number((await getCatalog()).students.find((s: any) => s.id === formData.student_id)?.credit_balance || 0) : await getStudentCreditBalance(formData.student_id);
         if (creditBalance > 0 && createdInvoice?.id) {
           const invTotal = items.reduce((s, i) => s + i.total, 0);
-          const creditToApply = Math.min(creditBalance, invTotal);
+          let creditToApply = Math.min(creditBalance, invTotal);
+          if (recordPayment && payMethod === 'credit') creditToApply = Math.min(creditToApply, parseFloat(payAmount) || 0);
           if (creditToApply > 0) {
             await applyCredit(formData.student_id, createdInvoice.id, createdInvoice.invoice_number || '', creditToApply, user?.email || undefined);
             await createPayment({ invoice_id: createdInvoice.id, amount: creditToApply, payment_date: toISODate(new Date()), payment_method: 'bank_transfer', notes: 'Auto-applied from student credit balance' });
@@ -1527,7 +1546,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       // Record payment in the same step (optional)
       if (recordPayment && createdInvoice?.id) {
         const requested = parseFloat(payAmount) || 0;
-        const amountToPay = Math.max(0, requested - creditApplied);
+        const amountToPay = payMethod === 'credit' ? 0 : Math.max(0, requested - creditApplied);
         if (amountToPay > 0) {
           try {
             let proofUrl: string | undefined;
@@ -1542,7 +1561,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
               invoice_id: createdInvoice.id,
               amount: amountToPay,
               payment_date: payDate,
-              payment_method: payMethod,
+              payment_method: payMethod as Exclude<typeof payMethod, "credit">,
               reference_number: payReference || undefined,
               proof_of_payment_url: proofUrl,
             });
@@ -2388,10 +2407,11 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                       </div>
                       <div>
                         <Label className="text-[10px] text-muted-foreground">Method</Label>
-                        <Select value={payMethod} onValueChange={(v) => setPayMethod(v as any)}>
+                        <Select value={payMethod} onValueChange={(v) => { setPayMethod(v as any); if (v === 'credit') { setPayAmountTouched(true); setPayAmount(creditCap.toFixed(2)); } }}>
                           <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
                           <SelectContent>
                             {payMethods.map(m => <SelectItem key={m.value} value={m.value} className="text-xs">{m.label}</SelectItem>)}
+                            {createCreditBalance > 0.004 && <SelectItem value="credit" className="text-xs">Student credit (${createCreditBalance.toFixed(2)} available)</SelectItem>}
                           </SelectContent>
                         </Select>
                       </div>
@@ -2400,13 +2420,15 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                         <Input value={payReference} onChange={(e) => setPayReference(e.target.value)} className="h-7 text-xs" />
                       </div>
                     </div>
-                    <ProofOfPaymentUpload
+                    {payMethod === 'credit' ? (
+                      <p className="text-xs text-muted-foreground">Credit after payment: ${Math.max(0, createCreditBalance - (parseFloat(payAmount) || 0)).toFixed(2)}</p>
+                    ) : <ProofOfPaymentUpload
                       value={payProofFile}
                       onChange={setPayProofFile}
                       required={!isSuperadmin && payMethod !== 'cash'}
                       label={`Proof of Payment${(!isSuperadmin && payMethod !== 'cash') ? '' : ' (optional)'}`}
                       compact
-                    />
+                    />}
                   </div>
                 )}
               </div>
