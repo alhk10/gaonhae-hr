@@ -11,6 +11,8 @@ import InvoiceDialog from '@/components/sales/InvoiceDialog';
 import { createAccessInvoice } from '@/services/invoiceService';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import MembershipBadge from './MembershipBadge';
+import { listMemberships } from '@/services/membershipService';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -166,6 +168,8 @@ const StudentsTab: React.FC<Props> = ({ canEdit, lockedBranchId, initialPayFilte
     extraLinks.forEach((l) => m.set(l.student_id, [...(m.get(l.student_id) || []), names.get(l.branch_id) || l.branch_id]));
     return m;
   }, [extraLinks, branchList]);
+  const { data: memberships = [], refetch: refetchMemberships } = useQuery({ queryKey: ['student-memberships', rowIds], queryFn: () => listMemberships(rowIds), enabled: rowIds.length > 0, retry: false });
+  const membershipBy = React.useMemo(() => new Map(memberships.map((m) => [m.student_id, m])), [memberships]);
   const { data: cardInfo } = useQuery({ queryKey: ['progress-cards-students', rowIds], queryFn: () => cardsForStudents(rowIds), enabled: rowIds.length > 0, retry: false });
   const cardOnBranches = React.useMemo(() => new Set(cardInfo?.enabled_branches || []), [cardInfo]);
   const cardKeys = React.useMemo(() => new Set((cardInfo?.cards || []).map((c) => `${c.student_id}_${c.term_id}`)), [cardInfo]);
@@ -325,6 +329,7 @@ const StudentsTab: React.FC<Props> = ({ canEdit, lockedBranchId, initialPayFilte
                   {r.branch_name && <span className="text-muted-foreground">{extraByStudent.has(r.id) ? `Home: ${r.branch_name}` : r.branch_name}</span>}
                   {extraByStudent.has(r.id) && <Badge variant="outline" className="text-[10px]">Also at: {extraByStudent.get(r.id)!.join(', ')}</Badge>}
                   {r.is_employee && <Badge variant="secondary" className="text-[10px]">Employee</Badge>}
+                  {membershipBy.has(r.id) && <MembershipBadge m={membershipBy.get(r.id)!} canEdit={!!canEdit} onChanged={() => void refetchMemberships()} />}
                   {r.status !== 'active' && r.status !== 'trial' && <Badge variant="outline" className={`text-[10px] ${statusBadge(r.status)}`}>{r.status}</Badge>}
                   {r.status === 'trial' ? <Badge variant="outline" className="text-[10px]" style={{ color: classColorVar('amber'), borderColor: classColorVar('amber'), background: classColorTint('amber') }}>Trial</Badge>
                     : <PayBadgeView badge={termPayBadge(tp, dues.get(r.id)?.term_invoice_date)} />}

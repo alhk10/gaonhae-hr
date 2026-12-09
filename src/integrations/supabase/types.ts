@@ -7600,6 +7600,60 @@ export type Database = {
           },
         ]
       }
+      student_memberships: {
+        Row: {
+          branch_id: string | null
+          created_at: string
+          id: string
+          invoice_id: string | null
+          invoice_item_id: string | null
+          membership_year: number
+          private_lessons_total: number
+          private_lessons_used: number
+          student_id: string
+          tier: string
+          updated_at: string
+          valid_to: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id?: string | null
+          created_at?: string
+          id?: string
+          invoice_id?: string | null
+          invoice_item_id?: string | null
+          membership_year: number
+          private_lessons_total?: number
+          private_lessons_used?: number
+          student_id: string
+          tier: string
+          updated_at?: string
+          valid_to?: string | null
+        }
+        Update: {
+          branch_id?: string | null
+          created_at?: string
+          id?: string
+          invoice_id?: string | null
+          invoice_item_id?: string | null
+          membership_year?: number
+          private_lessons_total?: number
+          private_lessons_used?: number
+          student_id?: string
+          tier?: string
+          updated_at?: string
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_memberships_invoice_item_id_fkey"
+            columns: ["invoice_item_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_merge_requests: {
         Row: {
           created_at: string
@@ -9281,6 +9335,14 @@ export type Database = {
         }
         Returns: number
       }
+      _membership_price: {
+        Args: { p_branch_id: string; p_on?: string; p_tier: string }
+        Returns: number
+      }
+      _membership_t1_invoice: {
+        Args: { p_student_id: string }
+        Returns: string
+      }
       _next_belt: { Args: { p: string }; Returns: string }
       _next_invoice_number: {
         Args: Record<PropertyKey, never>
@@ -9329,6 +9391,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      _prepay_2027_locked: { Args: { p_on: string }; Returns: boolean }
       _product_term_price: {
         Args: { p_branch_id: string; p_product_id: string; p_term_id: string }
         Returns: number
@@ -9848,6 +9911,23 @@ export type Database = {
           scanned_amount: number
           shortfall: number
           student_name: string
+        }[]
+      }
+      access_membership_use_lesson: {
+        Args: { p_delta: number; p_id: string; p_password: string }
+        Returns: Json
+      }
+      access_memberships_list: {
+        Args: { p_password: string; p_student_ids: string[] }
+        Returns: {
+          branch_id: string
+          id: string
+          invoice_id: string
+          private_lessons_total: number
+          private_lessons_used: number
+          student_id: string
+          tier: string
+          valid_to: string
         }[]
       }
       access_mute_unpaid_setting: {
@@ -12044,6 +12124,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      hello_add_membership: {
+        Args: { p_session_id: string; p_student_id: string; p_tier: string }
+        Returns: Json
+      }
       hello_grading_eligibility: {
         Args: { p_session_id: string; p_student_id: string }
         Returns: Json
@@ -12051,6 +12135,10 @@ export type Database = {
       hello_mark_progress_card_viewed: {
         Args: { p_card_id: string; p_session_id: string; p_student_id: string }
         Returns: undefined
+      }
+      hello_membership_status: {
+        Args: { p_session_id: string; p_student_id: string }
+        Returns: Json
       }
       hello_paid_pending_foundation: {
         Args: { p_session_id: string; p_student_id: string }
@@ -12226,6 +12314,10 @@ export type Database = {
           last_name: string
           status: string
         }[]
+      }
+      membership_price: {
+        Args: { p_branch_id: string; p_tier: string }
+        Returns: number
       }
       merge_students: {
         Args: { p_drop_ids: string[]; p_keep_id: string }

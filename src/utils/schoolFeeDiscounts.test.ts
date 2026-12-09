@@ -19,4 +19,7 @@ eq('early full 12-week term', earlyPaymentDiscountFor('2999-01-01', 12, 12), 10)
 eq('early not for 11-week term', earlyPaymentDiscountFor('2999-01-01', 11, 11), 0);
 eq('early not for 8-week term', earlyEligible(8, 8, '2999-01-01', new Date('2026-10-01')), false);
 eq('early not after start', earlyPaymentDiscountFor('2000-01-01', 10, 10), 0);
+eq('2027 full term by 31/12/2026 gets $20', earlyPaymentDiscountFor('2027-01-02', 12, 12, new Date('2026-12-31T12:00:00+08:00')), 20);
+eq('2027 full term on 1/1/2027 gets $10', earlyPaymentDiscountFor('2027-01-02', 12, 12, new Date('2027-01-01T12:00:00+08:00')), 10);
+eq('2027 4 weeks gets no early', earlyPaymentDiscountFor('2027-01-02', 4, 12, new Date('2026-12-20T12:00:00+08:00')), 0);
 if (fail) process.exit(1);

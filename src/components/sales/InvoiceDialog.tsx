@@ -1168,6 +1168,15 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         if (unitPrice !== weeklyPrice) toast.info(`1 week uses the Ad-Hoc Lesson price ($${adhocPrice.toFixed(2)})`);
       }
     }
+    const memTier = (product as any)?.metadata?.membership_tier as string | undefined;
+    if (memTier && formData.branch_id) {
+      // 2027 membership prices include GST; Basic is prorated $10 per remaining term (SQL `_membership_price`).
+      const { data: mp } = await (supabase as any).rpc('membership_price', { p_branch_id: formData.branch_id, p_tier: memTier });
+      if (mp != null) {
+        const { rate, isInclusive } = getSelectedBranchTaxConfig();
+        unitPrice = isInclusive ? Number(mp) : Math.round((Number(mp) / (1 + rate / 100)) * 100) / 100;
+      }
+    }
     const lineTotal = calculateLineTotal(newItem.quantity, unitPrice, siblingDiscountType, siblingDiscountValue);
     const item: InvoiceItem = {
       product_id: newItem.product_id, product_name: product.name,

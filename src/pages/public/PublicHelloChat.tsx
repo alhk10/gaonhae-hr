@@ -86,6 +86,7 @@ import {
 } from '@/utils/schoolFeePlan';
 import { isBlockedEmail, BLOCKED_EMAIL_MESSAGE } from '@/utils/blockedEmails';
 import LimitedEditionPopup from '@/components/hello/LimitedEditionPopup';
+import MembershipPopup from '@/components/hello/MembershipPopup';
 import { getPublicLimitedEditions } from '@/services/limitedEditionService';
 import { HelloHomeScreenPrompt, HelloNotificationButton } from '@/components/hello/HelloAppExtras';
 
@@ -479,7 +480,8 @@ const PublicHelloChat: React.FC = () => {
     enabled: !!branchId && !!sessionId && !!matched?.id && stage === 'payment_products' && payCategory?.id === SCHOOL_FEES_CATEGORY_ID,
   });
 
-  const { data: pastInvoices, isLoading: pastInvoicesLoading } = useQuery({
+  const [membershipShowing, setMembershipShowing] = useState(false);
+  const { data: pastInvoices, isLoading: pastInvoicesLoading, refetch: refetchPastInvoices } = useQuery({
     queryKey: ['hello-past-invoices', sessionId, matched?.id],
     queryFn: () => getChatInvoices(sessionId!, matched!.id),
     enabled: !!sessionId && !!matched?.id && (stage === 'past_invoices' || stage === 'matched'),
@@ -2010,8 +2012,20 @@ const PublicHelloChat: React.FC = () => {
 
           {stage === 'matched' && matched && (
             <>
-              <LimitedEditionPopup
+              <MembershipPopup
                 enabled={!showOutstandingPopup && !showGradingReadyPopup && !showCardPopup}
+                sessionId={sessionId}
+                studentId={matched.id}
+                studentName={matched.first_name}
+                onVisible={setMembershipShowing}
+                onAdded={async (invoiceId) => {
+                  const r = await refetchPastInvoices();
+                  const inv = (r.data?.invoices || []).find((i) => i.id === invoiceId);
+                  if (inv && Number(inv.balance_due) > 0.009) startPayInvoices([inv]);
+                }}
+              />
+              <LimitedEditionPopup
+                enabled={!showOutstandingPopup && !showGradingReadyPopup && !showCardPopup && !membershipShowing}
                 studentKey={matched.id}
                 branchId={branchId}
                 country={branch?.country}

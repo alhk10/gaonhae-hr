@@ -1,0 +1,10 @@
+import { membershipPrice } from './membership';
+const ends = ['2027-03-25', '2027-06-25', '2027-09-24', '2027-12-17'];
+const eq = (n: string, a: unknown, b: unknown) => { if (a !== b) throw new Error(`${n}: expected ${b}, got ${a}`); };
+eq('basic before 2027 is $40', membershipPrice('basic', ends, '2026-12-20'), 40);
+eq('basic joining in Term 2 is $30', membershipPrice('basic', ends, '2027-04-10'), 30);
+eq('basic joining in Term 4 is $10', membershipPrice('basic', ends, '2027-10-01'), 10);
+eq('silver late joiner full price', membershipPrice('silver', ends, '2027-04-10'), 100);
+eq('gold full price', membershipPrice('gold', ends, '2027-07-10'), 150);
+eq('platinum full price', membershipPrice('platinum', ends, '2026-12-20'), 200);
+console.log('membership tests passed');

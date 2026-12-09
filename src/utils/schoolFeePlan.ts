@@ -31,13 +31,21 @@ export const earlyTermWeeksOk = (weeks: number, termWeeks: number | null | undef
   !!termWeeks && EARLY_TERM_WEEKS.includes(Number(termWeeks)) && Number(weeks || 0) >= Number(termWeeks);
 
 /** $10 off a full 10/12-week term paid on or before the term start date. */
-export const earlyPaymentDiscountFor = (termStartDate: string | null | undefined, weeks: number, termWeeks: number | null | undefined): number => {
+/** Extra $10 for full-term 2027 fees made on or before this date (saved as a separate "2027 Early Payment Discount" line). */
+export const EARLY_2027_DEADLINE = '2026-12-31';
+export const EARLY_2027_EXTRA = 10;
+const sgToday = (now: Date) => now.toLocaleDateString('en-CA', { timeZone: 'Asia/Singapore' });
+
+/** $10 off a full 10/12-week term paid on or before the term start date, plus $10 for 2027 terms by 31/12/2026. Mirrors SQL `_hello_allowed_discounts`. */
+export const earlyPaymentDiscountFor = (termStartDate: string | null | undefined, weeks: number, termWeeks: number | null | undefined, now: Date = new Date()): number => {
   if (!termStartDate || !earlyTermWeeksOk(weeks, termWeeks)) return 0;
-  const today = new Date();
+  const today = new Date(now);
   today.setHours(0, 0, 0, 0);
   const start = new Date(termStartDate);
   start.setHours(0, 0, 0, 0);
-  return today <= start ? EARLY_PAYMENT_DISCOUNT : 0;
+  if (today > start) return 0;
+  const extra = termStartDate.slice(0, 4) === '2027' && sgToday(now) <= EARLY_2027_DEADLINE ? EARLY_2027_EXTRA : 0;
+  return EARLY_PAYMENT_DISCOUNT + extra;
 };
 
 /** Sibling / family discount needs at least 4 paid weeks on the line. */

@@ -1,0 +1,4 @@
+# /access tabs
+- Shared `/access` staff-list presentation uses an `.access-list-shell` container and `.access-list-table` field markers, so rows flow into labelled two-line layouts based on available list width without changing actions or queries.
+- Attendance term arrows use the full branch calendar from attendance settings and jump to adjacent term start dates; week-scoped terms cannot navigate across term breaks.
+- Students tab and Attendance payment badges come from `src/utils/paymentBadges.ts` plus `access_student_invoice_dues` (term invoice date, other unpaid total/oldest), so both pages show identical wording and red/amber/green ageing.
