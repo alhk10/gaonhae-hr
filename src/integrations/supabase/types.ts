@@ -2770,6 +2770,45 @@ export type Database = {
           },
         ]
       }
+      hello_prepay_adjustments: {
+        Row: {
+          added_item_ids: string[]
+          before_invoice: NonNullable<Json>
+          created_at: string
+          id: string
+          invoice_id: string
+          removed_items: NonNullable<Json>
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_item_ids?: string[]
+          before_invoice: NonNullable<Json>
+          created_at?: string
+          id?: string
+          invoice_id: string
+          removed_items?: NonNullable<Json>
+          session_id: string
+        }
+        Update: {
+          added_item_ids?: string[]
+          before_invoice?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          invoice_id?: string
+          removed_items?: NonNullable<Json>
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hello_prepay_adjustments_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inventory_items: {
         Row: {
           cost_per_unit: number | null
@@ -9392,6 +9431,11 @@ export type Database = {
         Returns: boolean
       }
       _prepay_2027_locked: { Args: { p_on: string }; Returns: boolean }
+      _prepay_cleanup: {
+        Args: { p_invoice_ids?: string[] }
+        Returns: undefined
+      }
+      _prepay_revert: { Args: { p_adj: string }; Returns: undefined }
       _product_term_price: {
         Args: { p_branch_id: string; p_product_id: string; p_term_id: string }
         Returns: number
@@ -12128,6 +12172,14 @@ export type Database = {
         Args: { p_session_id: string; p_student_id: string; p_tier: string }
         Returns: Json
       }
+      hello_apply_prepay_discount: {
+        Args: {
+          p_invoice_ids: string[]
+          p_session_id: string
+          p_student_id: string
+        }
+        Returns: number
+      }
       hello_grading_eligibility: {
         Args: { p_session_id: string; p_student_id: string }
         Returns: Json
@@ -12147,6 +12199,14 @@ export type Database = {
       hello_progress_cards: {
         Args: { p_session_id: string; p_student_id: string }
         Returns: Json
+      }
+      hello_revert_prepay_discount: {
+        Args: {
+          p_invoice_ids: string[]
+          p_session_id: string
+          p_student_id: string
+        }
+        Returns: undefined
       }
       hello_student_grading_records: {
         Args: { p_session_id: string; p_student_id: string }

@@ -64,6 +64,9 @@ import {
   type ChatTerm,
   type MatchedStudent,
   getChatInvoices,
+  applyPrepayDiscount,
+  revertPrepayDiscount,
+  revertPrepayDiscountOnUnload,
   getChatStudentCredit,
   payChatInvoices,
   type ChatInvoice,
@@ -1250,7 +1253,42 @@ const PublicHelloChat: React.FC = () => {
     payInvClientRef.current = newClientRef();
     setOutstandingDismissedFor(matched?.id ?? null);
     goTo('pay_invoice');
+    const sid = sessionId; const stu = matched?.id;
+    if (!sid || !stu) return;
+    const ids = invoices.map((i) => i.id);
+    void (async () => {
+      try {
+        const changed = await applyPrepayDiscount(sid, stu, ids);
+        if (changed > 0) {
+          prepayRef.current = { sessionId: sid, studentId: stu, invoiceIds: ids };
+          const fresh = await getChatInvoices(sid, stu);
+          setPayInvoices((cur) => cur.map((c) => fresh.invoices.find((f) => f.id === c.id) ?? c));
+          queryClient.invalidateQueries({ queryKey: ['hello-past-invoices'] });
+          toast.info('Early payment discount updated for the payment date.');
+        }
+      } catch (e) {
+        console.error('Prepay discount check failed', e);
+      }
+    })();
   };
+
+  // Early payment discount changes made when opening Pay are undone unless payment completes.
+  const prepayRef = useRef<{ sessionId: string; studentId: string; invoiceIds: string[] } | null>(null);
+  useEffect(() => {
+    if (stage === 'pay_invoice' || !prepayRef.current) return;
+    const p = prepayRef.current; prepayRef.current = null;
+    revertPrepayDiscount(p.sessionId, p.studentId, p.invoiceIds)
+      .catch((e) => console.error('Prepay revert failed', e))
+      .finally(() => queryClient.invalidateQueries({ queryKey: ['hello-past-invoices'] }));
+  }, [stage, queryClient]);
+  useEffect(() => {
+    const onHide = () => {
+      const p = prepayRef.current;
+      if (p) { prepayRef.current = null; revertPrepayDiscountOnUnload(p.sessionId, p.studentId, p.invoiceIds); }
+    };
+    window.addEventListener('pagehide', onHide);
+    return () => window.removeEventListener('pagehide', onHide);
+  }, []);
 
   const handlePayInvoices = async () => {
     if (!sessionId || !branchId || !matched?.id || payInvoices.length === 0 || (!payInvProofFile && !payInvFullyCovered)) {
@@ -1272,6 +1310,7 @@ const PublicHelloChat: React.FC = () => {
         contact_first_name: firstName,
         contact_last_name: lastName,
       });
+      prepayRef.current = null;
       if (payInvProofFile) void scanStoredPayments({ invoiceIds: payInvoices.map((i) => i.id) });
       toast.success('Thank you for your payment. Your payment will be verified by our staff.');
       setLastTxn({

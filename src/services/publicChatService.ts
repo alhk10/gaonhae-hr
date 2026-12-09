@@ -788,3 +788,32 @@ export const updateChatStudentPersonalInfo = async (
   const pending = ((data as any)?.pending_fields || {}) as Record<string, unknown>;
   return { pendingFields: Object.keys(pending) };
 };
+
+/** Adds (before term start) or removes (after term start) early payment discount lines while paying in /hello. Reverted if payment isn't finished. */
+export const applyPrepayDiscount = async (sessionId: string, studentId: string, invoiceIds: string[]): Promise<number> => {
+  const { data, error } = await supabase.rpc('hello_apply_prepay_discount' as any, {
+    p_session_id: sessionId, p_student_id: studentId, p_invoice_ids: invoiceIds,
+  });
+  if (error) throw error;
+  return Number(data) || 0;
+};
+
+export const revertPrepayDiscount = async (sessionId: string, studentId: string, invoiceIds: string[]): Promise<void> => {
+  const { error } = await supabase.rpc('hello_revert_prepay_discount' as any, {
+    p_session_id: sessionId, p_student_id: studentId, p_invoice_ids: invoiceIds,
+  });
+  if (error) throw error;
+};
+
+/** Fire-and-forget revert that survives page unload (Back reloads /hello). */
+export const revertPrepayDiscountOnUnload = (sessionId: string, studentId: string, invoiceIds: string[]) => {
+  const url = `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/rpc/hello_revert_prepay_discount`;
+  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+  try {
+    void fetch(url, {
+      method: 'POST', keepalive: true,
+      headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ p_session_id: sessionId, p_student_id: studentId, p_invoice_ids: invoiceIds }),
+    });
+  } catch { /* server cleanup restores stale changes */ }
+};
