@@ -9510,6 +9510,39 @@ export type Database = {
           student_name: string
         }[]
       }
+      _school_fees_list_base: {
+        Args: { p_branch_id?: string; p_status?: string }
+        Returns: {
+          amount: number
+          branch_id: string
+          branch_name: string
+          category: string
+          contact_dob: string
+          contact_email: string
+          contact_name: string
+          created_at: string
+          extra_proofs: Json
+          id: string
+          invoice_id: string
+          invoice_number: string
+          invoice_status: string
+          items: Json
+          origin: string
+          overpayment_request_status: string
+          paid_total: number
+          payment_id: string
+          payment_method: string
+          payment_number: string
+          payment_verification_status: string
+          proof_url: string
+          reference_number: string
+          scan_amount: number
+          source: string
+          status: string
+          student_id: string
+          student_name: string
+        }[]
+      }
       _scope_has: {
         Args: { p_branch: string; p_scope: string }
         Returns: boolean

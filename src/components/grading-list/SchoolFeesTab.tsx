@@ -45,6 +45,7 @@ import {
 import { getInvoicePDFBlob } from '@/utils/invoicePDFGenerator';
 import { getPublicInvoiceFull } from '@/services/publicInvoiceService';
 import SchoolFeeProductSettingsDialog from '@/components/grading-list/SchoolFeeProductSettingsDialog';
+import InvoicePaymentsList from './InvoicePaymentsList';
 import { SchoolFeesEditDialog, SchoolFeesExtraProofDialog, SchoolFeesOverpayDialog, schoolFeesPaidDiff } from './SchoolFeesRowDialogs';
 import StudentProfileDialog from './StudentProfileDialog';
 import StudentNameButton from './StudentNameButton';
@@ -99,6 +100,7 @@ const SchoolFeesTab: React.FC<Props> = ({ branchFilter, canEdit, canDelete, dril
   const [refundInvoiceId, setRefundInvoiceId] = useState<string | null>(null);
   const [invoiceEditOpen, setInvoiceEditOpen] = useState(false);
   const [previewInvoiceId, setPreviewInvoiceId] = useState<string | null>(null);
+  const [previewMeta, setPreviewMeta] = useState<{ balance: number; currency: string }>({ balance: 0, currency: 'S$' });
   const [invoiceRefresh, setInvoiceRefresh] = useState(0);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
   const [invoiceLoading, setInvoiceLoading] = useState(false);
@@ -141,7 +143,12 @@ const SchoolFeesTab: React.FC<Props> = ({ branchFilter, canEdit, canDelete, dril
           ? await getPublicInvoiceFull(invoiceRow.invoice_id)
           : await getSchoolFeesInvoiceDetail(invoiceRow.id);
         if (!detail) throw new Error('No invoice found for this payment');
-        if (!cancelled) setPreviewInvoiceId(detail.id || invoiceRow.invoice_id || null);
+        if (!cancelled) {
+          setPreviewInvoiceId(detail.id || invoiceRow.invoice_id || null);
+          const d: any = detail;
+          const country = String(d.country || d.branch_country || d.branch?.country || '').toLowerCase();
+          setPreviewMeta({ balance: Math.max(0, Number(d.balance_due ?? 0)), currency: country.startsWith('au') ? 'A$' : 'S$' });
+        }
         const blob = await getInvoicePDFBlob(detail);
         if (cancelled) return;
         objectUrl = URL.createObjectURL(blob);
@@ -620,6 +627,10 @@ const SchoolFeesTab: React.FC<Props> = ({ branchFilter, canEdit, canDelete, dril
           ) : invoiceUrl ? (
             <PdfPagesPreview url={invoiceUrl} />
           ) : null}
+          {previewInvoiceId && invoiceUrl && (
+            <InvoicePaymentsList invoiceId={previewInvoiceId} signedIn={!!isSuperadminUser} reloadKey={invoiceRefresh}
+              balance={previewMeta.balance} currency={previewMeta.currency} />
+          )}
           <DialogFooter className="gap-2">
             {canEdit && previewInvoiceId && invoiceUrl && (
               <Button variant="outline" size="sm" className="text-xs" onClick={() => setInvoiceEditOpen(true)}>
