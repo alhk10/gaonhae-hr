@@ -52,8 +52,8 @@
 - Current term: today's, else latest started, else next.
 - /access Summary approvals: `access_*_decide` RPCs; Staff on duty: `access_staff_on_duty`.
 - Invoice deletions only via `_delete_invoice_with_refund` (one credit, orders cancelled, stock returned).
-- AI 402/429/5xx scans stay unread; cron `scan-payment-proof-retry` retries.
+- AI 402/429/5xx scans: cron `scan-payment-proof-retry` retries.
 - /access discount/item-refund approvals: `access_invoice_*_decide` RPCs (SQL `_refund_line_item` mirrors `refundLineItem`), so password sessions need no table access.
 - Item refunds: `lineRefundGross` = `_line_refund_gross`, capped at total.
 - Term weeks run 7 days from term start (`_term_teaching_weeks` = `termWeeks`); breaks skip Mon–Fri (Monday terms) or 7 full days (others).
-- `_payments_block_duplicate_autoverify` keeps same-transfer proofs pending, so one transfer never pays twice.
+- `_payments_block_duplicate_autoverify`: same-transfer proofs stay pending.
