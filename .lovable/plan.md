@@ -6,6 +6,15 @@
 - The proof reader matched the amount both times and verified both automatically. Nothing checks whether a transfer has already been used, so the invoice recorded S$1,809.40 paid against a S$904.70 total.
 - The extra S$904.70 became a student credit the same night. Staff then refunded S$970.10 of credit ("error"), so no credit is left. Only the invoice's Amount Paid figure is still wrong.
 
+## Why Royce has S$65.40 credit (confirmed)
+His credit history, all from 24/10/2026:
+- +S$904.70: the duplicate payment, turned into credit automatically.
+- +S$65.40: added by alhk10@gmail.com because his 2026 T2 invoice charged Foundation to Red instead of Little Gaonhae.
+- −S$970.10: refund marked "error" by alhk10@gmail.com. This cleared both entries above (904.70 + 65.40).
+- +S$65.40: the same T2 correction added again by alhk10@gmail.com.
+
+Balance: S$65.40, which is the T2 wrong-product correction. The duplicate payment adds nothing to it. The credit stays unless the T2 correction itself was wrong.
+
 ## Wider check
 - Across all invoices, this is the only case where one transfer was recorded twice.
 - INV-202612-0207 (Yishun) has two payments in the same minute, but they have different bank references, so they are two real transfers.
