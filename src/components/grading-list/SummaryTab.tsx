@@ -1,5 +1,6 @@
 import TrialRequestsList from '@/components/common/TrialRequestsList';
 import PendingApprovalsList from '@/components/common/PendingApprovalsList';
+import OverpaymentRequestsList from '@/components/common/OverpaymentRequestsList';
 import StaffOnDutyCard from '@/components/common/StaffOnDutyCard';
 import GradingOverridesList from '@/components/common/GradingOverridesList';
 import DiscountOverridesList from '@/components/common/DiscountOverridesList';
@@ -306,6 +307,7 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
     <div className="space-y-4">
       <StaffOnDutyCard branchId={lockedBranchId || null} />
       <PendingApprovalsList hideWhenEmpty />
+      <OverpaymentRequestsList mode="access" />
       {/* 1. Student snapshot */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {tiles.map((t) => (

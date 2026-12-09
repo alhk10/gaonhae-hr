@@ -45,6 +45,7 @@ import StudentWithdrawalApprovals from './StudentWithdrawalApprovals';
 import StudentMergeApprovals from './StudentMergeApprovals';
 import LowStockWarnings from './LowStockWarnings';
 import InvoiceActionApprovals from './InvoiceActionApprovals';
+import OverpaymentRequestsList from '@/components/common/OverpaymentRequestsList';
 import FailedScheduleAlerts from './FailedScheduleAlerts';
 
 import TrialRequestsList from '@/components/common/TrialRequestsList';
@@ -228,6 +229,7 @@ const SuperadminDashboard = () => {
         <LeaveApprovals />
         <InvoiceDiscountApprovals />
         <InvoiceActionApprovals />
+        <OverpaymentRequestsList mode="superadmin" />
         <section className="space-y-3 rounded-lg border p-3">
           <h2 className="text-base font-semibold">For Action</h2>
           <PaymentShortageList mode="superadmin" />

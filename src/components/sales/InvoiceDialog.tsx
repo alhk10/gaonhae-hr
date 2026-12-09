@@ -1873,7 +1873,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         try { await (supabase as any).from('invoice_change_logs').insert({ invoice_id: invoice.id, action: 'edit_remarks', changes: { remarks }, changed_by_email: user?.email || null }); } catch { /* history only */ }
       }
       toast.success(creditedAmount > 0
-        ? `Invoice updated and ${formatCurrency(creditedAmount)} added to student credits`
+        ? `Invoice updated. ${formatCurrency(creditedAmount)} overpayment sent for superadmin approval`
         : 'Invoice updated successfully');
       setMode('view');
       loadInvoiceData();
@@ -2810,9 +2810,9 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       <AlertDialog open={overpaymentCreditPromptOpen} onOpenChange={setOverpaymentCreditPromptOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Add overpayment to student credits?</AlertDialogTitle>
+            <AlertDialogTitle>Send overpayment for superadmin approval?</AlertDialogTitle>
             <AlertDialogDescription>
-              This invoice is overpaid by {formatCurrency(editOverpayment)}. Add this amount to the student's available credits and set the invoice balance to {formatCurrency(0)}?
+              This invoice is overpaid by {formatCurrency(editOverpayment)}. Set the invoice balance to {formatCurrency(0)} and send this amount to a superadmin, who decides whether it becomes credit for this student, a sibling, or pays another invoice?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -2825,7 +2825,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
               }}
             >
               {saving && <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />}
-              Add Credit & Save
+              Send for Approval & Save
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

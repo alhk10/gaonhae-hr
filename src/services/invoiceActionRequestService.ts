@@ -66,6 +66,7 @@ export const getPendingActionRequests = async (): Promise<InvoiceActionRequest[]
     .from('invoice_action_requests')
     .select('*')
     .eq('status', 'pending')
+    .neq('action_type', 'overpayment_credit') // overpayments have their own resolve list (OverpaymentRequestsList)
     .order('created_at', { ascending: false });
 
   if (error) {

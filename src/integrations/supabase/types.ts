@@ -9204,6 +9204,7 @@ export type Database = {
         Args: { p_by: string; p_invoice: string; p_sign: number }
         Returns: undefined
       }
+      _family_student_ids: { Args: { p_student_id: string }; Returns: string[] }
       _gp_sync_line: { Args: { p_product: string }; Returns: boolean }
       _grading_effective_belts: {
         Args: { p_reg_id: string }
@@ -9387,6 +9388,19 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      _overpayment_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      _overpayment_resolve: {
+        Args: {
+          p_action: string
+          p_id: string
+          p_invoice_id: string
+          p_reason: string
+          p_reviewer: string
+          p_student_id: string
+        }
+        Returns: Json
+      }
+      _overpayment_targets: { Args: { p_id: string }; Returns: Json }
       _payment_counted_amount: {
         Args: {
           p: Omit<
@@ -9438,6 +9452,16 @@ export type Database = {
       _prepay_revert: { Args: { p_adj: string }; Returns: undefined }
       _product_term_price: {
         Args: { p_branch_id: string; p_product_id: string; p_term_id: string }
+        Returns: number
+      }
+      _queue_overpayment: {
+        Args: {
+          p_actor?: string
+          p_amount: number
+          p_invoice_id: string
+          p_origin: string
+          p_ref: string
+        }
         Returns: number
       }
       _refund_line_item: {
@@ -10011,6 +10035,25 @@ export type Database = {
         Args: { p_branch_id: string; p_muted?: boolean; p_password: string }
         Returns: boolean
       }
+      access_overpayment_decide: {
+        Args: {
+          p_action: string
+          p_id: string
+          p_invoice_id?: string
+          p_password: string
+          p_reason?: string
+          p_student_id?: string
+        }
+        Returns: Json
+      }
+      access_overpayment_requests: {
+        Args: { p_password: string }
+        Returns: Json
+      }
+      access_overpayment_targets: {
+        Args: { p_id: string; p_password: string }
+        Returns: Json
+      }
       access_password_delete: {
         Args: { p_key: string; p_password: string }
         Returns: undefined
@@ -10456,6 +10499,11 @@ export type Database = {
         Args: { p_id: string; p_student_id: string }
         Returns: undefined
       }
+      admin_overpayment_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      admin_overpayment_targets: { Args: { p_id: string }; Returns: Json }
       admin_perth_search_students: {
         Args: { p_password: string; p_query: string }
         Returns: {
@@ -10535,6 +10583,16 @@ export type Database = {
           target_email: string
         }
         Returns: undefined
+      }
+      admin_resolve_overpayment: {
+        Args: {
+          p_action: string
+          p_id: string
+          p_invoice_id?: string
+          p_reason?: string
+          p_student_id?: string
+        }
+        Returns: Json
       }
       admin_resolve_payment_shortage: {
         Args: { p_action: string; p_note?: string; p_payment_id: string }
