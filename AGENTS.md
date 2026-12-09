@@ -50,10 +50,10 @@
 
 - GST-included mode: `taxInclusiveFor` (`src/utils/taxMode.ts`) = SQL `_gst_inclusive` (AU always; SG from 2027 Term 1), so old SG terms keep GST on top.
 - Current term: today's, else latest started, else next.
-- /access Summary approvals use `access_*_decide` RPCs mirroring Superadmin; Staff on duty uses `access_staff_on_duty`.
-- Invoice deletions go only through SQL `_delete_invoice_with_refund` (payments → one credit, linked orders cancelled, stock returned), so no path loses money.
+- /access Summary approvals: `access_*_decide` RPCs; Staff on duty: `access_staff_on_duty`.
+- Invoice deletions only via `_delete_invoice_with_refund` (one credit, orders cancelled, stock returned).
 - AI 402/429/5xx scans stay unread; cron `scan-payment-proof-retry` retries.
 - /access discount/item-refund approvals: `access_invoice_*_decide` RPCs (SQL `_refund_line_item` mirrors `refundLineItem`), so password sessions need no table access.
 - Item refunds: `lineRefundGross` = `_line_refund_gross`, capped at total.
 - Term weeks run 7 days from term start (`_term_teaching_weeks` = `termWeeks`), so non-Monday terms keep real dates.
-- Auto-verify is blocked by trigger `_payments_block_duplicate_autoverify` when `_payment_duplicate_of` finds the same transfer (amount + bank ref, or exact paid_at + recipient), so one transfer never pays twice.
+- `_payments_block_duplicate_autoverify` keeps same-transfer proofs pending, so one transfer never pays twice.
