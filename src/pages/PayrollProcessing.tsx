@@ -1177,9 +1177,12 @@ const PayrollProcessing = () => {
       .map(emp => {
         const o = slotPayOverrides[emp.id];
         if (!o) return emp;
+        // Allowances + claims already in the calculated gross (gross - base slot pay)
+        const extras = Math.max(0, Number(emp.grossPay || 0) - Number(emp.baseSalary || 0));
+        const gross = Math.round((o.pay + extras) * 100) / 100;
         return {
           ...emp,
-          grossPay: o.pay, totalPay: o.pay, slotBookingPay: o.pay,
+          grossPay: gross, totalPay: gross, slotBookingPay: o.pay,
           cpfEmployee: 0, employeeCPF: 0, // recomputed from the new gross in the row
           slotBookingMetadata: { ...(emp.slotBookingMetadata || {}), totalSlots: o.slots, breakdown: o.breakdown, hasBookings: o.slots > 0 },
         };
@@ -1479,7 +1482,7 @@ const PayrollProcessing = () => {
                         
                         // Calculate Net Pay = Gross Pay - Employee CPF - Deductions
                         // This ensures CPF is always properly deducted for display
-                        const netPay = Math.round((grossPay + totalAllowances - employeeCPF - totalDeductions) * 100) / 100;
+                        const netPay = Math.round((grossPay - employeeCPF - totalDeductions) * 100) / 100;
                         
                         return (
                           <TableRow key={employee.id} className="hover:bg-gray-50">
