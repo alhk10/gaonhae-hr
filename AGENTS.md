@@ -56,3 +56,4 @@
 - /access discount/item-refund approvals: `access_invoice_*_decide` RPCs (SQL `_refund_line_item` mirrors `refundLineItem`), so password sessions need no table access.
 - Item refunds: `lineRefundGross` = `_line_refund_gross`, capped at total.
 - Term weeks run 7 days from term start (`_term_teaching_weeks` = `termWeeks`), so non-Monday terms keep real dates.
+- Auto-verify is blocked by trigger `_payments_block_duplicate_autoverify` when `_payment_duplicate_of` finds the same transfer (amount + bank ref, or exact paid_at + recipient), so one transfer never pays twice.

@@ -452,6 +452,8 @@ const PaymentVerificationApprovals = () => {
                     className={`mt-1 text-[10px] ${
                       payment.proof_scan_status === 'match'
                         ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300'
+                        : payment.proof_scan_status === 'duplicate'
+                          ? 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300'
                         : payment.proof_scan_status === 'mismatch'
                           ? 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300'
                           : 'bg-muted text-muted-foreground'
@@ -459,6 +461,8 @@ const PaymentVerificationApprovals = () => {
                   >
                     {payment.proof_scan_status === 'match'
                       ? `Screenshot matches $${Number(payment.proof_scan_amount ?? 0).toFixed(2)}`
+                      : payment.proof_scan_status === 'duplicate'
+                        ? `Possible duplicate – same transfer as ${(payment.proof_scan_details as any)?.duplicate_of ?? 'another payment'}`
                       : payment.proof_scan_status === 'mismatch'
                         ? `Screenshot shows $${Number(payment.proof_scan_amount ?? 0).toFixed(2)}`
                         : 'Screenshot could not be read'}

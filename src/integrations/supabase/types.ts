@@ -9295,6 +9295,10 @@ export type Database = {
         }
         Returns: number
       }
+      _payment_duplicate_of: {
+        Args: { p_amount: number; p_details: Json; p_id: string }
+        Returns: string
+      }
       _payment_shortage_rows: {
         Args: Record<PropertyKey, never>
         Returns: {
