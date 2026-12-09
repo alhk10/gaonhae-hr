@@ -12,6 +12,7 @@
 - **/access invoices**: staff can add a membership line from the same four products; the price follows the proration rule.
 - **Private lessons**: Silver, Gold and Platinum create a private lesson balance with an expiry date (end of Term 1, end of Term 2, or end of the year). Staff see the remaining balance and expiry on the student's profile and in Attendance, and marking a private lesson used takes one off the balance.
 - **Prepayment price lock**: 2027 Term 1 class fees invoiced on or before 31/12/2026 (SGT) are charged at today's prices, not the new 2027 fees. From 01/01/2027, new Term 1 invoices use the new fees. This applies in /hello, Pay School Fees and /access invoices.
+- **Existing unpaid 2027 Term 1 invoices**: every Singapore 2027 Term 1 invoice with nothing paid yet is repriced to today's fees, and its discount lines and GST are recalculated. Paid or part-paid invoices are left unchanged. Before saving, you get a list showing each invoice's old and new total.
 - **Extra early discount**: full-term (10/12-week) 2027 class fees paid before 31/12/2026 get an additional "2027 Early Payment" −$10 line, on top of the usual $10 Early Payment discount, for all 2027 terms paid before that date.
 
 ## Steps
@@ -20,7 +21,8 @@
 3. Build the /hello pop-up, slot it into the login pop-up order after School Fees, and add the membership to the existing Term 1 invoice.
 4. Add the membership option in /access invoice creation and the private lesson balance display.
 5. Lock prepaid 2027 Term 1 fees to today's prices until 31/12/2026.
-6. Add tests for proration, tier prices, lesson expiry and the 31/12/2026 discount cutoff.
+6. Reprice existing unpaid 2027 Term 1 invoices (list old and new totals first).
+7. Add tests for proration, tier prices, lesson expiry and the 31/12/2026 discount cutoff.
 
 ## Technical details
 - Products in the `Membership` category with `metadata.membership_tier` (basic|silver|gold|platinum), `private_lessons`, and `expiry_rule` (term1|term2|year).
@@ -29,4 +31,5 @@
 - Private lessons are stored as `entitlements` rows (lesson type Private, `valid_until` from `expiry_rule`), so the current lesson charging trigger consumes them.
 - Extra discount: a separate negative line (`metadata.discount_kind='early_2027'`) allowed by `_hello_allowed_discounts` and the /access auto-discount only when the invoice is a full-term 2027 class line paid, or the invoice is dated, on or before 31/12/2026 SGT.
 - Price lock: `_product_term_price` / `get_term_unit_prices` and `src/utils/termPrice.ts` skip the scheduled `product_term_prices` row for 2027 Term 1 when the invoice date is on or before 2026-12-31 SGT, so they fall back to the current branch or default price. The GST mode still follows the term (`taxInclusiveFor`). Existing invoices are not repriced.
+- Repricing: a one-off update of class lines on SG invoices with status in draft/sent/unpaid and no non-rejected payments, for 2027 Term 1 terms; unit price set from the locked price; discounts are re-split and `recalc_invoice_from_payments` runs per invoice.
 - Unique index on (student_id, membership year) prevents duplicate memberships.
