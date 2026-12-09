@@ -1,23 +1,23 @@
-import { addDays, mondayOf, parseIsoDate, toIsoDate } from '@/utils/attendanceWeek';
+import { addDays, parseIsoDate, toIsoDate } from '@/utils/attendanceWeek';
 
 export interface TermBreak { start_date: string; end_date: string }
 export interface TeachingWeek { week: number; start: string; end: string }
 
 /**
- * Teaching weeks of a term (Monday-start). Weeks whose weekday term days all fall inside
+ * Teaching weeks of a term, starting on the term's first day (7-day weeks). Weeks whose first five days fall inside
  * a break are skipped; the list is capped at totalWeeks when set.
  */
 export const termWeeks = (startIso: string, endIso: string, breaks: TermBreak[] = [], totalWeeks?: number | null): TeachingWeek[] => {
   const out: TeachingWeek[] = [];
-  let d = mondayOf(parseIsoDate(startIso));
+  let d = parseIsoDate(startIso);
   let guard = 0;
   while (toIsoDate(d) <= endIso && guard++ < 80) {
     const mon = toIsoDate(d), sun = toIsoDate(addDays(d, 6)), fri = toIsoDate(addDays(d, 4));
-    const from = mon < startIso ? startIso : mon;
-    // a break covering the week's Mon–Fri (school holiday incl. surrounding weekend) skips it
+    const from = mon;
+    // a break covering the week's first five days skips it
     const to = fri > endIso ? endIso : fri;
     const inBreak = breaks.some((b) => b.start_date <= from && b.end_date >= to);
-    if (!inBreak) out.push({ week: out.length + 1, start: mon, end: sun });
+    if (!inBreak) out.push({ week: out.length + 1, start: mon, end: sun > endIso ? endIso : sun });
     d = addDays(d, 7);
   }
   return totalWeeks && totalWeeks > 0 ? out.slice(0, totalWeeks) : out;
