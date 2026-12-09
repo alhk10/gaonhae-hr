@@ -4,15 +4,17 @@ export interface TermBreak { start_date: string; end_date: string }
 export interface TeachingWeek { week: number; start: string; end: string }
 
 /**
- * Teaching weeks of a term, starting on the term's first day (7-day weeks). Weeks whose first five days fall inside
+ * Teaching weeks of a term, starting on the term's first day (7-day weeks). Weeks whose first five days (Monday terms) or all seven days (other start days) fall inside
  * a break are skipped; the list is capped at totalWeeks when set.
  */
 export const termWeeks = (startIso: string, endIso: string, breaks: TermBreak[] = [], totalWeeks?: number | null): TeachingWeek[] => {
   const out: TeachingWeek[] = [];
   let d = parseIsoDate(startIso);
   let guard = 0;
+  // Monday terms: a Mon–Fri break skips the week; other start days need the full 7 days
+  const span = d.getDay() === 1 ? 4 : 6;
   while (toIsoDate(d) <= endIso && guard++ < 80) {
-    const mon = toIsoDate(d), sun = toIsoDate(addDays(d, 6)), fri = toIsoDate(addDays(d, 4));
+    const mon = toIsoDate(d), sun = toIsoDate(addDays(d, 6)), fri = toIsoDate(addDays(d, span));
     const from = mon;
     // a break covering the week's first five days skips it
     const to = fri > endIso ? endIso : fri;

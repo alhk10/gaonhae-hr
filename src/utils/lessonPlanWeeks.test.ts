@@ -14,4 +14,6 @@ eq('morley has 10 weeks', m.length, 10);
 eq('morley week 3 after break', m[2].start, '2026-10-19');
 eq('morley week 10', m[9].start, '2026-12-07');
 eq('break date -> next teaching week', weekOfDate(m, '2026-10-07'), 3);
+eq('sat term partial break keeps week', termWeeks('2027-01-02', '2027-03-25', [{ start_date: '2027-01-09', end_date: '2027-01-13' }])[1].start, '2027-01-09');
+eq('sat term full sat-fri break skips week', termWeeks('2027-01-02', '2027-03-25', [{ start_date: '2027-01-09', end_date: '2027-01-15' }])[1].start, '2027-01-16');
 if (fail) throw new Error(`${fail} failed`); console.log('lessonPlanWeeks ok');
