@@ -31,7 +31,8 @@ const InvoicePaymentsList: React.FC<Props> = ({ invoiceId, signedIn, reloadKey, 
         const r = await supabase.from('payments').select('*').eq('invoice_id', invoiceId).order('payment_date').order('created_at');
         if (!r.error && (r.data?.length || data === null)) data = r.data || [];
       }
-      if (!off) { setFailed(data === null); setRows(data || []); }
+      const ts = (p: any) => new Date(p.created_at || p.payment_date || 0).getTime();
+      if (!off) { setFailed(data === null); setRows([...(data || [])].sort((a, b) => ts(b) - ts(a))); }
       return;
     })();
     return () => { off = true; };

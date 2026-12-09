@@ -187,8 +187,8 @@ const SchoolFeesTab: React.FC<Props> = ({ branchFilter, canEdit, canDelete, dril
   });
 
 
-  const [sortBy, setSortBy] = useState<'invoice' | 'payment'>(() => (localStorage.getItem('school_fees_sort') === 'payment' ? 'payment' : 'invoice'));
-  const toggleSort = () => setSortBy((v) => { const n = v === 'invoice' ? 'payment' : 'invoice'; localStorage.setItem('school_fees_sort', n); return n; });
+  const [sortBy, setSortBy] = useState<'invoice' | 'payment'>(() => (localStorage.getItem('school_fees_sort_v2') === 'invoice' ? 'invoice' : 'payment'));
+  const toggleSort = () => setSortBy((v) => { const n = v === 'invoice' ? 'payment' : 'invoice'; localStorage.setItem('school_fees_sort_v2', n); return n; });
   const paymentIds = useMemo(() => Array.from(new Set((rows as SchoolFeesRow[]).map((r: any) => r.payment_id).filter(Boolean))) as string[], [rows]);
   const { data: paidAtMap = {} } = useQuery({
     queryKey: ['school-fees-payment-dates', paymentIds.join(',')],
