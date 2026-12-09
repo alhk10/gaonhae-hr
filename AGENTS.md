@@ -46,13 +46,13 @@
 - Early Payment and Sibling discounts are separate negative `invoice_items` (Discount category products, `metadata.discount_kind`, `discount_for_item` = class line id), split from the class line by the `_split_line_discounts` insert trigger; /hello amounts are re-checked in `_hello_allowed_discounts` (early: full 10/12-week term by start; sibling: 4+ weeks), so every path shows and validates them the same way.
 - Scheduled fee changes live in `product_term_prices` (from year+term, optional branch) and resolve via SQL `_product_term_price`/`get_term_unit_prices`, mirrored by `src/utils/termPrice.ts`; invoice, Pay School Fees and /hello lines use the term price before branch price, so past terms keep old fees.
 - Class lines store `metadata.coverage_start/end` (insert trigger defaults to next unpaid weeks); `_term_coverage.paid_today` counts them by date (mirrored in `termCoverage`), so paid status follows the weeks paid for.
-- /hello skips paid Foundation steps; Black Tip: Poom<15, Dan 15+.
+- /hello skips paid Foundation; Black Tip: Poom<15, Dan 15+.
 
 - GST-included mode: `taxInclusiveFor` (`src/utils/taxMode.ts`) = SQL `_gst_inclusive` (AU always; SG from 2027 Term 1), so old SG terms keep GST on top.
 - Current term: today's, else latest started, else next.
 - /access Summary approvals use `access_*_decide` RPCs mirroring Superadmin; Staff on duty uses `access_staff_on_duty`.
 - Invoice deletions go only through SQL `_delete_invoice_with_refund` (payments → one credit, linked orders cancelled, stock returned), so no path loses money.
-- AI 402/429/5xx proof scans stay unread; hourly cron `scan-payment-proof-retry` retries.
+- AI 402/429/5xx scans stay unread; cron `scan-payment-proof-retry` retries.
 - /access discount/item-refund approvals: `access_invoice_*_decide` RPCs (SQL `_refund_line_item` mirrors `refundLineItem`), so password sessions need no table access.
 - Item refunds: `lineRefundGross` = `_line_refund_gross`, capped at total.
 - Term weeks run 7 days from term start (`_term_teaching_weeks` = `termWeeks`), so non-Monday terms keep real dates.
