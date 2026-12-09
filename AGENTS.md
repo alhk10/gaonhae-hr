@@ -35,7 +35,7 @@
 - GST/tax is rounded up to the cent via `taxRound` (JS) / `_tax_floor` (SQL, ceil despite name) and payment comparisons use whole cents, so exact payments never show $0.00 overpayments.
 - Monthly student counts need `_term_coverage` paid weeks over half the month's lesson weeks.
 - Class-fee discounts use `siblingEligible`/`earlyEligible`/`siblingDiscountUsed` in `src/utils/schoolFeePlan.ts` (SQL `sibling_discount_used`), and staff discount overrides are logged via `log_discount_override` into `invoice_discount_override_log`, so every fee path applies the same rules and overrides stay reviewable.
-- Multi-branch students live in `student_branches` (home stays `students.branch_id`); a BEFORE INSERT invoice trigger moves their invoices to the home branch (`issued_at_branch` keeps the issuer) and entitlements copy `valid_branch_ids` into `branch_scopes`, so finance stays at home while lessons work at each branch.
+- Multi-branch students: `student_branches` (home = `students.branch_id`); an insert trigger moves invoices home (`issued_at_branch` keeps issuer), entitlements copy `valid_branch_ids` to `branch_scopes`.
 - Limited edition items live in `limited_edition_products` (all-branch password via `access_limited_edition_*`), each backed by a `products` row; /hello orders are `guards_purchases` lines keyed `le:<id>:<design>:<size>`, so they share the Uniforms & Guards list, verification and invoicing.
 - Grading scorecard options are per branch in `grading_branch_score_settings`, changed only via `access_grading_branch_score_settings_set` (all-branch/superadmin), so branch staff can't alter them.
 
@@ -58,3 +58,4 @@
 - 2027 SG membership lives in `student_memberships` (made by `_membership_from_item` on any invoice path; private lessons kept out of class entitlements); 2027 extra early $10 is split by `_split_line_discounts`; Term 1 2027 prepay lock `_prepay_2027_locked` = `taxMode.ts`.
 - /hello Pay on unpaid class invoices calls `hello_apply_prepay_discount` (adds early lines on/before term start, removes them after) with a snapshot in `hello_prepay_adjustments`; leaving without paying calls `hello_revert_prepay_discount`, and stale unpaid snapshots revert after 30 min, so invoices never keep an unpaid discount change.
 - School Fees paid_total adds other invoice payments.
+- `metadata.manual_early` early rows are never auto-changed.

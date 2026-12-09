@@ -125,6 +125,8 @@ interface InvoiceItem {
   early_removed?: boolean;
   sibling_forced?: boolean;
   early_forced?: boolean;
+  /** Staff added this early discount by hand; the system never changes or removes it. */
+  early_manual?: boolean;
   /** Normal weekly price and 1-week ad-hoc price for class lines. */
   weekly_price?: number;
   adhoc_price?: number;
@@ -331,12 +333,13 @@ const LineDiscountPopover: React.FC<{
   siblingAvailable?: number;
   earlyAvailable?: number;
   onAddSibling?: () => void;
-  onAddEarly?: () => void;
+  onAddEarly?: (amount?: number) => void;
   disabled?: boolean;
 }> = ({ discountType = 'percentage', discountValue = 0, onChange, siblingAvailable, earlyAvailable, onAddSibling, onAddEarly, disabled = false }) => {
   const [open, setOpen] = useState(false);
   const [localType, setLocalType] = useState<'percentage' | 'amount'>(discountType);
   const [localValue, setLocalValue] = useState(discountValue.toString());
+  const [earlyAmt, setEarlyAmt] = useState('');
 
   useEffect(() => { setLocalType(discountType); setLocalValue(discountValue.toString()); }, [discountType, discountValue]);
 
@@ -360,7 +363,7 @@ const LineDiscountPopover: React.FC<{
         {(siblingAvailable || earlyAvailable) ? (
           <div className="border-t pt-2 space-y-1">
             {siblingAvailable ? <Button type="button" size="sm" variant="outline" className="w-full h-7 text-xs" onClick={() => { onAddSibling?.(); setOpen(false); }}>Sibling discount (${siblingAvailable.toFixed(2)})</Button> : null}
-            {earlyAvailable ? <Button type="button" size="sm" variant="outline" className="w-full h-7 text-xs" onClick={() => { onAddEarly?.(); setOpen(false); }}>Early payment discount (${earlyAvailable.toFixed(2)})</Button> : null}
+            {earlyAvailable ? <div className="flex gap-1"><Input type="number" min="0" step="0.01" aria-label="Early payment discount amount" value={earlyAmt} onChange={(e) => setEarlyAmt(e.target.value)} placeholder={earlyAvailable.toFixed(2)} className="h-7 w-16 text-xs px-1" /><Button type="button" size="sm" variant="outline" className="flex-1 h-7 text-xs px-1" onClick={() => { const v = parseFloat(earlyAmt); onAddEarly?.(v > 0 ? v : earlyAvailable); setEarlyAmt(''); setOpen(false); }}>Early payment</Button></div> : null}
           </div>
         ) : null}
       </PopoverContent>
@@ -1312,14 +1315,14 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   // Buttons always offered on class lines; outside the rules staff confirm an override.
   const siblingAvailableFor = (it: InvoiceItem) => (!it.sibling_applied && it.sibling_amount) ? (siblingRuleAmount(it) || Math.min(SIBLING_DISCOUNT_PARTIAL, it.sibling_amount)) : 0;
   const earlyAvailableFor = (it: InvoiceItem) => (!it.early_value && it.early_start) ? (earlyRuleAmount(it) || EARLY_PAYMENT_DISCOUNT) : 0;
-  const setLineExtra = (index: number, kind: 'sibling' | 'early', on: boolean) => {
+  const setLineExtra = (index: number, kind: 'sibling' | 'early', on: boolean, customAmt?: number) => {
     const cur = items[index]; const m = manualOf(cur);
-    const amt = on ? (kind === 'sibling' ? siblingAvailableFor(cur) : earlyAvailableFor(cur)) : 0;
+    const amt = on ? (kind === 'sibling' ? siblingAvailableFor(cur) : (customAmt && customAmt > 0 ? Math.round(customAmt * 100) / 100 : earlyAvailableFor(cur))) : 0;
     const inRule = kind === 'sibling' ? siblingRuleAmount(cur) > 0 : earlyRuleAmount(cur) > 0;
     const apply = () => {
       const sib = kind === 'sibling' ? amt : sibOf(cur);
       const early = kind === 'early' ? amt : (cur.early_value || 0);
-      setItems(prev => prev.map((x, i) => i !== index ? x : { ...composeDiscount(x, m.type, m.value, sib, early), ...(kind === 'sibling' ? { sibling_removed: !on, sibling_forced: on && !inRule } : { early_removed: !on, early_forced: on && !inRule }) }));
+      setItems(prev => prev.map((x, i) => i !== index ? x : { ...composeDiscount(x, m.type, m.value, sib, early), ...(kind === 'sibling' ? { sibling_removed: !on, sibling_forced: on && !inRule } : { early_removed: !on, early_forced: on, early_manual: on }) }));
     };
     if (!on) { logDiscountOverride(`Staff removed ${kind === 'sibling' ? 'sibling' : 'early payment'} discount`, kind === 'sibling' ? sibOf(cur) : (cur.early_value || 0), cur.product_name || cur.description, cur.term_id); apply(); return; }
     if (!inRule) {
@@ -1370,7 +1373,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   };
 
   const calculateTotals = () => {
-    const itemsTotal = items.reduce((sum, item) => sum + item.total, 0) - bundleDiscount.amount;
+    const itemsTotal = items.reduce((sum, item) => sum + item.total, 0) - bundleDiscount.amount - (standaloneEarly || 0);
     const { rate, isInclusive } = getSelectedBranchTaxConfig();
     const taxRateDecimal = rate / 100;
     let subtotal: number, taxAmount: number, total: number;
@@ -1448,10 +1451,13 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         return {
           product_id: item.product_id, description: item.description, quantity: item.quantity, unit_price: item.unit_price,
           size_variant: item.size_variant || undefined, total_override: item.total,
-          metadata: { ...(item.term_id ? { term_id: item.term_id } : {}), ...(item.term_id && item.coverage_start ? { coverage_start: item.coverage_start } : {}), ...(item.selected_class_slots?.length ? { selected_class_slots: item.selected_class_slots } : {}), ...(item.grading_slot_id ? { grading_slot_id: item.grading_slot_id } : {}), ...(ld ? { line_discount: ld } : {}), ...(item.color_variant ? { color_variant: item.color_variant, ...(leByProduct[item.product_id] ? { design: item.color_variant, limited_edition: true } : {}) } : {}), ...(item.sibling_applied && item.sibling_amount ? { sibling_discount: true, sibling_discount_amount: item.sibling_value ?? item.sibling_amount } : {}), ...(item.early_value && item.discount_type === 'amount' ? { early_payment_discount: true, early_payment_discount_amount: item.early_value } : {}), ...(canShareBranches && sharedBranchIds.length && categories.find(c => c.id === products.find(p => p.id === item.product_id)?.category_id)?.name === 'Classes' ? { valid_branch_ids: Array.from(new Set([formData.branch_id, ...sharedBranchIds])) } : {}) }
+          metadata: { ...(item.term_id ? { term_id: item.term_id } : {}), ...(item.term_id && item.coverage_start ? { coverage_start: item.coverage_start } : {}), ...(item.selected_class_slots?.length ? { selected_class_slots: item.selected_class_slots } : {}), ...(item.grading_slot_id ? { grading_slot_id: item.grading_slot_id } : {}), ...(ld ? { line_discount: ld } : {}), ...(item.color_variant ? { color_variant: item.color_variant, ...(leByProduct[item.product_id] ? { design: item.color_variant, limited_edition: true } : {}) } : {}), ...(item.sibling_applied && item.sibling_amount ? { sibling_discount: true, sibling_discount_amount: item.sibling_value ?? item.sibling_amount } : {}), ...(item.early_value && item.discount_type === 'amount' ? { early_payment_discount: true, early_payment_discount_amount: item.early_value, ...(item.early_manual ? { manual_early: true } : {}) } : {}), ...(canShareBranches && sharedBranchIds.length && categories.find(c => c.id === products.find(p => p.id === item.product_id)?.category_id)?.name === 'Classes' ? { valid_branch_ids: Array.from(new Set([formData.branch_id, ...sharedBranchIds])) } : {}) }
         };
       });
 
+      if (standaloneEarly && standaloneEarly > 0 && discountProductIds.early && term4) {
+        invoiceItems.push({ product_id: discountProductIds.early, description: `${term4.name} Early Payment Discount`, quantity: 1, unit_price: -standaloneEarly, size_variant: undefined, total_override: -standaloneEarly, metadata: { discount_kind: 'early', manual_early: true, standalone: true, discount_term_id: term4.id } as any });
+      }
       if (bundleDiscount.amount > 0) {
         for (const desc of bundleDiscount.descriptions) {
           const amt = BUNDLE_AMOUNTS[desc] ?? 10;
@@ -1700,6 +1706,24 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   // ─── Edit mode: Early payment / Sibling discount buttons add separate Discount lines ───
   const [editSiblingAmount, setEditSiblingAmount] = useState(0);
   const [discountProductIds, setDiscountProductIds] = useState<{ early?: string; sibling?: string }>({});
+  const [standaloneEarly, setStandaloneEarly] = useState<number | null>(null);
+  useEffect(() => { if (!externalOpen) setStandaloneEarly(null); }, [externalOpen]);
+  useEffect(() => {
+    if (discountProductIds.early) return;
+    (async () => {
+      const { data } = await (supabase as any).from('products').select('id, metadata').in('metadata->>discount_kind', ['early', 'sibling']);
+      const ids: any = {}; (data || []).forEach((r: any) => { const k = r.metadata?.discount_kind; if (k && !ids[k]) ids[k] = r.id; });
+      if (ids.early) setDiscountProductIds(prev => ({ ...ids, ...prev }));
+    })().catch(() => {});
+  }, []);
+  // Manual Term 4 2026 early discount (bridging until automatic discounts cover it).
+  const term4 = useMemo(() => branchTerms.find(t => /term\s*4/i.test(t.name || '') && String(t.start_date || '').startsWith('2026')), [branchTerms]);
+  const addStandaloneEarlyEdit = () => {
+    if (!term4 || !discountProductIds.early) return;
+    const amt = EARLY_PAYMENT_DISCOUNT;
+    setEditItems(prev => [...prev, recalcItem({ id: `new_early_sa_${Date.now()}`, isNew: true, product_id: discountProductIds.early!, product_name: `${term4.name} Early Payment Discount`, description: `${term4.name} Early Payment Discount`, quantity: 1, unit_price: -amt, tax_rate: 0, tax_amount: 0, total_amount: -amt, category_name: 'Discount', metadata: { discount_kind: 'early', manual_early: true, standalone: true, discount_term_id: term4.id } })]);
+    logDiscountOverride(`Staff added manual ${term4.name} early payment discount line (edit)`, amt, 'Early Payment Discount', term4.id);
+  };
   useEffect(() => {
     const sid = (invoice as any)?.student_id;
     if (!sid) return;
@@ -1723,15 +1747,15 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     if (item.isNew || item.metadata?.discount_kind || !editLineTerm(item) || !discountProductIds.sibling || !(editSiblingAmount > 0) || editHasDiscount(item, 'sibling')) return 0;
     const t = editLineTerm(item); return siblingAmountFor(item.quantity, Number(t.total_weeks) || null, editSiblingAmount) || Math.min(SIBLING_DISCOUNT_PARTIAL, editSiblingAmount);
   };
-  const addEditDiscount = (item: EditableItem, kind: 'early' | 'sibling') => {
+  const addEditDiscount = (item: EditableItem, kind: 'early' | 'sibling', customAmt?: number) => {
     const t = editLineTerm(item); if (!t) return;
     const tw = Number(t.total_weeks) || null;
-    const amt = kind === 'early' ? EARLY_PAYMENT_DISCOUNT : editSiblingAvailable(item);
+    const amt = kind === 'early' ? (customAmt && customAmt > 0 ? Math.round(customAmt * 100) / 100 : EARLY_PAYMENT_DISCOUNT) : editSiblingAvailable(item);
     const inRule = kind === 'early' ? earlyPaymentDiscountFor(t.start_date, item.quantity, tw) > 0 : siblingAmountFor(item.quantity, tw, editSiblingAmount) > 0;
     const label = kind === 'early' ? 'Early Payment Discount' : 'Sibling Discount';
     const apply = () => setEditItems(prev => {
       const idx = prev.findIndex(x => x.id === item.id);
-      const row = recalcItem({ id: `new_${kind}_${Date.now()}`, isNew: true, product_id: discountProductIds[kind]!, product_name: label, description: label, quantity: 1, unit_price: -amt, tax_rate: 0, tax_amount: 0, total_amount: -amt, category_name: 'Discount', metadata: { discount_kind: kind, discount_for_item: item.id, discount_term_id: t.id } });
+      const row = recalcItem({ id: `new_${kind}_${Date.now()}`, isNew: true, product_id: discountProductIds[kind]!, product_name: label, description: label, quantity: 1, unit_price: -amt, tax_rate: 0, tax_amount: 0, total_amount: -amt, category_name: 'Discount', metadata: { discount_kind: kind, discount_for_item: item.id, discount_term_id: t.id, ...(kind === 'early' ? { manual_early: true } : {}) } });
       const out = [...prev]; out.splice(idx + 1, 0, row); return out;
     });
     if (!inRule) {
@@ -2246,7 +2270,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                     <div className="flex items-center gap-2 flex-wrap">
                       <div className="flex items-center gap-1"><span className="text-muted-foreground">Qty:</span><Input type="number" min="1" value={item.quantity || ''} onChange={(e) => updateItemQuantity(index, e.target.value)} onBlur={() => finalizeItemQuantity(index)} className="w-12 h-6 text-xs px-1" /></div>
                       <div className="flex items-center gap-1"><span className="text-muted-foreground">Price:</span><Input type="number" min="0" step="0.01" value={item.unit_price || ''} onChange={(e) => updateItemPrice(index, e.target.value)} onBlur={() => finalizeItemPrice(index)} className="w-16 h-6 text-xs px-1" /></div>
-                      <div className="flex items-center gap-1"><span className="text-muted-foreground">Disc:</span><LineDiscountPopover discountType={manualOf(item).type} discountValue={manualOf(item).value} onChange={(type, value) => updateItemDiscount(index, type, value)} siblingAvailable={siblingAvailableFor(item)} earlyAvailable={earlyAvailableFor(item)} onAddSibling={() => setLineExtra(index, 'sibling', true)} onAddEarly={() => setLineExtra(index, 'early', true)} /></div>
+                      <div className="flex items-center gap-1"><span className="text-muted-foreground">Disc:</span><LineDiscountPopover discountType={manualOf(item).type} discountValue={manualOf(item).value} onChange={(type, value) => updateItemDiscount(index, type, value)} siblingAvailable={siblingAvailableFor(item)} earlyAvailable={earlyAvailableFor(item)} onAddSibling={() => setLineExtra(index, 'sibling', true)} onAddEarly={(a) => setLineExtra(index, 'early', true, a)} /></div>
                       <span className="font-medium ml-auto">${lineGrossLessManual(item).toFixed(2)}</span>
                     </div>
                     {(item.size_variant || item.term_name || item.grading_slot_title) && (
@@ -2314,7 +2338,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                         <TableCell className="px-2 font-medium">{item.product_name}</TableCell>
                         <TableCell className="px-2"><Input type="number" min="1" value={item.quantity || ''} onChange={(e) => updateItemQuantity(index, e.target.value)} onBlur={() => finalizeItemQuantity(index)} className="w-12 h-7 text-xs px-1" /></TableCell>
                         <TableCell className="px-2"><Input type="number" min="0" step="0.01" value={item.unit_price || ''} onChange={(e) => updateItemPrice(index, e.target.value)} onBlur={() => finalizeItemPrice(index)} className="w-14 h-7 text-xs px-1" /></TableCell>
-                        <TableCell className="px-2"><LineDiscountPopover discountType={manualOf(item).type} discountValue={manualOf(item).value} onChange={(type, value) => updateItemDiscount(index, type, value)} siblingAvailable={siblingAvailableFor(item)} earlyAvailable={earlyAvailableFor(item)} onAddSibling={() => setLineExtra(index, 'sibling', true)} onAddEarly={() => setLineExtra(index, 'early', true)} /></TableCell>
+                        <TableCell className="px-2"><LineDiscountPopover discountType={manualOf(item).type} discountValue={manualOf(item).value} onChange={(type, value) => updateItemDiscount(index, type, value)} siblingAvailable={siblingAvailableFor(item)} earlyAvailable={earlyAvailableFor(item)} onAddSibling={() => setLineExtra(index, 'sibling', true)} onAddEarly={(a) => setLineExtra(index, 'early', true, a)} /></TableCell>
                         {(['size_variant', 'color_variant'] as const).map(f => {
                           const le = leByProduct[item.product_id];
                           const opts = le ? (f === 'size_variant' ? le.sizes : le.designs) : [];
@@ -2389,6 +2413,12 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                       <SelectContent><SelectItem value="included">Tax Included</SelectItem><SelectItem value="excluded">Tax Excluded</SelectItem></SelectContent>
                     </Select>
                   </div>
+                  {term4 && discountProductIds.early && (
+                    <div className="flex justify-between items-center gap-1">
+                      <span>{term4.name} early discount <span className="text-[10px] text-muted-foreground">(manual)</span>:</span>
+                      <span className="flex items-center gap-1">-$<Input type="number" min="0" step="0.01" aria-label="Standalone Term 4 early payment discount" value={standaloneEarly ?? ''} onChange={(e) => { const v = parseFloat(e.target.value); setStandaloneEarly(v > 0 ? Math.round(v * 100) / 100 : null); }} onBlur={() => { if (standaloneEarly) logDiscountOverride(`Staff added manual ${term4.name} early payment discount line`, standaloneEarly, 'Early Payment Discount', term4.id); }} placeholder="0.00" className="h-7 w-20 text-xs" /></span>
+                    </div>
+                  )}
                   {bundleDiscount.amount > 0 && <div className="flex justify-between text-green-600"><span>Bundle Discount:</span><span>-${bundleDiscount.amount.toFixed(2)}</span></div>}
                   <div className="flex justify-between"><span>Subtotal:</span><span>${subtotal.toFixed(2)}</span></div>
                   <div className="flex justify-between text-muted-foreground"><span>Tax ({taxRate}%{isInclusive ? ' incl.' : ''}):</span><span>${taxAmount.toFixed(2)}</span></div>
@@ -2527,7 +2557,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                               <Popover>
                                 <PopoverTrigger asChild>
                                   <Button disabled={detailsOnly} variant="outline" role="combobox" className="w-full justify-between font-normal h-7 text-xs">
-                                    <span className="truncate">{item.product_id ? (viewProducts.find(p => p.id === item.product_id)?.name || 'Select...') : 'Select product...'}</span>
+                                    <span className="truncate">{item.metadata?.discount_kind ? (item.product_name || item.description) : item.product_id ? (viewProducts.find(p => p.id === item.product_id)?.name || 'Select...') : 'Select product...'}</span>{item.metadata?.manual_early ? <Badge variant="outline" className="ml-1 h-4 px-1 text-[9px]">Manual</Badge> : null}
                                     <ChevronsUpDown className="ml-1 h-3 w-3 shrink-0 opacity-50" />
                                   </Button>
                                 </PopoverTrigger>
@@ -2549,7 +2579,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                             </TableCell>
                             <TableCell className="px-2"><Input disabled={detailsOnly} type="number" min={1} value={item.quantity} onChange={(e) => handleEditItemFieldChange(item.id, 'quantity', parseInt(e.target.value) || 1)} className="w-12 h-7 text-xs px-1" /></TableCell>
                             <TableCell className="px-2"><Input disabled={detailsOnly} type="number" step="0.01" min={0} value={item.unit_price} onChange={(e) => handleEditItemFieldChange(item.id, 'unit_price', parseFloat(e.target.value) || 0)} className="w-16 h-7 text-xs px-1" /></TableCell>
-                            <TableCell className="px-2">{item.metadata?.discount_kind ? <span className="text-muted-foreground">-</span> : <LineDiscountPopover disabled={detailsOnly} discountType={item.discount_type} discountValue={item.discount_value} onChange={(type, value) => handleEditItemDiscountChange(item.id, type, value)} earlyAvailable={editEarlyAvailable(item)} siblingAvailable={editSiblingAvailable(item)} onAddEarly={() => addEditDiscount(item, 'early')} onAddSibling={() => addEditDiscount(item, 'sibling')} />}</TableCell>
+                            <TableCell className="px-2">{item.metadata?.discount_kind ? <span className="text-muted-foreground">-</span> : <LineDiscountPopover disabled={detailsOnly} discountType={item.discount_type} discountValue={item.discount_value} onChange={(type, value) => handleEditItemDiscountChange(item.id, type, value)} earlyAvailable={editEarlyAvailable(item)} siblingAvailable={editSiblingAvailable(item)} onAddEarly={(a) => addEditDiscount(item, 'early', a)} onAddSibling={() => addEditDiscount(item, 'sibling')} />}</TableCell>
                             <TableCell className="px-2">{availableSizes.length > 0 ? (
                               <Select value={item.size_variant || ''} onValueChange={(v) => handleEditItemFieldChange(item.id, 'size_variant', v)}>
                                 <SelectTrigger className="h-7 w-16 text-xs"><SelectValue placeholder="Size" /></SelectTrigger>
@@ -2634,6 +2664,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                 })}
 
                 <Button disabled={detailsOnly} variant="outline" className="w-full mt-2 h-8 text-xs" onClick={handleAddEditItem}><Plus className="h-3.5 w-3.5 mr-1" />Add Item</Button>
+                {term4 && discountProductIds.early && !detailsOnly && <Button variant="outline" className="w-full mt-1 h-8 text-xs" onClick={addStandaloneEarlyEdit}><Plus className="h-3.5 w-3.5 mr-1" />Add {term4.name} early discount (manual)</Button>}
                 <Separator className="my-3" />
                 <div className="flex justify-end">
                   <div className="w-full md:w-64 space-y-1.5">
