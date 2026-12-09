@@ -54,5 +54,5 @@
 - Invoice deletions go only through SQL `_delete_invoice_with_refund` (payments → one credit, linked orders cancelled, stock returned), so no path loses money.
 - AI 402/429/5xx proof scans stay unread; hourly cron `scan-payment-proof-retry` retries.
 - /access discount/item-refund approvals: `access_invoice_*_decide` RPCs (SQL `_refund_line_item` mirrors `refundLineItem`), so password sessions need no table access.
-- Item refunds: `lineRefundGross` = SQL `_line_refund_gross`, capped at invoice total, so GST/discounts never double.
-- Term teaching weeks start on the term's start date (7-day weeks, SQL `_term_teaching_weeks` mirrored by `termWeeks` in `src/utils/lessonPlanWeeks.ts`), never the preceding Monday, so Saturday-start terms show their real dates.
+- Item refunds: `lineRefundGross` = `_line_refund_gross`, capped at total.
+- Term weeks run 7 days from term start (`_term_teaching_weeks` = `termWeeks`), so non-Monday terms keep real dates.
