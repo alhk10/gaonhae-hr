@@ -4,15 +4,18 @@
 Staff can type their own Early Payment Discount amount directly on a Term 4 class line (create and edit invoice). Once saved, these manual discounts are never changed or removed by the system — not by quantity changes, the /hello Pay step after term start, or any automatic recalculation. This bridges the gap until automatic discounts cover everyone.
 
 ## What staff will see
-- In the Disc (−) popover on a class line, the Early Payment button gets an editable amount box (default $10), for both new and existing invoices.
+- A standalone "Term 4 Early Payment Discount" line can be added to any invoice (create and edit) from the Discount category, with its own editable amount (default $10). It does not need a Term 4 class line on the invoice.
+- On class lines, the Disc (−) popover's Early Payment button also gets an editable amount box.
 - Saved manual discounts show a small "Manual" tag on the Discount line in the invoice dialog.
 - Adding one outside the normal rules (term started, not a full term) still asks for confirmation and is logged to the superadmin override list, as today.
 - Staff can still remove a manual discount themselves.
 
 ## Scope
-- Applies to Term 4 2026 class lines (any branch). Other terms keep current automatic behaviour.
+- Applies to Term 4 2026 (any branch), standalone or attached to a class line. Other terms keep current automatic behaviour.
 
 ## Technical details
+- Standalone line: make the Early Payment Discount product selectable in the Discount category for staff (manual only), saved as a negative line with `metadata.discount_kind='early'`, `manual_early=true`, `discount_term_id`=Term 4 2026 and no `discount_for_item`. Invoice totals, GST (subtotal after discount) and PDF handle it like other discount rows.
+- Make sure code that assumes every early row has a `discount_for_item` (dialog grouping, PDF, refunds, coverage, `_hello_allowed_discounts`) tolerates standalone rows.
 - Mark manual lines with `metadata.manual_early = true` on the split early Discount row (and on `early_payment_discount` metadata passed to `_split_line_discounts`, which copies the flag onto the new row).
 - `InvoiceDialog.tsx`:
   - Create mode: amount input in `LineDiscountPopover` for early; set `early_forced`/`early_manual` so the quantity-change auto-recompute (around line 1222) skips the line.
