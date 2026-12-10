@@ -1268,6 +1268,7 @@ export type Database = {
           created_at: string
           display_order: number
           extra_lines: NonNullable<Json>
+          gst_inclusive: boolean
           id: string
           indemnity_clause: string | null
           indemnity_template_name: string | null
@@ -1292,6 +1293,7 @@ export type Database = {
           created_at?: string
           display_order?: number
           extra_lines?: NonNullable<Json>
+          gst_inclusive?: boolean
           id?: string
           indemnity_clause?: string | null
           indemnity_template_name?: string | null
@@ -1315,6 +1317,7 @@ export type Database = {
           created_at?: string
           display_order?: number
           extra_lines?: NonNullable<Json>
+          gst_inclusive?: boolean
           id?: string
           indemnity_clause?: string | null
           indemnity_template_name?: string | null
@@ -10671,6 +10674,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_set_competition_event_gst: {
+        Args: { p_gst_inclusive: boolean; p_id: string }
+        Returns: undefined
+      }
       admin_set_competition_grading_cards: {
         Args: { p_id: string; p_urls: string[] }
         Returns: undefined
@@ -11577,6 +11584,7 @@ export type Database = {
           coaching_required: boolean
           display_order: number
           extra_lines: Json
+          gst_inclusive: boolean
           id: string
           indemnity_clause: string
           indemnity_template_name: string

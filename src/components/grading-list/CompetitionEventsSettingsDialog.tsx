@@ -58,6 +58,7 @@ const emptyForm = () => ({
   require_grading_card: false,
   require_one_option: false,
   tshirt_size_enabled: false,
+  gst_inclusive: true,
   deadline_date: '',
   deadline_time: '',
 });
@@ -143,6 +144,7 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
       require_grading_card: e.require_grading_card === true,
       require_one_option: (e as any).require_one_option === true,
       tshirt_size_enabled: (e as any).tshirt_size_enabled === true,
+      gst_inclusive: (e as any).gst_inclusive !== false,
       deadline_date: splitDeadline(e.registration_deadline).date,
       deadline_time: splitDeadline(e.registration_deadline).time,
     });
@@ -172,6 +174,7 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
       require_grading_card: e.require_grading_card === true,
       require_one_option: (e as any).require_one_option === true,
       tshirt_size_enabled: (e as any).tshirt_size_enabled === true,
+      gst_inclusive: (e as any).gst_inclusive !== false,
       deadline_date: splitDeadline(e.registration_deadline).date,
       deadline_time: splitDeadline(e.registration_deadline).time,
     } as any);
@@ -210,6 +213,7 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
         require_grading_card: form.require_grading_card,
         require_one_option: form.require_one_option,
         tshirt_size_enabled: form.tshirt_size_enabled,
+        gst_inclusive: form.gst_inclusive,
       });
       await adminSetCompetitionEventDeadline(form.id || savedId, deadline);
       toast.success(form.id ? 'Event updated' : 'Event created');
@@ -294,7 +298,7 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
                         {!e.is_active && <Badge variant="outline" className="text-[10px]">Inactive</Badge>}
                       </div>
                       <div className="text-[11px] text-muted-foreground truncate">
-                        {e.coaching_label || 'No coaching item'} · ${Number(e.coaching_amount || 0).toFixed(2)}
+                        {e.coaching_label || 'No coaching item'} · ${Number(e.coaching_amount || 0).toFixed(2)} {(e as any).gst_inclusive !== false ? 'incl. GST' : '+GST'}
                         {extraCount > 0 ? ` · ${extraCount} extra` : ''}
                       </div>
                       {e.registration_deadline && (
@@ -408,8 +412,12 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
                   Compulsory (auto-added, customer cannot opt out)
                 </Label>
               </div>
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <Label htmlFor="gst-inclusive" className="text-xs font-normal cursor-pointer">GST included in prices</Label>
+                <Switch id="gst-inclusive" checked={form.gst_inclusive} onCheckedChange={(c) => setForm({ ...form, gst_inclusive: c === true })} />
+              </div>
               <p className="text-[11px] text-muted-foreground">
-                Amount entered is the total charged (no GST is added).
+                {form.gst_inclusive ? 'Amounts entered include GST (total charged = amount entered).' : 'GST (SG 9% / AU 10%) is added on top of the amounts entered.'}
               </p>
             </div>
 

@@ -129,6 +129,7 @@ export interface CompetitionEvent {
   registration_deadline: string | null;
   require_one_option: boolean;
   tshirt_size_enabled: boolean;
+  gst_inclusive: boolean;
 }
 
 /** T-shirt sizes offered by height (cm). */
@@ -155,6 +156,7 @@ export const getPublicCompetitionEvents = async (): Promise<CompetitionEvent[]> 
     registration_deadline: r.registration_deadline ?? null,
     require_one_option: r.require_one_option === true,
     tshirt_size_enabled: r.tshirt_size_enabled === true,
+    gst_inclusive: r.gst_inclusive !== false,
     extra_lines: Array.isArray(r.extra_lines)
       ? r.extra_lines.map((l: any) => ({
           label: String(l.label || ''),
@@ -184,6 +186,7 @@ export const adminUpsertCompetitionEvent = async (input: {
   require_grading_card?: boolean;
   require_one_option?: boolean;
   tshirt_size_enabled?: boolean;
+  gst_inclusive?: boolean;
 }): Promise<string> => {
   const { data, error } = await supabase.rpc('admin_upsert_competition_event' as any, {
     p_id: input.id,
@@ -214,6 +217,11 @@ export const adminUpsertCompetitionEvent = async (input: {
     p_tshirt_size_enabled: input.tshirt_size_enabled === true,
   });
   if (optErr) throw optErr;
+  const { error: gstErr } = await supabase.rpc('admin_set_competition_event_gst' as any, {
+    p_id: data,
+    p_gst_inclusive: input.gst_inclusive !== false,
+  });
+  if (gstErr) throw gstErr;
   return data as string;
 };
 
