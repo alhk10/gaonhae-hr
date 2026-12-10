@@ -26,13 +26,16 @@ const AccessExtraApprovals: React.FC = () => {
       const { data, error } = await (supabase as any).rpc('access_extra_approvals', { p_password: pw() });
       if (error) return null;
       const { data: staff } = await (supabase as any).rpc('access_staff_approvals', { p_password: pw() });
-      return { ...(data as any), leave: staff?.leave || [], claims: staff?.claims || [] } as { withdrawals: any[]; payment_deletions: any[]; leave: any[]; claims: any[] };
+      const { data: del } = await (supabase as any).rpc('access_deletion_approvals', { p_password: pw() });
+      return { ...(data as any), leave: staff?.leave || [], claims: staff?.claims || [], grading: del?.grading || [], submissions: del?.submissions || [] } as Record<string, any[]>;
     },
     staleTime: 30_000,
   });
   if (!data) return null;
   const w = data.withdrawals || [], d = data.payment_deletions || [], lv = data.leave || [], cl = data.claims || [];
-  if (!w.length && !d.length && !lv.length && !cl.length) return null;
+  const gd = data.grading || [], sd = data.submissions || [];
+  const total = w.length + d.length + lv.length + cl.length + gd.length + sd.length;
+  if (!total) return null;
 
   const decide = async (fn: string, id: string | number, approve: boolean, withReason: boolean) => {
     let reason: string | null = null;
@@ -60,7 +63,7 @@ const AccessExtraApprovals: React.FC = () => {
       <Card>
         <CardHeader className="py-3">
           <CardTitle className="text-base flex items-center gap-2">
-            Superadmin approvals <Badge variant="destructive">{w.length + d.length + lv.length + cl.length}</Badge>
+            Superadmin approvals <Badge variant="destructive">{total}</Badge>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
@@ -112,6 +115,28 @@ const AccessExtraApprovals: React.FC = () => {
                 <p className="text-[11px] text-muted-foreground">{formatDateTime(r.created_at)}</p>
               </div>
               <Buttons fn="access_claim_decide" id={r.id} withReason={false} />
+            </div>
+          ))}
+          {gd.map((r) => (
+            <div key={`g${r.id}`} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className="text-[10px]">Grading deletion</Badge><StudentLink name={r.student_name} studentId={r.student_id} className="font-medium" /></div>
+                <p className="text-[11px]"><span className="text-muted-foreground">Request </span>Remove grading registration{r.slot ? ` (${r.slot})` : ''}{r.reason ? ` — ${r.reason}` : ''}</p>
+                <p className="text-[11px] text-muted-foreground">by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}</p>
+              </div>
+              <Buttons fn="access_grading_deletion_decide" id={r.id} withReason={false} />
+            </div>
+          ))}
+          {sd.map((r) => (
+            <div key={`s${r.id}`} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className="text-[10px]">Submission deletion</Badge><StudentLink name={r.student_name} studentId={r.student_id} className="font-medium" />
+                  {r.invoice_id && <InvoiceLink invoiceId={r.invoice_id} invoiceNumber={r.invoice_number} className="text-xs" />}</div>
+                <p className="text-[11px]"><span className="text-muted-foreground">Request </span>Delete {String(r.source).replace('_', ' ')} submission{r.reference_number ? ` (ref ${r.reference_number})` : ''}{r.reason ? ` — ${r.reason}` : ''}</p>
+                <ApprovalMoney requested={r.amount} requestedLabel="Submitted" />
+                <p className="text-[11px] text-muted-foreground">by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}</p>
+              </div>
+              <Buttons fn="access_submission_deletion_decide" id={r.id} withReason />
             </div>
           ))}
         </CardContent>

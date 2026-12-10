@@ -9831,6 +9831,7 @@ export type Database = {
         Args: { p_invoice_id: string; p_password: string; p_reason?: string }
         Returns: undefined
       }
+      access_deletion_approvals: { Args: { p_password: string }; Returns: Json }
       access_discount_override_mark_seen: {
         Args: { p_id: string; p_password: string }
         Returns: undefined
@@ -9866,6 +9867,10 @@ export type Database = {
           p_password: string
           p_print_scorecard: boolean
         }
+        Returns: undefined
+      }
+      access_grading_deletion_decide: {
+        Args: { p_approve: boolean; p_id: string; p_password: string }
         Returns: undefined
       }
       access_grading_override_mark_seen: {
@@ -10239,6 +10244,15 @@ export type Database = {
           student_id: string
           term_invoice_date: string
         }[]
+      }
+      access_submission_deletion_decide: {
+        Args: {
+          p_approve: boolean
+          p_id: string
+          p_password: string
+          p_reason?: string
+        }
+        Returns: undefined
       }
       access_submit_invoice_adjustment: {
         Args: {
