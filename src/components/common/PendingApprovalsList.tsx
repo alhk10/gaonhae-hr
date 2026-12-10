@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import ApprovalMoney from './approvals/ApprovalMoney';
 import { formatDateTime } from '@/utils/dateFormat';
 import { toast } from 'sonner';
 import StudentProfileDialog from '@/components/grading-list/StudentProfileDialog';
@@ -115,6 +116,25 @@ const PendingApprovalsList: React.FC<{ hideWhenEmpty?: boolean }> = ({ hideWhenE
       <Button size="sm" variant="outline" className="h-7 text-xs" disabled={busy === r.id} onClick={() => decide(kind, r, false)}>Reject</Button>
     </div>
   );
+  const money = (v: any) => `$${Number(v || 0).toFixed(2)}`;
+  const Row = ({ type, r, request, moneyLine, actions: act }: { type: string; r: any; request: string; moneyLine: React.ReactNode; actions: React.ReactNode }) => (
+    <div className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
+      <div className="min-w-0 space-y-0.5">
+        <div className="flex flex-wrap items-center gap-2 font-medium break-words">
+          <Badge variant="outline" className="text-[10px]">{type}</Badge>
+          {r.student_name ? name(r) : null}
+          {r.invoice_id && r.invoice_number
+            ? <button type="button" className="text-xs text-primary underline-offset-2 hover:underline" onClick={() => setInvoiceView({ id: r.invoice_id, number: r.invoice_number })}>{r.invoice_number}</button>
+            : r.invoice_number ? <span className="text-xs">{r.invoice_number}</span> : null}
+          {r.branch_name && <span className="text-xs font-normal text-muted-foreground">{r.branch_name}</span>}
+        </div>
+        <p className="text-[11px] break-words"><span className="text-muted-foreground">Request </span>{request}</p>
+        {moneyLine}
+        <p className="text-[11px] text-muted-foreground">by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}</p>
+      </div>
+      {act}
+    </div>
+  );
   const name = (r: any) => r.student_id && r.student_name
     ? <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => setProfileId(r.student_id)}>{r.student_name}</button>
     : (r.student_name || '');
@@ -130,80 +150,37 @@ const PendingApprovalsList: React.FC<{ hideWhenEmpty?: boolean }> = ({ hideWhenE
       <CardContent className="space-y-2">
         {total === 0 && <p className="text-sm text-muted-foreground">Nothing waiting for approval.</p>}
         {discounts.map((r) => (
-          <div key={r.id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
-            <div className="min-w-0">
-              <div className="font-medium break-words">
-                <Badge variant="outline" className="mr-1">Invoice discount</Badge>{name(r)}
-                {r.branch_name ? ` · ${r.branch_name}` : ''} · Total ${Number(r.total || 0).toFixed(2)} · <span className="text-destructive">Discount ${Number(r.discount || 0).toFixed(2)}</span>
-              </div>
-              <div className="text-xs text-muted-foreground break-words">
-                {r.items ? `${r.items} · ` : ''}{r.reason ? `${r.reason} · ` : ''}by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}
-              </div>
-            </div>
-            {otherActions('discount', r)}
-          </div>
+          <Row key={r.id} type="Invoice discount" r={r}
+            request={`Approve a ${money(r.discount)} discount${r.items ? ` on ${r.items}` : ''}${r.reason ? ` — ${r.reason}` : ''}`}
+            moneyLine={<ApprovalMoney invoiceTotal={r.total} requested={r.discount} requestedLabel="Discount" />}
+            actions={otherActions('discount', r)} />
         ))}
         {itemRefunds.map((r) => (
-          <div key={r.id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
-            <div className="min-w-0">
-              <div className="font-medium break-words">
-                <Badge variant="outline" className="mr-1">Item refund</Badge>
-                {r.invoice_id && r.invoice_number
-                  ? <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => setInvoiceView({ id: r.invoice_id, number: r.invoice_number })}>{r.invoice_number}</button>
-                  : (r.invoice_number || '')}
-                {r.student_name ? <> · {name(r)}</> : null}
-              </div>
-              <div className="text-xs text-muted-foreground break-words">
-                {r.items ? `${r.items} · ` : ''}{r.reason ? `${r.reason} · ` : ''}by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}
-              </div>
-            </div>
-            {otherActions('item_refund', r)}
-          </div>
+          <Row key={r.id} type="Item refund" r={r}
+            request={`Refund ${r.items || 'item'} as student credit${r.reason ? ` — ${r.reason}` : ''}`}
+            moneyLine={r.amount != null ? <ApprovalMoney requested={r.amount} requestedLabel="Refund" /> : null}
+            actions={otherActions('item_refund', r)} />
         ))}
         {edits.map((r) => (
-          <div key={r.id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
-            <div className="min-w-0">
-              <div className="font-medium break-words">
-                <Badge variant="outline" className="mr-1">Edit invoice</Badge>
-                {r.invoice_id && r.invoice_number
-                  ? <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => setInvoiceView({ id: r.invoice_id, number: r.invoice_number })}>{r.invoice_number}</button>
-                  : (r.invoice_number || '')}
-                {r.student_name ? <> · {name(r)}</> : null}
-                {r.new_total != null ? <> · ${Number(r.old_total || 0).toFixed(2)} → ${Number(r.new_total).toFixed(2)}</> : null}
-              </div>
-              <div className="text-xs text-muted-foreground break-words">
-                {r.item_count ? `${r.item_count} line${r.item_count === 1 ? '' : 's'} · ` : ''}{r.note ? `${r.note} · ` : ''}by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}
-              </div>
-            </div>
-            <div className="flex gap-1 shrink-0">
+          <Row key={r.id} type="Edit invoice" r={r}
+            request={`Apply changes to ${r.item_count || 0} line${r.item_count === 1 ? '' : 's'}${r.note ? ` — ${r.note}` : ''}`}
+            moneyLine={r.new_total != null ? <p className="text-[11px]"><span className="text-muted-foreground">Total </span>{money(r.old_total)} → <b>{money(r.new_total)}</b></p> : null}
+            actions={<div className="flex gap-1 shrink-0">
               <Button size="sm" className="h-7 text-xs" disabled={busy === r.id} onClick={() => decideEdit(r, true)}>Approve</Button>
               <Button size="sm" variant="outline" className="h-7 text-xs" disabled={busy === r.id} onClick={() => decideEdit(r, false)}>Reject</Button>
-            </div>
-          </div>
+            </div>} />
         ))}
         {refunds.map((r) => (
-          <div key={r.id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
-            <div className="min-w-0">
-              <div className="font-medium break-words"><Badge variant="outline" className="mr-1">Credit refund</Badge>{name(r)} · ${Number(r.amount || 0).toFixed(2)}</div>
-              <div className="text-xs text-muted-foreground break-words">{r.reason ? `${r.reason} · ` : ''}by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}</div>
-            </div>
-            {actions('refund', r)}
-          </div>
+          <Row key={r.id} type="Credit refund" r={r}
+            request={`Pay out ${money(r.amount)} of student credit${r.reason ? ` — ${r.reason}` : ''}`}
+            moneyLine={<ApprovalMoney requested={r.amount} requestedLabel="Refund" />}
+            actions={actions('refund', r)} />
         ))}
         {deletions.map((r) => (
-          <div key={r.id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
-            <div className="min-w-0">
-              <div className="font-medium break-words">
-                <Badge variant="outline" className="mr-1">Delete invoice</Badge>
-                {r.invoice_id && r.invoice_number
-                  ? <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => setInvoiceView({ id: r.invoice_id, number: r.invoice_number })}>{r.invoice_number}</button>
-                  : (r.invoice_number || 'Invoice already removed')}
-                {r.student_name ? <> · {name(r)}</> : null}{r.total != null ? ` · $${Number(r.total).toFixed(2)}` : ''}
-              </div>
-              <div className="text-xs text-muted-foreground break-words">{[r.branch_name, r.reason].filter(Boolean).join(' · ')}{r.branch_name || r.reason ? ' · ' : ''}by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}</div>
-            </div>
-            {actions('deletion', r)}
-          </div>
+          <Row key={r.id} type="Delete invoice" r={r}
+            request={`Delete invoice${r.reason ? ` — ${r.reason}` : ''}; any payment becomes student credit`}
+            moneyLine={r.total != null ? <ApprovalMoney invoiceTotal={r.total} /> : null}
+            actions={actions('deletion', r)} />
         ))}
       </CardContent>
       <StudentProfileDialog studentId={profileId} open={!!profileId} onOpenChange={(o) => !o && setProfileId(null)} />

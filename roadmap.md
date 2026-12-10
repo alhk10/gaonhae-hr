@@ -3,7 +3,7 @@
 - [x] Discount & grading overrides: "Mark as seen" on both pages, seen items hidden everywhere
 - [x] Clickable name + invoice number in Superadmin payment verification, invoice actions, deletions, discounts, withdrawals
 - [ ] Shared ApprovalCard layout for remaining Superadmin sections (submissions, leave, claims, slot bookings, stock, registrations, merges)
-- [ ] Same card for /access shortages, invoice actions, deletions, discounts, refunds (overpayments done)
+- [ ] Same card for /access shortages (overpayments, discounts, item refunds, invoice edits, credit refunds, invoice deletions done)
 - [x] Mark as seen for trial requests (Ad-Hoc overrides already sit in the discount override list; auto-verified payments and chat callbacks have no notification list yet)
 - [x] Equal control: withdrawals, payment, grading and submission deletions, leave, claims, stock transfers, student merges, booking changes and purchase orders now decidable by Hp97533488 in /access Summary
 
