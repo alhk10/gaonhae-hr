@@ -430,6 +430,8 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   const [newCoverageStart, setNewCoverageStart] = useState<string | null>(null);
   const [editCoverage, setEditCoverage] = useState<Record<string, string>>({});
   const [branchTerms, setBranchTerms] = useState<Term[]>([]);
+  const [standaloneEarly, setStandaloneEarly] = useState<number | null>(null);
+  useEffect(() => { if (!externalOpen) setStandaloneEarly(null); }, [externalOpen]);
   const [termLoading, setTermLoading] = useState(false);
   const [termError, setTermError] = useState<string | null>(null);
   const [gradingSlots, setGradingSlots] = useState<GradingSlot[]>([]);
@@ -1706,8 +1708,6 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   // ─── Edit mode: Early payment / Sibling discount buttons add separate Discount lines ───
   const [editSiblingAmount, setEditSiblingAmount] = useState(0);
   const [discountProductIds, setDiscountProductIds] = useState<{ early?: string; sibling?: string }>({});
-  const [standaloneEarly, setStandaloneEarly] = useState<number | null>(null);
-  useEffect(() => { if (!externalOpen) setStandaloneEarly(null); }, [externalOpen]);
   useEffect(() => {
     if (discountProductIds.early) return;
     (async () => {
