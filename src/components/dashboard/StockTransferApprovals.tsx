@@ -1,3 +1,4 @@
+import ApprovalRow from '@/components/common/approvals/ApprovalRow';
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -61,38 +62,12 @@ const StockTransferApprovals: React.FC = () => {
         ) : (
           <div className="space-y-3">
             {requests.map(req => (
-              <div key={req.id} className="flex items-center justify-between p-3 border rounded-lg">
-                <div className="space-y-1">
-                  <p className="font-medium text-sm">{req.product_name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {req.from_branch_name} → {req.to_branch_name} • Qty: {req.quantity}
-                    {req.size_variant && ` • Size: ${req.size_variant}`}
-                  </p>
-                  {req.reason && <p className="text-xs text-muted-foreground">{req.reason}</p>}
-                  <p className="text-xs text-muted-foreground">
-                    By {req.requested_by} • {formatDate(new Date(req.created_at))}
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="text-destructive"
-                    onClick={() => handleReject(req.id)}
-                    disabled={processingId === req.id}
-                  >
-                    {processingId === req.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={() => handleApprove(req.id)}
-                    disabled={processingId === req.id}
-                  >
-                    {processingId === req.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4 mr-1" />}
-                    Approve
-                  </Button>
-                </div>
-              </div>
+              <ApprovalRow key={req.id} type="Stock transfer"
+                title={<span className="font-medium">{req.product_name}{req.size_variant ? ` (${req.size_variant})` : ''}</span>}
+                request={<>Move {req.quantity} from {req.from_branch_name} to {req.to_branch_name}{req.reason ? ` — ${req.reason}` : ''}</>}
+                meta={<>by {req.requested_by} · {formatDate(new Date(req.created_at))}</>}
+                busy={processingId === req.id}
+                onApprove={() => handleApprove(req.id)} onReject={() => handleReject(req.id)} />
             ))}
           </div>
         )}

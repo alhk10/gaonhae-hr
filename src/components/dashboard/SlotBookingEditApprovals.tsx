@@ -1,3 +1,4 @@
+import ApprovalRow from '@/components/common/approvals/ApprovalRow';
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -110,36 +111,12 @@ const SlotBookingEditApprovals: React.FC = () => {
         ) : (
           <div className="space-y-2">
             {requests.map(req => (
-              <div key={req.id} className="flex items-center justify-between gap-2 p-2 border rounded text-sm">
-                <div className="flex items-center gap-2 min-w-0 flex-1">
-                  <Badge variant={req.request_type === 'cancel' ? 'destructive' : req.request_type === 'branch_change' ? 'outline' : 'secondary'} className="text-[10px] px-1.5 py-0 shrink-0">
-                    {req.request_type === 'branch_change' ? 'branch' : req.request_type}
-                  </Badge>
-                  <span className="truncate text-muted-foreground">{req.requested_by}</span>
-                  <span className="truncate hidden sm:inline">
-                    {req.request_type === 'branch_change' ? req.new_branch_name : req.new_employee_name || '-'}
-                  </span>
-                  {req.reason && <span className="truncate text-xs text-muted-foreground hidden md:inline">— {req.reason}</span>}
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <Button
-                    variant="ghost" size="icon"
-                    className="h-7 w-7 text-green-600 hover:text-green-700 hover:bg-green-50"
-                    onClick={() => handleApprove(req.id)}
-                    disabled={approveMutation.isPending || rejectMutation.isPending}
-                  >
-                    <Check className="h-3.5 w-3.5" />
-                  </Button>
-                  <Button
-                    variant="ghost" size="icon"
-                    className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
-                    onClick={() => handleReject(req.id)}
-                    disabled={approveMutation.isPending || rejectMutation.isPending}
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              </div>
+              <ApprovalRow key={req.id} type="Booking change"
+                title={<span className="font-medium">{req.requested_by}</span>}
+                request={<>{req.request_type === 'cancel' ? 'Cancel booking' : req.request_type === 'branch_change' ? `Move booking to ${req.new_branch_name || '—'}` : `Swap booking to ${req.new_employee_name || '—'}`}{req.reason ? ` — ${req.reason}` : ''}</>}
+                meta={req.created_at ? formatDateTime(req.created_at) : undefined}
+                busy={approveMutation.isPending || rejectMutation.isPending}
+                onApprove={() => handleApprove(req.id)} onReject={() => handleReject(req.id)} />
             ))}
           </div>
         )}
