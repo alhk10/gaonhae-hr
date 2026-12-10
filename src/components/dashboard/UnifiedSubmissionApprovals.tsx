@@ -7,6 +7,8 @@ import React, { useMemo, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import ApprovalMoney from '@/components/common/approvals/ApprovalMoney';
+import { StudentLink } from '@/components/common/approvals/ApprovalLinks';
 import { Badge } from '@/components/ui/badge';
 import StatusBadge from '@/components/grading-list/StatusBadge';
 import { Input } from '@/components/ui/input';
@@ -517,7 +519,9 @@ const UnifiedSubmissionApprovals: React.FC<Props> = ({ branchId }) => {
                 <div className="space-y-0.5 text-sm min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge className={`text-[10px] ${TYPE_BADGE[row.type]}`}>{row.typeLabel}</Badge>
-                    <span className="font-semibold">{row.name || '—'}</span>
+                    {row.matchedStudentId
+                      ? <StudentLink name={row.name || '—'} studentId={row.matchedStudentId} className="font-semibold" />
+                      : <span className="font-semibold">{row.name || '—'}</span>}
                     <span className="text-xs text-muted-foreground font-normal">{row.reference}</span>
                   </div>
                   <div className="text-xs text-muted-foreground break-words">
@@ -527,11 +531,12 @@ const UnifiedSubmissionApprovals: React.FC<Props> = ({ branchId }) => {
                     {row.branchName || row.branchId || '—'}
                     {row.detail ? ` · ${row.detail}` : ''}
                   </div>
-                  <div className="text-xs">
-                    Amount: <span className="font-medium">${row.amount.toFixed(2)}</span>
-                    {row.paymentMethod ? ` · ${row.paymentMethod}` : ''}
-                    {' · '}submitted {formatDateTime(row.createdAt)}
-                  </div>
+                  <p className="text-[11px] break-words"><span className="text-muted-foreground">Request </span>Verify {row.typeLabel.toLowerCase()} payment{row.paymentMethod ? ` by ${row.paymentMethod}` : ''}{row.matchedStudentId ? '' : ' and match it to a student'}</p>
+                  {(() => {
+                    const scan = proofScans[`${row.type}-${row.id}`];
+                    return <ApprovalMoney paid={row.amount} scanned={scan && scan.amount != null ? scan.amount : undefined} />;
+                  })()}
+                  <p className="text-[11px] text-muted-foreground">submitted {formatDateTime(row.createdAt)}</p>
                 </div>
                 <div className="flex flex-col items-end gap-1">
                   <StatusBadge status={row.verified ? 'verified' : 'pending_verification'} />
