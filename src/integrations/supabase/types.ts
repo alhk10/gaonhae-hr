@@ -9849,6 +9849,7 @@ export type Database = {
           term_name: string
         }[]
       }
+      access_extra_approvals: { Args: { p_password: string }; Returns: Json }
       access_get_invoice_for_edit: {
         Args: { p_invoice_id: string; p_password: string }
         Returns: Json
@@ -10089,6 +10090,10 @@ export type Database = {
         }
         Returns: string
       }
+      access_payment_deletion_decide: {
+        Args: { p_approve: boolean; p_id: string; p_password: string }
+        Returns: undefined
+      }
       access_pending_approvals: { Args: { p_password: string }; Returns: Json }
       access_pending_certificates: {
         Args: { p_password: string }
@@ -10277,6 +10282,15 @@ export type Database = {
         }[]
       }
       access_unlock: { Args: { p_password: string }; Returns: Json }
+      access_withdrawal_decide: {
+        Args: {
+          p_approve: boolean
+          p_id: string
+          p_password: string
+          p_reason?: string
+        }
+        Returns: undefined
+      }
       add_password_to_history: {
         Args: { p_email: string; p_hash: string; p_salt: string }
         Returns: undefined

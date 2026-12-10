@@ -1,0 +1,101 @@
+/**
+ * Withdrawal and payment-deletion approvals for the all-branch /access password,
+ * so Hp97533488 has the same control as superadmin. Hidden for branch passwords
+ * (the RPC refuses them) and when nothing is waiting.
+ */
+import React, { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { formatDateTime } from '@/utils/dateFormat';
+import { ApprovalLinksProvider, StudentLink, InvoiceLink } from './ApprovalLinks';
+import ApprovalMoney from './ApprovalMoney';
+
+const pw = () => sessionStorage.getItem('access_pw_v1') || '';
+
+const AccessExtraApprovals: React.FC = () => {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState<string | null>(null);
+  const { data } = useQuery({
+    queryKey: ['access-extra-approvals'],
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).rpc('access_extra_approvals', { p_password: pw() });
+      if (error) return null;
+      return data as { withdrawals: any[]; payment_deletions: any[] };
+    },
+    staleTime: 30_000,
+  });
+  if (!data) return null;
+  const w = data.withdrawals || [], d = data.payment_deletions || [];
+  if (!w.length && !d.length) return null;
+
+  const decide = async (fn: string, id: string, approve: boolean, withReason: boolean) => {
+    let reason: string | null = null;
+    if (!approve && withReason) { reason = window.prompt('Reason for rejecting?') ?? null; if (reason === null) return; }
+    if (approve && !window.confirm('Approve this request?')) return;
+    setBusy(id);
+    const args: any = { p_password: pw(), p_id: id, p_approve: approve };
+    if (withReason) args.p_reason = reason;
+    const { error } = await (supabase as any).rpc(fn, args);
+    setBusy(null);
+    if (error) { toast.error(error.message); return; }
+    toast.success(approve ? 'Approved' : 'Rejected');
+    qc.invalidateQueries();
+  };
+
+  const Buttons = ({ fn, id, withReason }: { fn: string; id: string; withReason: boolean }) => (
+    <div className="flex gap-1 shrink-0">
+      <Button size="sm" className="h-7 text-xs" disabled={busy === id} onClick={() => decide(fn, id, true, withReason)}>Approve</Button>
+      <Button size="sm" variant="outline" className="h-7 text-xs text-destructive" disabled={busy === id} onClick={() => decide(fn, id, false, withReason)}>Reject</Button>
+    </div>
+  );
+
+  return (
+    <ApprovalLinksProvider>
+      <Card>
+        <CardHeader className="py-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            Withdrawals & payment deletions <Badge variant="destructive">{w.length + d.length}</Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {w.map((r) => (
+            <div key={r.id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline" className="text-[10px]">Withdrawal</Badge>
+                  <StudentLink name={r.student_name} studentId={r.student_id} className="font-medium" />
+                  {r.branch_name && <span className="text-xs text-muted-foreground">{r.branch_name}</span>}
+                </div>
+                <p className="text-[11px]"><span className="text-muted-foreground">Request </span>Withdraw student (status → withdrawn)</p>
+                <p className="text-[11px] text-muted-foreground">by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}</p>
+              </div>
+              <Buttons fn="access_withdrawal_decide" id={r.id} withReason />
+            </div>
+          ))}
+          {d.map((r) => (
+            <div key={r.id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline" className="text-[10px]">Payment deletion</Badge>
+                  <StudentLink name={r.student_name} studentId={r.student_id} className="font-medium" />
+                  <InvoiceLink invoiceId={r.invoice_id} invoiceNumber={r.invoice_number} className="text-xs" />
+                </div>
+                <p className="text-[11px]"><span className="text-muted-foreground">Request </span>Delete payment {r.payment_number || ''} ({String(r.payment_method || '').replace('_', ' ')}){r.reason ? ` — ${r.reason}` : ''}</p>
+                <ApprovalMoney requested={r.amount} requestedLabel="Payment" invoiceTotal={r.invoice_total} paid={r.amount_paid} balanceDue={r.balance_due} />
+                <p className="text-[11px] text-muted-foreground">by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}</p>
+              </div>
+              <Buttons fn="access_payment_deletion_decide" id={r.id} withReason={false} />
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+    </ApprovalLinksProvider>
+  );
+};
+
+export default AccessExtraApprovals;
