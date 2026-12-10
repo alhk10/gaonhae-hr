@@ -2,6 +2,7 @@ import React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatDate, formatDateTime } from '@/utils/dateFormat';
@@ -32,7 +33,7 @@ const TrialRequestsList: React.FC<Props> = ({ mode, branchId, hideWhenEmpty }) =
       const { data, error } = await (supabase as any)
         .from('trial_requests').select('*, branches(name)').order('created_at', { ascending: false }).limit(500);
       if (error) throw error;
-      return ((data || []) as any[]).map((r) => ({ ...r, branch_name: r.branches?.name }));
+      return ((data || []) as any[]).filter((r) => r.status !== 'closed').map((r) => ({ ...r, branch_name: r.branches?.name }));
     },
     staleTime: 30 * 1000,
   });
@@ -71,10 +72,13 @@ const TrialRequestsList: React.FC<Props> = ({ mode, branchId, hideWhenEmpty }) =
                 {r.remarks && <div className="text-xs break-words">{r.remarks}</div>}
                 <div className="text-[11px] text-muted-foreground">{formatDateTime(r.created_at)}{r.source ? ` · ${r.source}` : ''}</div>
               </div>
+              <div className="flex items-center gap-1 shrink-0">
+              <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setStatus(r.id, 'closed')}>Mark as seen</Button>
               <Select value={r.status} onValueChange={(v) => setStatus(r.id, v)}>
                 <SelectTrigger className="h-7 w-28 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>{STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
               </Select>
+              </div>
             </div>
           ))}
       </CardContent>

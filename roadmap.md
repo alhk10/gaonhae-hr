@@ -4,6 +4,6 @@
 - [x] Clickable name + invoice number in Superadmin payment verification, invoice actions, deletions, discounts, withdrawals
 - [ ] Shared ApprovalCard layout for remaining Superadmin sections (submissions, leave, claims, slot bookings, stock, registrations, merges)
 - [ ] Same card for /access overpayments, shortages, invoice actions, deletions, discounts, refunds
-- [ ] Mark as seen for other notification items (Ad-Hoc overrides, auto-verified payments, trials, chat callbacks)
+- [x] Mark as seen for trial requests (Ad-Hoc overrides already sit in the discount override list; auto-verified payments and chat callbacks have no notification list yet)
 - [x] Equal control: withdrawals, payment, grading and submission deletions, leave, claims, stock transfers, student merges, booking changes and purchase orders now decidable by Hp97533488 in /access Summary
 
