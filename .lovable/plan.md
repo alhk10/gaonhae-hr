@@ -1,0 +1,38 @@
+# Standardise approvals and verifications (Superadmin dashboard + /access Summary)
+
+## Goal
+Every approval and payment verification looks and reads the same in the Superadmin dashboard and in /access Summary (Hp97533488): same card layout, same clickable student name and invoice number, same wording for what is requested and the money involved.
+
+## Current state (checked)
+- /access Summary uses one shared row (SummaryApprovalRow) with clickable name and invoice buttons, plus shared lists for overpayments, shortages, grading and discount overrides.
+- The Superadmin dashboard uses about 18 separate approval cards (payment verification, grading/competition/seminar/guards submissions, invoice deletion, discount, invoice actions, refunds, registrations, withdrawals, merges, stock transfers, leave, claims, slot bookings). Each lays out names, amounts and descriptions its own way, and most names and invoice numbers are plain text.
+
+## Standard card (one layout for every approval)
+```text
+[Type badge] [Branch]                          [submitted DD/MM/YYYY HH:mm]
+STUDENT NAME (clickable)   ·   INV-xxxx (clickable)   ·   invoice status
+Request: plain sentence of what is being asked
+Money:  Invoice total | Paid | Scanned | Difference (Short / Over) | Balance due
+Details: items / slot / event / reason / requested by
+[proof thumbnails]                       [Reject]  [Approve / Verify]
+```
+- Money row shows only the figures that apply, always with the same labels, currency (S$ / A$) and colours: Short red, Over amber, Matched green.
+- "Request" uses fixed phrases per type, e.g. "Verify payment", "Delete invoice — payment refunded as credit", "Discount S$25.00 on class line", "Change size Red / L → Red / XL", "Overpayment S$40.00 — credit or apply to another invoice", "No changes – note only".
+- Name opens the student dialog; invoice number opens the invoice preview with its payments, in both places.
+- Mobile: stacked card; desktop: same card in a list (no separate table layouts).
+
+## Steps
+1. Build one shared approval card and a shared money summary (paid / scanned / difference / balance) used by both pages.
+2. Move /access Summary rows (payments, overpayments, shortages, invoice actions, deletions, discounts, refunds, overrides) onto it.
+3. Move every Superadmin dashboard approval section onto it, keeping each section's existing approve/reject actions and rules unchanged.
+4. Make name and invoice number clickable everywhere, reusing the existing student and invoice dialogs (signed-in superadmin and password sessions).
+5. Check each type in the browser on both pages: a matched payment, a short payment, an overpayment, an invoice deletion, a discount and an edit request.
+
+## Not changing
+Who can approve, what approving does, and how payments are verified or counted stay exactly as they are — this is layout and wording only.
+
+## Technical details
+- New `src/components/common/approvals/ApprovalCard.tsx` and `ApprovalMoney.tsx`; a per-type `describeApproval(type, raw)` helper returns request sentence, money figures and details.
+- Reuse `StudentNameButton` / `InvoiceNumberButton`; Superadmin dashboard gets a wrapper providing the same open-student / open-invoice dialogs.
+- Money figures come from existing fields (`scan_amount`, `amount`, invoice `total_amount`/`amount_paid`/`balance_due`, shortage rows) — no database changes. Where a list lacks invoice totals, fetch them via existing reads (password RPCs for /access).
+- Add an AGENTS.md rule: all approval lists render through `ApprovalCard`.
