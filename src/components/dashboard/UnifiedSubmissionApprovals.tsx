@@ -7,7 +7,7 @@ import React, { useMemo, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import ApprovalMoney from '@/components/common/approvals/ApprovalMoney';
+import ApprovalMoney, { currencyFor } from '@/components/common/approvals/ApprovalMoney';
 import { StudentLink } from '@/components/common/approvals/ApprovalLinks';
 import { Badge } from '@/components/ui/badge';
 import StatusBadge from '@/components/grading-list/StatusBadge';
@@ -534,7 +534,8 @@ const UnifiedSubmissionApprovals: React.FC<Props> = ({ branchId }) => {
                   <p className="text-[11px] break-words"><span className="text-muted-foreground">Request </span>Verify {row.typeLabel.toLowerCase()} payment{row.paymentMethod ? ` by ${row.paymentMethod}` : ''}{row.matchedStudentId ? '' : ' and match it to a student'}</p>
                   {(() => {
                     const scan = proofScans[`${row.type}-${row.id}`];
-                    return <ApprovalMoney paid={row.amount} scanned={scan && scan.amount != null ? scan.amount : undefined} />;
+                    const br: any = (branches as any[]).find((b: any) => b.id === row.branchId || b.name === row.branchName);
+                    return <ApprovalMoney currency={currencyFor(br?.country)} paid={row.amount} scanned={scan && scan.amount != null ? scan.amount : undefined} />;
                   })()}
                   <p className="text-[11px] text-muted-foreground">submitted {formatDateTime(row.createdAt)}</p>
                 </div>
