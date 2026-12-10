@@ -3,6 +3,7 @@
  * Displays pending slot bookings for superadmin approval
  */
 
+import ApprovalRow from '@/components/common/approvals/ApprovalRow';
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -158,63 +159,15 @@ const SlotBookingApprovals: React.FC = () => {
             ))}
           </div>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Employee</TableHead>
-                <TableHead>Branch</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Notes</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {pendingBookings.map((booking) => (
-                <TableRow key={booking.id}>
-                  <TableCell className="font-medium">
-                    {booking.employeeName}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{booking.branchName}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="text-sm">
-                      {formatDate(booking.date)}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="text-sm text-muted-foreground max-w-[200px] truncate">
-                      {booking.notes || '-'}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-50"
-                        title="Approve booking"
-                        onClick={() => handleApprove(booking.id)}
-                        disabled={isPending}
-                      >
-                        <Check className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                        title="Reject booking"
-                        onClick={() => handleReject(booking.id)}
-                        disabled={isPending}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <div className="space-y-2">
+            {pendingBookings.map((booking) => (
+              <ApprovalRow key={booking.id} type="Slot booking"
+                title={<><span className="font-medium">{booking.employeeName}</span><span className="text-xs text-muted-foreground">{booking.branchName}</span></>}
+                request={<>Work at {booking.branchName} on {formatDate(booking.date)}{booking.notes ? ` — ${booking.notes}` : ''}</>}
+                busy={isPending}
+                onApprove={() => handleApprove(booking.id)} onReject={() => handleReject(booking.id)} />
+            ))}
+          </div>
         )}
       </CardContent>
     </Card>

@@ -3,6 +3,8 @@
  * Dashboard widget for superadmins to approve/reject purchase orders
  */
 
+import ApprovalRow from '@/components/common/approvals/ApprovalRow';
+import ApprovalMoney from '@/components/common/approvals/ApprovalMoney';
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -113,50 +115,13 @@ const InventoryOrderApprovals: React.FC = () => {
         <CardContent className="px-3 pb-3 sm:px-6 sm:pb-6">
           <div className="space-y-2">
             {pendingOrders.map(order => (
-              <div 
-                key={order.id} 
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 sm:p-4 bg-muted/50 rounded-lg border"
-              >
-                <div className="flex items-start gap-2 sm:gap-4 min-w-0">
-                  <div className="p-1.5 sm:p-2 bg-orange-100 rounded-lg shrink-0">
-                    <Package className="w-4 h-4 text-orange-600" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-medium text-sm truncate">{order.product?.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {order.order_number} · {order.quantity} units @ ${order.unit_cost.toFixed(2)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {order.location?.name} · {order.requested_by_email}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-4">
-                  <div className="text-left sm:text-right">
-                    <p className="font-bold text-sm">${order.total_cost.toFixed(2)}</p>
-                    <p className="text-[10px] text-muted-foreground">
-                      {formatDate(new Date(order.created_at))}
-                    </p>
-                  </div>
-                  <div className="flex gap-1">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 w-7 p-0 text-destructive"
-                      onClick={() => { setSelectedOrder(order); setRejectDialogOpen(true); }}
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      className="h-7 w-7 p-0"
-                      onClick={() => { setSelectedOrder(order); setApproveDialogOpen(true); }}
-                    >
-                      <Check className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
+              <ApprovalRow key={order.id} type="Purchase order"
+                title={<><span className="font-medium">{order.product?.name}{order.size_variant ? ` (${order.size_variant})` : ''}</span><span className="text-xs text-muted-foreground">{order.order_number}</span></>}
+                request={<>Receive {order.quantity} into {order.location?.name || '—'} at ${order.unit_cost.toFixed(2)} each</>}
+                money={<ApprovalMoney requested={order.total_cost} requestedLabel="Order total" />}
+                meta={<>by {order.requested_by_email} · {formatDate(new Date(order.created_at))}</>}
+                onApprove={() => { setSelectedOrder(order); setApproveDialogOpen(true); }}
+                onReject={() => { setSelectedOrder(order); setRejectDialogOpen(true); }} />
             ))}
           </div>
         </CardContent>
