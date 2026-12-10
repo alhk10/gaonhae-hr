@@ -1,3 +1,4 @@
+import ApprovalRow from '@/components/common/approvals/ApprovalRow';
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -189,30 +190,13 @@ const StudentRegistrationApprovals: React.FC<StudentRegistrationApprovalsProps> 
         <CardContent>
           <div className="space-y-2">
             {pendingRegistrations.map((reg: any) => (
-              <div key={reg.id} className="flex items-center justify-between p-3 rounded-lg border bg-card">
-                <div className="space-y-1">
-                  <p className="font-medium text-sm">{reg.first_name} {reg.last_name}</p>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    {reg.email && <span>{reg.email}</span>}
-                    {reg.phone && <span>{reg.phone}</span>}
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {formatDate(new Date(reg.created_at))}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1">
-                  <Button size="sm" variant="ghost" onClick={() => { setSelectedReg(reg); setReviewDialogOpen(true); }}>
-                    <Eye className="w-4 h-4" />
-                  </Button>
-                  <Button size="sm" variant="ghost" className="text-primary" onClick={() => handleQuickApprove(reg)}>
-                    <Check className="w-4 h-4" />
-                  </Button>
-                  <Button size="sm" variant="ghost" className="text-destructive" onClick={() => { setSelectedReg(reg); setRejectDialogOpen(true); }}>
-                    <X className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
+              <ApprovalRow key={reg.id} type="New registration"
+                title={<span className="font-medium">{reg.first_name} {reg.last_name}</span>}
+                request={<>Create a student record{reg.email ? ` · ${reg.email}` : ''}{reg.phone ? ` · ${reg.phone}` : ''}</>}
+                meta={formatDate(new Date(reg.created_at))}
+                extraActions={<Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => { setSelectedReg(reg); setReviewDialogOpen(true); }}>Review</Button>}
+                onApprove={() => handleQuickApprove(reg)}
+                onReject={() => { setSelectedReg(reg); setRejectDialogOpen(true); }} />
             ))}
           </div>
         </CardContent>

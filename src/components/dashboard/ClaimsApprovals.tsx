@@ -171,7 +171,7 @@ const ClaimsApprovals: React.FC = () => {
                 return (
                   <div key={claim.id} className="p-2.5 border rounded-lg bg-card space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-sm truncate">{claim.employee}</span>
+                      <span className="flex items-center gap-2 min-w-0"><Badge variant="outline" className="text-[10px]">Claim</Badge><span className="font-medium text-sm truncate">{claim.employee}</span></span>
                       <div className="flex items-center gap-0.5 shrink-0">
                         {isEditing ? (
                           <>
@@ -226,9 +226,9 @@ const ClaimsApprovals: React.FC = () => {
                     </div>
                     {isEditing ? (
                       <Input className="h-7 text-xs" value={editData.description} onChange={(e) => setEditData(prev => ({ ...prev, description: e.target.value }))} placeholder="Description" />
-                    ) : claim.description ? (
-                      <p className="text-xs text-muted-foreground truncate">{claim.description}</p>
-                    ) : null}
+                    ) : (
+                      <p className="text-[11px] break-words"><span className="text-muted-foreground">Request </span>Reimburse {formatCurrency(claim.amount)} for {claim.type}{claim.description ? ` — ${claim.description}` : ''}</p>
+                    )}
                   </div>
                 );
               })}
