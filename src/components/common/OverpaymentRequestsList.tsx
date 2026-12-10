@@ -11,6 +11,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Coins, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { ApprovalLinksProvider, StudentLink, InvoiceLink } from './approvals/ApprovalLinks';
+import ApprovalMoney, { currencyFor } from './approvals/ApprovalMoney';
 import { formatDate, formatDateTime } from '@/utils/dateFormat';
 import { currencyForCountry, formatCurrency } from '@/utils/currencyUtils';
 
@@ -34,7 +36,7 @@ const OverpaymentRequestsList: React.FC<{ mode: Mode }> = ({ mode }) => {
   });
   if (isError || data.length === 0) return null;
   return (
-    <Card>
+    <ApprovalLinksProvider><Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-base flex items-center gap-2">
           <Coins className="h-4 w-4 text-emerald-600" /> Overpayments to approve
@@ -47,12 +49,15 @@ const OverpaymentRequestsList: React.FC<{ mode: Mode }> = ({ mode }) => {
           return (
             <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 border rounded-md p-2 text-xs">
               <div className="min-w-0">
-                <div className="font-medium">{r.student_name || 'Student'} · {r.invoice_number || '—'}{r.branch_name ? ` · ${r.branch_name}` : ''}</div>
-                <div className="text-muted-foreground">
-                  Overpaid <b className="text-foreground">{formatCurrency(Number(r.amount), cur)}</b>
-                  {r.invoice_total != null && <> · invoice {formatCurrency(Number(r.invoice_total), cur)}</>}
-                  {' · '}{ORIGIN[r.origin] || 'Staff request'} · {formatDateTime(r.created_at)}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline" className="text-[10px]">Overpayment</Badge>
+                  <StudentLink name={r.student_name || 'Student'} studentId={r.student_id} className="font-medium" />
+                  {r.invoice_id && <InvoiceLink invoiceId={r.invoice_id} invoiceNumber={r.invoice_number} />}
+                  {r.branch_name && <span className="text-muted-foreground">{r.branch_name}</span>}
                 </div>
+                <p className="text-[11px]"><span className="text-muted-foreground">Request </span>Decide where the extra {formatCurrency(Number(r.amount), cur)} goes (credit this student, a sibling, or another invoice)</p>
+                <ApprovalMoney currency={currencyFor(r.country)} invoiceTotal={r.invoice_total} paid={r.paid_total} requested={r.amount} requestedLabel="Overpaid" />
+                <p className="text-[11px] text-muted-foreground">{ORIGIN[r.origin] || 'Staff request'} · {formatDateTime(r.created_at)}</p>
               </div>
               <Button size="sm" className="h-7 text-xs" onClick={() => setOpen(r)}>Resolve</Button>
             </div>
@@ -61,7 +66,7 @@ const OverpaymentRequestsList: React.FC<{ mode: Mode }> = ({ mode }) => {
       </CardContent>
       <ResolveDialog mode={mode} row={open} onClose={() => setOpen(null)}
         onDone={() => { qc.invalidateQueries({ queryKey: ['overpayment-requests'] }); qc.invalidateQueries({ queryKey: ['pending-invoice-action-requests'] }); }} />
-    </Card>
+    </Card></ApprovalLinksProvider>
   );
 };
 
