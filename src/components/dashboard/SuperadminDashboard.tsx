@@ -45,6 +45,7 @@ import StudentWithdrawalApprovals from './StudentWithdrawalApprovals';
 import StudentMergeApprovals from './StudentMergeApprovals';
 import LowStockWarnings from './LowStockWarnings';
 import InvoiceActionApprovals from './InvoiceActionApprovals';
+import { ApprovalLinksProvider } from '@/components/common/approvals/ApprovalLinks';
 import OverpaymentRequestsList from '@/components/common/OverpaymentRequestsList';
 import FailedScheduleAlerts from './FailedScheduleAlerts';
 
@@ -222,6 +223,7 @@ const SuperadminDashboard = () => {
       </div>
 
       <TabsContent value="overview" className="space-y-3 sm:space-y-6 mt-0">
+        <ApprovalLinksProvider>
         <StudentRegistrationApprovals showAll />
         <StudentWithdrawalApprovals />
         <StudentMergeApprovals />
@@ -252,6 +254,7 @@ const SuperadminDashboard = () => {
         <LowStockWarnings />
         <InvoicesCreatedSection />
         <SlotBookingManagementContent />
+        </ApprovalLinksProvider>
       </TabsContent>
 
       <TabsContent value="notices" className="mt-0">

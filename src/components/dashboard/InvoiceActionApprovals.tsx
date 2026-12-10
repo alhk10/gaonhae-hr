@@ -1,3 +1,4 @@
+import { StudentLink, InvoiceLink } from '@/components/common/approvals/ApprovalLinks';
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -336,7 +337,7 @@ const InvoiceActionApprovals: React.FC = () => {
                   </div>
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  {request.student_name} · {request.requested_by_email} · {formatDate(new Date(request.created_at))}
+                  <StudentLink name={request.student_name} invoiceId={request.invoice_id} /> · {request.requested_by_email} · {formatDate(new Date(request.created_at))}
                 </div>
                 <div className="pt-1">{renderProofs(request.invoice_id)}</div>
                 {request.action_type === 'item_refund' && (
@@ -393,7 +394,7 @@ const InvoiceActionApprovals: React.FC = () => {
                         </ul>
                       )}
                     </TableCell>
-                    <TableCell>{request.student_name}</TableCell>
+                    <TableCell><StudentLink name={request.student_name} invoiceId={request.invoice_id} /></TableCell>
                     <TableCell className="text-muted-foreground text-sm">{request.requested_by_email}</TableCell>
                     <TableCell className="text-sm">{formatDate(new Date(request.created_at))}</TableCell>
                     <TableCell className="text-right">

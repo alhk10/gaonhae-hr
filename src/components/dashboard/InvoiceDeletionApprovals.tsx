@@ -2,6 +2,7 @@
  * Invoice Deletion Approvals Component
  */
 
+import { StudentLink, InvoiceLink } from '@/components/common/approvals/ApprovalLinks';
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -121,8 +122,8 @@ const InvoiceDeletionApprovals: React.FC = () => {
                   <div key={request.id} className="p-2.5 border rounded-lg bg-card space-y-1">
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <span className="font-medium text-sm">{request.invoice_number || '-'}</span>
-                        {request.student_name && <span className="text-xs text-muted-foreground ml-1">· {request.student_name}</span>}
+                        <InvoiceLink invoiceId={request.invoice_id} invoiceNumber={request.invoice_number} className="font-medium text-sm" />
+                        {request.student_name && <span className="text-xs text-muted-foreground ml-1">· <StudentLink name={request.student_name} invoiceId={request.invoice_id} /></span>}
                       </div>
                       <div className="flex items-center gap-0.5 shrink-0">
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setViewInvoiceId(request.invoice_id)}>
@@ -162,8 +163,8 @@ const InvoiceDeletionApprovals: React.FC = () => {
                   <TableBody>
                     {requests.map((request) => (
                       <TableRow key={request.id}>
-                        <TableCell className="font-medium">{request.invoice_number || '-'}</TableCell>
-                        <TableCell>{request.student_name || '-'}</TableCell>
+                        <TableCell className="font-medium"><InvoiceLink invoiceId={request.invoice_id} invoiceNumber={request.invoice_number} /></TableCell>
+                        <TableCell><StudentLink name={request.student_name || '-'} invoiceId={request.invoice_id} /></TableCell>
                         <TableCell className="font-medium">{request.total_amount ? formatCurrency(request.total_amount) : '-'}</TableCell>
                         <TableCell><div className="text-sm">{request.requested_by_email || 'Unknown'}</div></TableCell>
                         <TableCell><div className="text-sm text-muted-foreground">{formatDate(request.created_at)}</div></TableCell>

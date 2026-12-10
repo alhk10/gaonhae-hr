@@ -1,3 +1,4 @@
+import { StudentLink, InvoiceLink } from '@/components/common/approvals/ApprovalLinks';
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -68,7 +69,7 @@ const ApprovalCard: React.FC<{
       <div className="flex items-center justify-between gap-3">
         <div className="flex-1 min-w-0 space-y-0.5">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-medium text-sm truncate">{req.student_name}</span>
+            <StudentLink name={req.student_name} studentId={(req as any).student_id} invoiceId={(req as any).invoice_id} className="font-medium text-sm truncate" />
             {req.branch_name && (
               <Badge variant="outline" className="text-xs">{req.branch_name}</Badge>
             )}

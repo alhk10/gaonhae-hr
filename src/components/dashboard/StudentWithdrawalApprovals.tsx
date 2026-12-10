@@ -1,3 +1,4 @@
+import { StudentLink, InvoiceLink } from '@/components/common/approvals/ApprovalLinks';
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -71,7 +72,7 @@ const StudentWithdrawalApprovals: React.FC = () => {
           {pendingRequests.map((req: any) => (
             <div key={req.id} className="flex items-center justify-between gap-2 p-2 border rounded-lg">
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">{req.student_name}</p>
+                <p className="text-sm font-medium truncate"><StudentLink name={req.student_name} studentId={(req as any).student_id} /></p>
                 <p className="text-xs text-muted-foreground">
                   Branch: {req.branch_id} · By: {req.requested_by} · {formatDate(new Date(req.created_at))}
                 </p>

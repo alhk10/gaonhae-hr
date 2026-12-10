@@ -1,3 +1,4 @@
+import { StudentLink, InvoiceLink } from '@/components/common/approvals/ApprovalLinks';
 import React, { useState } from 'react';
 import { SignedImage, SignedLink } from '@/components/common/SignedMedia';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -431,12 +432,12 @@ const PaymentVerificationApprovals = () => {
               )}
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-sm">
-                  {payment.invoices?.invoice_number || 'N/A'}
+                  <InvoiceLink invoiceId={payment.invoice_id} invoiceNumber={payment.invoices?.invoice_number || 'N/A'} />
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {payment.invoices?.students
+                  <StudentLink studentId={payment.invoices?.student_id} name={payment.invoices?.students
                     ? `${payment.invoices.students.first_name} ${payment.invoices.students.last_name}`
-                    : 'Unknown'}{' '}
+                    : 'Unknown'} />{' '}
                   · ${payment.amount?.toFixed(2)} ·{' '}
                   {formatDate(new Date(payment.payment_date))} ·{' '}
                   <span className="capitalize">
