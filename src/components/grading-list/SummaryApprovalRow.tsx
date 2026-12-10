@@ -18,6 +18,7 @@ import { SignedImage, SignedImageWithStatus, SignedLink } from '@/components/com
 import StudentNameButton from './StudentNameButton';
 import InvoiceNumberButton from './InvoiceNumberButton';
 import AccessRecordPaymentDialog from './AccessRecordPaymentDialog';
+import ApprovalMoney, { currencyFor } from '@/components/common/approvals/ApprovalMoney';
 import { verifySchoolFeesSubmission, rejectSchoolFeesSubmission } from '@/services/schoolFeesSubmissionService';
 import { verifyGradingSubmission, rejectGradingSubmission, importGradingSubmission } from '@/services/gradingPaymentSubmissionService';
 import { verifyCompetitionSubmission, rejectCompetitionSubmission, importCompetitionSubmission } from '@/services/competitionPaymentSubmissionService';
@@ -48,7 +49,6 @@ const details = (type: PaymentApprovalType, r: any): string[] => {
     const items = (r.items || []).map((i: any) => `${i.name || i.product_name || 'Item'}${i.qty > 1 ? ` ×${i.qty}` : ''}`).join(', ');
     if (items) out.push(items);
     if (r.payment_method) out.push(String(r.payment_method));
-    if (r.scan_amount != null) out.push(`Scanned ${money(r.scan_amount)}`);
     if (r.reference_number) out.push(`Ref ${r.reference_number}`);
   } else if (type === 'grading') {
     if (r.slot_title) out.push(r.slot_title);
@@ -152,6 +152,11 @@ const SummaryApprovalRow: React.FC<Props> = ({ type, typeLabel, raw, at, name, b
           <InvoiceNumberButton invoiceId={invoiceId} invoiceNumber={raw.invoice_number} onOpen={onOpenInvoice} className="text-xs" />
         )}
         <span className="w-[72px] text-right">{money(amount)}</span>
+      </div>
+      <div className="sm:pl-[132px] space-y-0.5">
+        <p className="text-[11px]"><span className="text-muted-foreground">Request </span>Verify {typeLabel.toLowerCase()} payment</p>
+        <ApprovalMoney currency={shortage?.country ? currencyFor(shortage.country) : (raw.currency === 'AUD' ? 'A$' : 'S$')}
+          paid={amount} scanned={raw.scan_amount ?? raw.scanned_amount ?? null} balanceDue={shortage ? shortage.balance_due : null} />
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:pl-[132px]">
         <span className="text-muted-foreground text-[11px] flex-1 min-w-[160px] break-words">{details(type, raw).join(' · ')}</span>

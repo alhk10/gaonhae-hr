@@ -95,7 +95,7 @@ const GradingOverridesList: React.FC<Props> = ({ mode, hideWhenEmpty }) => {
                 </div>
               </div>
               {!r.seen_at
-                ? <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => markSeen(r.id)}>Mark seen</Button>
+                ? <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => markSeen(r.id)}>Mark as seen</Button>
                 : null}
             </div>
           ))}

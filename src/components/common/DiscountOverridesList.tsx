@@ -44,8 +44,8 @@ const DiscountOverridesList: React.FC<Props> = ({ mode, hideWhenEmpty }) => {
   });
 
   if (isError || !allRows) return null;
-  // /access has no Mark seen: show only the last 14 days.
-  const rows = mode === 'access' ? allRows.filter((r: any) => new Date(r.created_at).getTime() >= Date.now() - 14 * 864e5) : allRows;
+  // Seen items are hidden on both pages (seen state is shared).
+  const rows = allRows.filter((r: any) => !r.seen_at);
 
   const markSeen = async (id: string) => {
     const { error } = mode === 'access'
@@ -78,8 +78,8 @@ const DiscountOverridesList: React.FC<Props> = ({ mode, hideWhenEmpty }) => {
                   <div className="break-words">{r.reason}</div>
                 </div>
               </div>
-              {mode === 'superadmin' && !r.seen_at
-                ? <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => markSeen(r.id)}>Mark seen</Button>
+              {!r.seen_at
+                ? <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => markSeen(r.id)}>Mark as seen</Button>
                 : null}
             </div>
           ))}
