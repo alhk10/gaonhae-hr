@@ -27,14 +27,15 @@ const AccessExtraApprovals: React.FC = () => {
       if (error) return null;
       const { data: staff } = await (supabase as any).rpc('access_staff_approvals', { p_password: pw() });
       const { data: del } = await (supabase as any).rpc('access_deletion_approvals', { p_password: pw() });
-      return { ...(data as any), leave: staff?.leave || [], claims: staff?.claims || [], grading: del?.grading || [], submissions: del?.submissions || [] } as Record<string, any[]>;
+      const { data: ops } = await (supabase as any).rpc('access_ops_approvals', { p_password: pw() });
+      return { ...(data as any), transfers: ops?.transfers || [], merges: ops?.merges || [], leave: staff?.leave || [], claims: staff?.claims || [], grading: del?.grading || [], submissions: del?.submissions || [] } as Record<string, any[]>;
     },
     staleTime: 30_000,
   });
   if (!data) return null;
   const w = data.withdrawals || [], d = data.payment_deletions || [], lv = data.leave || [], cl = data.claims || [];
-  const gd = data.grading || [], sd = data.submissions || [];
-  const total = w.length + d.length + lv.length + cl.length + gd.length + sd.length;
+  const gd = data.grading || [], sd = data.submissions || [], tr = data.transfers || [], mg = data.merges || [];
+  const total = w.length + d.length + lv.length + cl.length + gd.length + sd.length + tr.length + mg.length;
   if (!total) return null;
 
   const decide = async (fn: string, id: string | number, approve: boolean, withReason: boolean) => {
@@ -137,6 +138,26 @@ const AccessExtraApprovals: React.FC = () => {
                 <p className="text-[11px] text-muted-foreground">by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}</p>
               </div>
               <Buttons fn="access_submission_deletion_decide" id={r.id} withReason />
+            </div>
+          ))}
+          {tr.map((r) => (
+            <div key={`t${r.id}`} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className="text-[10px]">Stock transfer</Badge><span className="font-medium">{r.product}{r.size_variant ? ` (${r.size_variant})` : ''}</span></div>
+                <p className="text-[11px]"><span className="text-muted-foreground">Request </span>Move {r.quantity} from {r.from_branch || '—'} to {r.to_branch || '—'}{r.reason ? ` — ${r.reason}` : ''}</p>
+                <p className="text-[11px] text-muted-foreground">by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}</p>
+              </div>
+              <Buttons fn="access_transfer_decide" id={r.id} withReason={false} />
+            </div>
+          ))}
+          {mg.map((r) => (
+            <div key={`m${r.id}`} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className="text-[10px]">Student merge</Badge><StudentLink name={r.keep_name} studentId={r.keep_id} className="font-medium" /></div>
+                <p className="text-[11px]"><span className="text-muted-foreground">Request </span>Keep {r.keep_name || 'record'}, merge in and remove {r.drop_count} duplicate{r.drop_count === 1 ? '' : 's'}{r.drop_names ? ` (${r.drop_names})` : ''}</p>
+                <p className="text-[11px] text-muted-foreground">by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}</p>
+              </div>
+              <Buttons fn="access_merge_decide" id={r.id} withReason />
             </div>
           ))}
         </CardContent>

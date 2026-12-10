@@ -9582,6 +9582,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      _stock_adjust: {
+        Args: {
+          p_delta: number
+          p_loc: string
+          p_product: string
+          p_reason: string
+          p_size: string
+        }
+        Returns: undefined
+      }
       _student_at_branch: {
         Args: { p_branch: string; p_student: string }
         Returns: boolean
@@ -10048,10 +10058,20 @@ export type Database = {
           valid_to: string
         }[]
       }
+      access_merge_decide: {
+        Args: {
+          p_approve: boolean
+          p_id: string
+          p_password: string
+          p_reason?: string
+        }
+        Returns: Json
+      }
       access_mute_unpaid_setting: {
         Args: { p_branch_id: string; p_muted?: boolean; p_password: string }
         Returns: boolean
       }
+      access_ops_approvals: { Args: { p_password: string }; Returns: Json }
       access_overpayment_decide: {
         Args: {
           p_action: string
@@ -10282,6 +10302,10 @@ export type Database = {
       access_timetable_upsert: {
         Args: { p_password: string; p_row: Json }
         Returns: string
+      }
+      access_transfer_decide: {
+        Args: { p_approve: boolean; p_id: string; p_password: string }
+        Returns: undefined
       }
       access_trial_request_set_status: {
         Args: { p_id: string; p_password: string; p_status: string }
