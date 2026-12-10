@@ -34,12 +34,18 @@ Details: items / slot / event / reason / requested by
 5. Move notification items onto the card with Mark as seen, saved in the database so it hides on both pages.
 6. Check each type in the browser on both pages: a matched payment, a short payment, an overpayment, an invoice deletion, a discount and an edit request.
 
+## Equal control: superadmin and Hp97533488
+- Every approval, verification and notification on the Superadmin dashboard also appears in /access Summary for Hp97533488, with the same buttons (approve, reject, verify, resolve, mark as seen) and the same results.
+- Types currently only on the Superadmin dashboard (e.g. leave, claims, slot bookings and edits, stock transfers, inventory orders, registrations, withdrawals, merges, payment and grading deletions, submission deletions) get password-checked actions so Hp97533488 can act on them too.
+- Branch passwords keep their current, narrower access.
+
 ## Not changing
-Who can approve, what approving does, and how payments are verified or counted stay exactly as they are — this is layout and wording only.
+What approving does, and how payments are verified or counted stay exactly as they are — this is layout and wording only.
 
 ## Technical details
 - New `src/components/common/approvals/ApprovalCard.tsx` and `ApprovalMoney.tsx`; a per-type `describeApproval(type, raw)` helper returns request sentence, money figures and details.
 - Reuse `StudentNameButton` / `InvoiceNumberButton`; Superadmin dashboard gets a wrapper providing the same open-student / open-invoice dialogs.
 - Money figures come from existing fields (`scan_amount`, `amount`, invoice `total_amount`/`amount_paid`/`balance_due`, shortage rows) — no database changes. Where a list lacks invoice totals, fetch them via existing reads (password RPCs for /access).
 - Seen state: reuse the existing seen flags on grading/discount override logs; add a shared `seen_at`/`seen_by` where a notification type has none, set through one password-or-superadmin RPC, and filter `seen_at is null` in every list.
+- Equal control: for each Superadmin-only action add an `access_*_decide` SECURITY DEFINER wrapper gated by the all-branch password that calls the same logic as the superadmin path (no duplicated rules); list reads via `access_*` RPCs since password sessions have no table access.
 - Add an AGENTS.md rule: all approval lists render through `ApprovalCard`.
