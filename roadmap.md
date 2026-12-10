@@ -5,5 +5,5 @@
 - [ ] Shared ApprovalCard layout for remaining Superadmin sections (submissions, leave, claims, slot bookings, stock, registrations, merges)
 - [ ] Same card for /access overpayments, shortages, invoice actions, deletions, discounts, refunds
 - [ ] Mark as seen for other notification items (Ad-Hoc overrides, auto-verified payments, trials, chat callbacks)
-- [x] Equal control: withdrawals, payment, grading and submission deletions, leave, claims, stock transfers and student merges now decidable by Hp97533488 in /access Summary
-- [ ] Equal control (rest): password-gated actions so Hp97533488 can act on Superadmin-only types (slot booking edits, inventory orders)
+- [x] Equal control: withdrawals, payment, grading and submission deletions, leave, claims, stock transfers, student merges, booking changes and purchase orders now decidable by Hp97533488 in /access Summary
+

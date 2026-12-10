@@ -9772,6 +9772,10 @@ export type Database = {
         Args: { p_ids: string[]; p_password: string }
         Returns: string[]
       }
+      access_booking_edit_decide: {
+        Args: { p_approve: boolean; p_id: string; p_password: string }
+        Returns: undefined
+      }
       access_branch_journal: {
         Args: {
           p_branch_id: string
@@ -9931,6 +9935,15 @@ export type Database = {
           term_status: string
         }[]
       }
+      access_inventory_order_decide: {
+        Args: {
+          p_approve: boolean
+          p_id: string
+          p_password: string
+          p_reason?: string
+        }
+        Returns: undefined
+      }
       access_invoice_deletion_decide: {
         Args: {
           p_approve: boolean
@@ -10072,6 +10085,7 @@ export type Database = {
         Returns: boolean
       }
       access_ops_approvals: { Args: { p_password: string }; Returns: Json }
+      access_ops2_approvals: { Args: { p_password: string }; Returns: Json }
       access_overpayment_decide: {
         Args: {
           p_action: string

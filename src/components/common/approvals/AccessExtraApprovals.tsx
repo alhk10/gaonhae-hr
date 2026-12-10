@@ -28,14 +28,15 @@ const AccessExtraApprovals: React.FC = () => {
       const { data: staff } = await (supabase as any).rpc('access_staff_approvals', { p_password: pw() });
       const { data: del } = await (supabase as any).rpc('access_deletion_approvals', { p_password: pw() });
       const { data: ops } = await (supabase as any).rpc('access_ops_approvals', { p_password: pw() });
-      return { ...(data as any), transfers: ops?.transfers || [], merges: ops?.merges || [], leave: staff?.leave || [], claims: staff?.claims || [], grading: del?.grading || [], submissions: del?.submissions || [] } as Record<string, any[]>;
+      const { data: ops2 } = await (supabase as any).rpc('access_ops2_approvals', { p_password: pw() });
+      return { ...(data as any), booking_edits: ops2?.booking_edits || [], orders: ops2?.orders || [], transfers: ops?.transfers || [], merges: ops?.merges || [], leave: staff?.leave || [], claims: staff?.claims || [], grading: del?.grading || [], submissions: del?.submissions || [] } as Record<string, any[]>;
     },
     staleTime: 30_000,
   });
   if (!data) return null;
   const w = data.withdrawals || [], d = data.payment_deletions || [], lv = data.leave || [], cl = data.claims || [];
-  const gd = data.grading || [], sd = data.submissions || [], tr = data.transfers || [], mg = data.merges || [];
-  const total = w.length + d.length + lv.length + cl.length + gd.length + sd.length + tr.length + mg.length;
+  const gd = data.grading || [], sd = data.submissions || [], tr = data.transfers || [], mg = data.merges || [], be = data.booking_edits || [], po = data.orders || [];
+  const total = w.length + d.length + lv.length + cl.length + gd.length + sd.length + tr.length + mg.length + be.length + po.length;
   if (!total) return null;
 
   const decide = async (fn: string, id: string | number, approve: boolean, withReason: boolean) => {
@@ -158,6 +159,27 @@ const AccessExtraApprovals: React.FC = () => {
                 <p className="text-[11px] text-muted-foreground">by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}</p>
               </div>
               <Buttons fn="access_merge_decide" id={r.id} withReason />
+            </div>
+          ))}
+          {be.map((r) => (
+            <div key={`b${r.id}`} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className="text-[10px]">Booking change</Badge><span className="font-medium">{r.employee || 'Staff'}</span>{r.branch && <span className="text-xs text-muted-foreground">{r.branch}</span>}</div>
+                <p className="text-[11px]"><span className="text-muted-foreground">Request </span>{r.request_type === 'cancel' ? 'Cancel' : r.request_type === 'swap' ? `Swap to ${r.new_employee || '—'} for` : `Move to ${r.new_branch || '—'} for`} booking on {r.date ? formatDate(r.date) : '—'}{r.reason ? ` — ${r.reason}` : ''}</p>
+                <p className="text-[11px] text-muted-foreground">by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}</p>
+              </div>
+              <Buttons fn="access_booking_edit_decide" id={r.id} withReason={false} />
+            </div>
+          ))}
+          {po.map((r) => (
+            <div key={`o${r.id}`} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className="text-[10px]">Purchase order</Badge><span className="font-medium">{r.product}{r.size_variant ? ` (${r.size_variant})` : ''}</span><span className="text-xs text-muted-foreground">{r.order_number}</span></div>
+                <p className="text-[11px]"><span className="text-muted-foreground">Request </span>Receive {r.quantity} into {r.location || '—'} at {Number(r.unit_cost || 0).toFixed(2)} each{r.notes ? ` — ${r.notes}` : ''}</p>
+                <ApprovalMoney requested={r.total_cost} requestedLabel="Order total" />
+                <p className="text-[11px] text-muted-foreground">by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}</p>
+              </div>
+              <Buttons fn="access_inventory_order_decide" id={r.id} withReason />
             </div>
           ))}
         </CardContent>
