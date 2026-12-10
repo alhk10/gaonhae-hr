@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { formatDateTime } from '@/utils/dateFormat';
+import { formatDate, formatDateTime } from '@/utils/dateFormat';
 import { ApprovalLinksProvider, StudentLink, InvoiceLink } from './ApprovalLinks';
 import ApprovalMoney from './ApprovalMoney';
 
@@ -18,22 +18,23 @@ const pw = () => sessionStorage.getItem('access_pw_v1') || '';
 
 const AccessExtraApprovals: React.FC = () => {
   const qc = useQueryClient();
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | number | null>(null);
   const { data } = useQuery({
     queryKey: ['access-extra-approvals'],
     retry: false,
     queryFn: async () => {
       const { data, error } = await (supabase as any).rpc('access_extra_approvals', { p_password: pw() });
       if (error) return null;
-      return data as { withdrawals: any[]; payment_deletions: any[] };
+      const { data: staff } = await (supabase as any).rpc('access_staff_approvals', { p_password: pw() });
+      return { ...(data as any), leave: staff?.leave || [], claims: staff?.claims || [] } as { withdrawals: any[]; payment_deletions: any[]; leave: any[]; claims: any[] };
     },
     staleTime: 30_000,
   });
   if (!data) return null;
-  const w = data.withdrawals || [], d = data.payment_deletions || [];
-  if (!w.length && !d.length) return null;
+  const w = data.withdrawals || [], d = data.payment_deletions || [], lv = data.leave || [], cl = data.claims || [];
+  if (!w.length && !d.length && !lv.length && !cl.length) return null;
 
-  const decide = async (fn: string, id: string, approve: boolean, withReason: boolean) => {
+  const decide = async (fn: string, id: string | number, approve: boolean, withReason: boolean) => {
     let reason: string | null = null;
     if (!approve && withReason) { reason = window.prompt('Reason for rejecting?') ?? null; if (reason === null) return; }
     if (approve && !window.confirm('Approve this request?')) return;
@@ -47,7 +48,7 @@ const AccessExtraApprovals: React.FC = () => {
     qc.invalidateQueries();
   };
 
-  const Buttons = ({ fn, id, withReason }: { fn: string; id: string; withReason: boolean }) => (
+  const Buttons = ({ fn, id, withReason }: { fn: string; id: string | number; withReason: boolean }) => (
     <div className="flex gap-1 shrink-0">
       <Button size="sm" className="h-7 text-xs" disabled={busy === id} onClick={() => decide(fn, id, true, withReason)}>Approve</Button>
       <Button size="sm" variant="outline" className="h-7 text-xs text-destructive" disabled={busy === id} onClick={() => decide(fn, id, false, withReason)}>Reject</Button>
@@ -59,7 +60,7 @@ const AccessExtraApprovals: React.FC = () => {
       <Card>
         <CardHeader className="py-3">
           <CardTitle className="text-base flex items-center gap-2">
-            Withdrawals & payment deletions <Badge variant="destructive">{w.length + d.length}</Badge>
+            Superadmin approvals <Badge variant="destructive">{w.length + d.length + lv.length + cl.length}</Badge>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
@@ -90,6 +91,27 @@ const AccessExtraApprovals: React.FC = () => {
                 <p className="text-[11px] text-muted-foreground">by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}</p>
               </div>
               <Buttons fn="access_payment_deletion_decide" id={r.id} withReason={false} />
+            </div>
+          ))}
+          {lv.map((r) => (
+            <div key={`l${r.id}`} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className="text-[10px]">Leave</Badge><span className="font-medium">{r.employee}</span></div>
+                <p className="text-[11px]"><span className="text-muted-foreground">Request </span>{r.type} leave {formatDate(r.start_date)} – {formatDate(r.end_date)} ({r.days} day{r.days === 1 ? '' : 's'}){r.reason ? ` — ${r.reason}` : ''}</p>
+                <p className="text-[11px] text-muted-foreground">{formatDateTime(r.created_at)}</p>
+              </div>
+              <Buttons fn="access_leave_decide" id={r.id} withReason={false} />
+            </div>
+          ))}
+          {cl.map((r) => (
+            <div key={`c${r.id}`} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className="text-[10px]">Claim</Badge><span className="font-medium">{r.employee}</span></div>
+                <p className="text-[11px]"><span className="text-muted-foreground">Request </span>{r.type} claim{r.description ? ` — ${r.description}` : ''}</p>
+                <ApprovalMoney requested={r.amount} requestedLabel="Claim" />
+                <p className="text-[11px] text-muted-foreground">{formatDateTime(r.created_at)}</p>
+              </div>
+              <Buttons fn="access_claim_decide" id={r.id} withReason={false} />
             </div>
           ))}
         </CardContent>

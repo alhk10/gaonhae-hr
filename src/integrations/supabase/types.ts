@@ -9791,6 +9791,10 @@ export type Database = {
         Args: { p_password: string; p_student_id: string }
         Returns: boolean
       }
+      access_claim_decide: {
+        Args: { p_approve: boolean; p_id: number; p_password: string }
+        Returns: undefined
+      }
       access_class_type_set_color: {
         Args: {
           p_branch_id: string
@@ -9973,6 +9977,10 @@ export type Database = {
       access_invoice_student_credit: {
         Args: { p_invoice_id: string; p_password: string }
         Returns: number
+      }
+      access_leave_decide: {
+        Args: { p_approve: boolean; p_id: number; p_password: string }
+        Returns: undefined
       }
       access_lesson_plan_delete: {
         Args: { p_password: string; p_plan_id: string }
@@ -10205,6 +10213,7 @@ export type Database = {
         Args: { p_password: string; p_student_id: string; p_value: boolean }
         Returns: undefined
       }
+      access_staff_approvals: { Args: { p_password: string }; Returns: Json }
       access_staff_on_duty: {
         Args: { p_date: string; p_password: string }
         Returns: Json
