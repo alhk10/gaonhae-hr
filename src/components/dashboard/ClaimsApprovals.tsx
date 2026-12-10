@@ -165,7 +165,7 @@ const ClaimsApprovals: React.FC = () => {
         ) : (
           <>
             {/* Mobile card layout */}
-            <div className="space-y-2 md:hidden">
+            <div className="space-y-2">
               {pendingClaims.map((claim) => {
                 const isEditing = editingId === claim.id;
                 return (
@@ -234,82 +234,6 @@ const ClaimsApprovals: React.FC = () => {
               })}
             </div>
 
-            {/* Desktop table layout */}
-            <div className="hidden md:block">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Employee</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Amount</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead>Receipt</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pendingClaims.map((claim) => {
-                    const isEditing = editingId === claim.id;
-                    return (
-                      <TableRow key={claim.id}>
-                        <TableCell className="font-medium">{claim.employee}</TableCell>
-                        <TableCell>
-                          {isEditing ? (
-                            <Select value={editData.type} onValueChange={(v) => setEditData(prev => ({ ...prev, type: v }))}>
-                              <SelectTrigger className="h-8 w-[130px]"><SelectValue /></SelectTrigger>
-                              <SelectContent>
-                                {claimTypes.map(ct => (<SelectItem key={ct.id} value={ct.name}>{ct.name}</SelectItem>))}
-                              </SelectContent>
-                            </Select>
-                          ) : (
-                            <Badge variant="outline">{claim.type}</Badge>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {isEditing ? (
-                            <Input type="number" step="0.01" className="h-8 w-[100px]" value={editData.amount} onChange={(e) => setEditData(prev => ({ ...prev, amount: e.target.value }))} />
-                          ) : (
-                            <span className="text-green-600 font-medium">{formatCurrency(claim.amount)}</span>
-                          )}
-                        </TableCell>
-                        <TableCell><div className="text-sm text-muted-foreground">{formatDate(claim.date)}</div></TableCell>
-                        <TableCell>
-                          {isEditing ? (
-                            <Input className="h-8 w-[160px]" value={editData.description} onChange={(e) => setEditData(prev => ({ ...prev, description: e.target.value }))} />
-                          ) : (
-                            <div className="text-sm text-muted-foreground max-w-[200px] truncate">{claim.description || '-'}</div>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {claim.receipt_url ? (
-                            <SignedLink href={claim.receipt_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline flex items-center gap-1">
-                              <ExternalLink className="h-3 w-3" />View
-                            </SignedLink>
-                          ) : <span className="text-muted-foreground">-</span>}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-1">
-                            {isEditing ? (
-                              <>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-50" onClick={saveEdit} disabled={editMutation.isPending}><Check className="h-4 w-4" /></Button>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={cancelEdit} disabled={editMutation.isPending}><X className="h-4 w-4" /></Button>
-                              </>
-                            ) : (
-                              <>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50" onClick={() => startEdit(claim)}><Pencil className="h-4 w-4" /></Button>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-50" onClick={() => handleApprove(claim.id)} disabled={approveMutation.isPending || rejectMutation.isPending}><Check className="h-4 w-4" /></Button>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => handleReject(claim.id)} disabled={approveMutation.isPending || rejectMutation.isPending}><X className="h-4 w-4" /></Button>
-                              </>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
           </>
         )}
       </CardContent>

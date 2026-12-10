@@ -111,77 +111,24 @@ const LeaveApprovals: React.FC = () => {
         ) : (
           <>
             {/* Mobile card layout */}
-            <div className="space-y-2 md:hidden">
+            <div className="space-y-2">
               {pendingLeave.map((leave) => (
-                <div key={leave.id} className="p-2.5 border rounded-lg bg-card space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium text-sm truncate">{leave.employeeName}</span>
-                    <div className="flex items-center gap-0.5 shrink-0">
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-green-600" onClick={() => handleApprove(leave.id)} disabled={approveMutation.isPending || rejectMutation.isPending}>
-                        <Check className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleReject(leave.id)} disabled={approveMutation.isPending || rejectMutation.isPending}>
-                        <X className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 flex-wrap text-xs">
-                    <Badge variant="outline" className="text-[10px]">{leave.type}</Badge>
-                    <span className="font-medium">{leave.days}d</span>
-                    <span className="text-muted-foreground">{formatDate(leave.startDate)} – {formatDate(leave.endDate)}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs">
-                    {leave.reason && <span className="text-muted-foreground truncate">{leave.reason}</span>}
+                <div key={leave.id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm">
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className="text-[10px]">Leave</Badge><span className="font-medium">{leave.employeeName}</span></div>
+                    <p className="text-[11px] break-words"><span className="text-muted-foreground">Request </span>{leave.type} {formatDate(leave.startDate)} – {formatDate(leave.endDate)} ({leave.days} day{Number(leave.days) === 1 ? '' : 's'}){leave.reason ? ` — ${leave.reason}` : ''}</p>
                     {leave.medicalCertificate && (
-                      <a href={leave.medicalCertificate} target="_blank" rel="noopener noreferrer" className="text-blue-600 flex items-center gap-0.5 shrink-0">
-                        <ExternalLink className="h-3 w-3" />MC
-                      </a>
+                      <a href={leave.medicalCertificate} target="_blank" rel="noopener noreferrer" className="text-[11px] text-primary underline">Medical certificate</a>
                     )}
+                  </div>
+                  <div className="flex gap-1 shrink-0">
+                    <Button size="sm" className="h-7 text-xs" onClick={() => handleApprove(leave.id)} disabled={approveMutation.isPending || rejectMutation.isPending}>Approve</Button>
+                    <Button size="sm" variant="outline" className="h-7 text-xs text-destructive" onClick={() => handleReject(leave.id)} disabled={approveMutation.isPending || rejectMutation.isPending}>Reject</Button>
                   </div>
                 </div>
               ))}
             </div>
 
-            {/* Desktop table layout */}
-            <div className="hidden md:block">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Employee</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Period</TableHead>
-                    <TableHead>Days</TableHead>
-                    <TableHead>Reason</TableHead>
-                    <TableHead>MC</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pendingLeave.map((leave) => (
-                    <TableRow key={leave.id}>
-                      <TableCell className="font-medium">{leave.employeeName}</TableCell>
-                      <TableCell><Badge variant="outline">{leave.type}</Badge></TableCell>
-                      <TableCell><div className="text-sm">{formatDate(leave.startDate)} - {formatDate(leave.endDate)}</div></TableCell>
-                      <TableCell><span className="font-medium">{leave.days}</span></TableCell>
-                      <TableCell><div className="text-sm text-muted-foreground max-w-[200px] truncate">{leave.reason || '-'}</div></TableCell>
-                      <TableCell>
-                        {leave.medicalCertificate ? (
-                          <a href={leave.medicalCertificate} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline flex items-center gap-1">
-                            <ExternalLink className="h-3 w-3" />View
-                          </a>
-                        ) : <span className="text-muted-foreground">-</span>}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-50" onClick={() => handleApprove(leave.id)} disabled={approveMutation.isPending || rejectMutation.isPending}><Check className="h-4 w-4" /></Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => handleReject(leave.id)} disabled={approveMutation.isPending || rejectMutation.isPending}><X className="h-4 w-4" /></Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
           </>
         )}
       </CardContent>
