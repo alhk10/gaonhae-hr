@@ -9267,6 +9267,10 @@ export type Database = {
         }
         Returns: Json
       }
+      _impl_resolve_payment_shortage: {
+        Args: { p_action: string; p_note?: string; p_payment_id: string }
+        Returns: undefined
+      }
       _impl_save_studio_rental_agreement_template: {
         Args: { p_actor: string; p_text: string }
         Returns: undefined
@@ -10224,6 +10228,15 @@ export type Database = {
       }
       access_resolve_chat_message: {
         Args: { p_id: string; p_note: string; p_password: string }
+        Returns: undefined
+      }
+      access_resolve_payment_shortage: {
+        Args: {
+          p_action: string
+          p_note?: string
+          p_password: string
+          p_payment_id: string
+        }
         Returns: undefined
       }
       access_review_certificate: {

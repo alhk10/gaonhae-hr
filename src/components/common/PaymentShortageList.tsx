@@ -8,6 +8,8 @@ import { AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { SignedLink } from '@/components/common/SignedMedia';
+import { ApprovalLinksProvider, StudentLink, InvoiceLink } from './approvals/ApprovalLinks';
+import ApprovalMoney, { currencyFor } from './approvals/ApprovalMoney';
 import { formatDateTime } from '@/utils/dateFormat';
 import { currencyForCountry, formatCurrency } from '@/utils/currencyUtils';
 import AccessRecordPaymentDialog from '@/components/grading-list/AccessRecordPaymentDialog';
@@ -38,11 +40,15 @@ const PaymentShortageList: React.FC<Props> = ({ mode, lockedBranchName, excludeI
   const shown = rows.filter((r) => (!lockedBranchName || r.branch_name === lockedBranchName) && !excludeInvoiceIds?.has(r.invoice_id));
   if (shown.length === 0) return null;
 
+  const pwv = sessionStorage.getItem('access_pw_v1') || '';
+  const canResolve = mode === 'superadmin' || !lockedBranchName;
   const resolve = async (r: Row, action: 'accept_scanned' | 'confirm_full' | 'reject') => {
     const label = action === 'accept_scanned' ? 'Accept the scanned amount' : action === 'confirm_full' ? 'Confirm the full amount was paid' : 'Reject this payment';
     if (!window.confirm(`${label} for ${r.invoice_number}?`)) return;
     setBusy(r.payment_id);
-    const { error } = await (supabase as any).rpc('admin_resolve_payment_shortage', { p_payment_id: r.payment_id, p_action: action });
+    const { error } = mode === 'access'
+      ? await (supabase as any).rpc('access_resolve_payment_shortage', { p_password: pwv, p_payment_id: r.payment_id, p_action: action })
+      : await (supabase as any).rpc('admin_resolve_payment_shortage', { p_payment_id: r.payment_id, p_action: action });
     setBusy(null);
     if (error) { toast.error(error.message); return; }
     toast.success('Payment shortage resolved');
@@ -50,33 +56,38 @@ const PaymentShortageList: React.FC<Props> = ({ mode, lockedBranchName, excludeI
   };
 
   return (
-    <Card>
+    <ApprovalLinksProvider><Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-base flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 text-destructive" /> Payment shortages
           <Badge variant="destructive" className="text-[10px]">{shown.length}</Badge>
         </CardTitle>
-        {mode === 'access' && <p className="text-[11px] text-muted-foreground">Only superadmin can approve a shortage. You can record a second payment for the balance.</p>}
+        {!canResolve && <p className="text-[11px] text-muted-foreground">Only superadmin or the all-branch password can approve a shortage. You can record a second payment for the balance.</p>}
       </CardHeader>
       <CardContent className="p-3 pt-0">
         <ul className="divide-y">
           {shown.map((r) => {
             const cur = currencyForCountry(r.country);
             return (
-              <li key={r.payment_id} className="py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm">
-                <span className="text-muted-foreground w-[120px] shrink-0">{formatDateTime(r.created_at)}</span>
-                <span className="font-medium flex-1 min-w-[140px] break-words">{r.student_name}</span>
-                <span className="text-muted-foreground">{r.invoice_number} · {r.branch_name || '—'}</span>
-                <span>Paid {formatCurrency(Number(r.amount), cur)} · Scanned {formatCurrency(Number(r.scanned_amount), cur)}</span>
-                <Badge variant="destructive" className="text-[10px]">Short {formatCurrency(Number(r.shortfall), cur)}</Badge>
-                {r.proof_url && <SignedLink href={r.proof_url} target="_blank" rel="noreferrer" className="text-primary underline text-xs">Proof</SignedLink>}
-                <div className="flex flex-wrap gap-1">
+              <li key={r.payment_id} className="py-2 flex flex-wrap items-start justify-between gap-2 text-sm">
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="outline" className="text-[10px]">Payment shortage</Badge>
+                    <StudentLink name={r.student_name} className="font-medium" />
+                    <InvoiceLink invoiceId={r.invoice_id} invoiceNumber={r.invoice_number} className="text-xs" />
+                    {r.branch_name && <span className="text-xs text-muted-foreground">{r.branch_name}</span>}
+                  </div>
+                  <p className="text-[11px]"><span className="text-muted-foreground">Request </span>Proof shows {formatCurrency(Number(r.scanned_amount), cur)} but {formatCurrency(Number(r.amount), cur)} was recorded — accept the scanned amount, confirm the full amount, or reject</p>
+                  <ApprovalMoney currency={currencyFor(r.country)} paid={r.amount} scanned={r.scanned_amount} balanceDue={r.balance_due} />
+                  <p className="text-[11px] text-muted-foreground">{formatDateTime(r.created_at)}{r.proof_url && <> · <SignedLink href={r.proof_url} target="_blank" rel="noreferrer" className="text-primary underline">Proof</SignedLink></>}</p>
+                </div>
+                <div className="flex flex-wrap gap-1 shrink-0">
                   {mode === 'access' && Number(r.balance_due) > 0.009 && (
-                    <Button size="sm" className="h-7 text-xs" onClick={() => setRecording(r)}>Record Payment</Button>
+                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setRecording(r)}>Record Payment</Button>
                   )}
-                  {mode === 'superadmin' && (<>
+                  {canResolve && (<>
                     <Button size="sm" variant="outline" className="h-7 text-xs" disabled={busy === r.payment_id} onClick={() => resolve(r, 'accept_scanned')}>Accept scanned</Button>
-                    <Button size="sm" variant="outline" className="h-7 text-xs" disabled={busy === r.payment_id} onClick={() => resolve(r, 'confirm_full')}>Confirm full</Button>
+                    <Button size="sm" className="h-7 text-xs" disabled={busy === r.payment_id} onClick={() => resolve(r, 'confirm_full')}>Confirm full</Button>
                     <Button size="sm" variant="destructive" className="h-7 text-xs" disabled={busy === r.payment_id} onClick={() => resolve(r, 'reject')}>Reject</Button>
                   </>)}
                 </div>
@@ -92,7 +103,7 @@ const PaymentShortageList: React.FC<Props> = ({ mode, lockedBranchName, excludeI
           onDone={() => { setRecording(null); qc.invalidateQueries({ queryKey: ['payment-shortages'] }); }}
         />
       )}
-    </Card>
+    </Card></ApprovalLinksProvider>
   );
 };
 
