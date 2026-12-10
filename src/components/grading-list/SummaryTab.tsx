@@ -1,3 +1,4 @@
+import NotificationsList from '@/components/common/approvals/NotificationsList';
 import TrialRequestsList from '@/components/common/TrialRequestsList';
 import PendingApprovalsList from '@/components/common/PendingApprovalsList';
 import OverpaymentRequestsList from '@/components/common/OverpaymentRequestsList';
@@ -347,6 +348,7 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
         Current = active and trial students. Paid / Unpaid / No invoice is based on each student's current-term invoice.
       </p>
 
+      {!lockedBranchName && <NotificationsList mode="access" />}
       <TrialRequestsList mode="access" branchId={lockedBranchId || null} hideWhenEmpty />
       <GradingOverridesList mode="access" hideWhenEmpty />
       <DiscountOverridesList mode="access" hideWhenEmpty />

@@ -4481,6 +4481,28 @@ export type Database = {
           },
         ]
       }
+      notification_seen: {
+        Row: {
+          kind: string
+          ref_id: string
+          seen_at: string
+          seen_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          kind: string
+          ref_id: string
+          seen_at?: string
+          seen_by?: string | null
+        }
+        Update: {
+          kind?: string
+          ref_id?: string
+          seen_at?: string
+          seen_by?: string | null
+        }
+        Relationships: []
+      }
       notification_subscriptions: {
         Row: {
           auth: string
@@ -9395,6 +9417,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      _notif_actor: { Args: { p_password: string }; Returns: string }
       _overpayment_list: { Args: Record<PropertyKey, never>; Returns: Json }
       _overpayment_resolve: {
         Args: {
@@ -12569,6 +12592,15 @@ export type Database = {
       merge_students: {
         Args: { p_drop_ids: string[]; p_keep_id: string }
         Returns: Json
+      }
+      notifications_list: { Args: { p_password?: string }; Returns: Json }
+      notifications_mark_seen: {
+        Args: { p_kind: string; p_password?: string; p_ref_id: string }
+        Returns: undefined
+      }
+      notifications_mark_seen_many: {
+        Args: { p_kind: string; p_password?: string; p_ref_ids: string[] }
+        Returns: number
       }
       partner_create_approved_claim: {
         Args: {

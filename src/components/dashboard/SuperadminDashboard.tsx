@@ -1,3 +1,4 @@
+import NotificationsList from '@/components/common/approvals/NotificationsList';
 import React from 'react';
 import { useSessionState } from '@/hooks/useSessionState';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
@@ -244,6 +245,7 @@ const SuperadminDashboard = () => {
         <FailedScheduleAlerts />
         <UnifiedSubmissionApprovals />
         <PublicHelloCallbackApprovals />
+        <NotificationsList mode="superadmin" />
         {pendingPaymentDeletionsCount > 0 && <PaymentDeletionApprovals />}
         {pendingInvoiceDeletionsCount > 0 && <InvoiceDeletionApprovals />}
         {pendingGradingDeletionsCount > 0 && <GradingDeletionApprovals />}
