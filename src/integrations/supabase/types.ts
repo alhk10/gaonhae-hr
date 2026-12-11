@@ -9458,6 +9458,16 @@ export type Database = {
         Args: { p_student_id: string }
         Returns: string
       }
+      _membership_valid_to: {
+        Args: {
+          p_branch: string
+          p_from: string
+          p_lessons: number
+          p_rule: string
+          p_year: number
+        }
+        Returns: string
+      }
       _next_belt: { Args: { p: string }; Returns: string }
       _next_invoice_number: {
         Args: Record<PropertyKey, never>
