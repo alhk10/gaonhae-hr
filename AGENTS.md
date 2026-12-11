@@ -31,10 +31,10 @@
 - Public catalogue reads use the generated Supabase RPC signature without staff-password arguments, so `/hello` works without an `/access` session.
 - Ticking Ready for grading in /access checks term fees via `access_grading_term_fee_status`; staff may set `grading_registrations.fee_override`, which `hello_grading_eligibility` honours, so fee exceptions are explicit and per term.
 - Grading fee overrides log to `grading_override_log` (via `access_set_ready_for_grading`), visible to superadmin/all-branch.
-- Public branch pickers (/hello, /register, /rental) filter by visitor country via `useLocalBranches` (IP lookup, timezone fallback, 'Show all branches' escape), so families see only their local branches.
-- GST/tax is rounded up to the cent via `taxRound` (JS) / `_tax_floor` (SQL, ceil despite name) and payment comparisons use whole cents, so exact payments never show $0.00 overpayments.
+- Public branch pickers (/hello, /register, /rental) filter by visitor country via `useLocalBranches` (IP lookup, timezone fallback, 'Show all branches' escape).
+- GST/tax is rounded up to the cent via `taxRound` (JS) / `_tax_floor` (SQL, ceil despite name) and payment comparisons use whole cents.
 - Monthly student counts need `_term_coverage` paid weeks over half the month's lesson weeks.
-- Class-fee discounts use `siblingEligible`/`earlyEligible`/`siblingDiscountUsed` in `src/utils/schoolFeePlan.ts` (SQL `sibling_discount_used`), and staff discount overrides are logged via `log_discount_override` into `invoice_discount_override_log`, so every fee path applies the same rules and overrides stay reviewable.
+- Class-fee discounts use `siblingEligible`/`earlyEligible`/`siblingDiscountUsed` in `src/utils/schoolFeePlan.ts` (SQL `sibling_discount_used`), and staff discount overrides are logged via `log_discount_override` into `invoice_discount_override_log`.
 - Multi-branch students: `student_branches` (home = `students.branch_id`); an insert trigger moves invoices home (`issued_at_branch` keeps issuer), entitlements copy `valid_branch_ids` to `branch_scopes`.
 - Limited edition items live in `limited_edition_products` (all-branch password via `access_limited_edition_*`), each backed by a `products` row; /hello orders are `guards_purchases` lines keyed `le:<id>:<design>:<size>`, so they share the Uniforms & Guards list, verification and invoicing.
 - Grading scorecard options are per branch in `grading_branch_score_settings`, changed only via `access_grading_branch_score_settings_set` (all-branch/superadmin), so branch staff can't alter them.
@@ -50,13 +50,13 @@
 - Current term: today's, else latest started, else next.
 - /access Summary approvals: `access_*_decide` RPCs; Staff on duty: `access_staff_on_duty`; shared seen-state: `notification_seen`.
 - Invoice deletions only via `_delete_invoice_with_refund`.
-- /access discount/item-refund approvals: `access_invoice_*_decide` RPCs (SQL `_refund_line_item` mirrors `refundLineItem`), so password sessions need no table access.
-- Item refunds: `lineRefundGross` = `_line_refund_gross`, capped at total.
+- /access discount/item-refund approvals: `access_invoice_*_decide` RPCs (SQL `_refund_line_item` mirrors `refundLineItem`), no table access needed.
+- Item refunds: `lineRefundGross`=`_line_refund_gross`, capped.
 - Term weeks run 7 days from term start (`_term_teaching_weeks` = `termWeeks`); breaks skip Mon–Fri (Monday terms) or 7 full days (others).
 - `_payments_block_duplicate_autoverify`: same-transfer proofs stay pending.
 - 2027 SG membership lives in `student_memberships` (made by `_membership_from_item` on any invoice path; private lessons kept out of class entitlements); 2027 extra early $10 is split by `_split_line_discounts`; Term 1 2027 prepay lock `_prepay_2027_locked` = `taxMode.ts`.
 - /hello Pay on unpaid class invoices calls `hello_apply_prepay_discount` (adds early lines on/before term start, removes them after) with a snapshot in `hello_prepay_adjustments`; leaving without paying calls `hello_revert_prepay_discount`, and stale unpaid snapshots revert after 30 min, so invoices never keep an unpaid discount change.
-- /hello Pay on a 2027 class invoice or a 2027 term cart prompts the SG membership; invoice adds go through `hello_add_membership_to_invoice` with a `hello_membership_adjustments` row that `hello_revert_prepay_discount`/`_prepay_cleanup` undo (after the prepay revert) when unpaid, so unpaid invoices never keep a membership line.
+- /hello pay-time memberships: `hello_add_membership_to_invoice` logs `hello_membership_adjustments`, undone after prepay revert when unpaid.
 - `metadata.manual_early` early rows are never auto-changed.
 - Early per branch: `earlyDiscountForBranch`=`_early_base`; 2027 extra only Term 1 (`_is_2027_t1`).
 - Competition GST is per event (`gst_inclusive`) via `competitionGstTotals`; submissions store gross.
