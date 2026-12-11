@@ -558,7 +558,7 @@ const PaySchoolFeesDialog: React.FC<PaySchoolFeesDialogProps> = ({
   // (full-term plan only)
   const earlyPaymentDiscount = useMemo(() => {
     if (!selectedTerm || feePlan !== 'term') return 0;
-    return earlyPaymentDiscountFor(selectedTerm.start_date, termWeeks, (selectedTerm as any).total_weeks ?? fullTermWeeks);
+    return earlyPaymentDiscountFor(selectedTerm.start_date, termWeeks, (selectedTerm as any).total_weeks ?? fullTermWeeks, undefined, student.branch_id);
   }, [selectedTerm, feePlan, termWeeks, fullTermWeeks]);
 
   // Sibling discount: 4+ paid weeks, once per student per term.
@@ -574,7 +574,7 @@ const PaySchoolFeesDialog: React.FC<PaySchoolFeesDialogProps> = ({
   // Savings shown on the full-term option (regardless of the plan selected)
   const earlyDiscountBase = useMemo(() => {
     if (!selectedTerm) return 0;
-    return earlyPaymentDiscountFor(selectedTerm.start_date, fullTermWeeks, (selectedTerm as any).total_weeks ?? fullTermWeeks);
+    return earlyPaymentDiscountFor(selectedTerm.start_date, fullTermWeeks, (selectedTerm as any).total_weeks ?? fullTermWeeks, undefined, student.branch_id);
   }, [selectedTerm, fullTermWeeks]);
   const termSavings = earlyDiscountBase + siblingAvailable;
 

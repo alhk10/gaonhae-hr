@@ -22,4 +22,7 @@ eq('early not after start', earlyPaymentDiscountFor('2000-01-01', 10, 10), 0);
 eq('2027 full term by 31/12/2026 gets $20', earlyPaymentDiscountFor('2027-01-02', 12, 12, new Date('2026-12-31T12:00:00+08:00')), 20);
 eq('2027 full term on 1/1/2027 gets $10', earlyPaymentDiscountFor('2027-01-02', 12, 12, new Date('2027-01-01T12:00:00+08:00')), 10);
 eq('2027 4 weeks gets no early', earlyPaymentDiscountFor('2027-01-02', 4, 12, new Date('2026-12-20T12:00:00+08:00')), 0);
+eq('Yishun early full term is $5', earlyPaymentDiscountFor('2999-01-01', 10, 10, undefined, 'yishun'), 5);
+eq('Yishun 2027 Term 1 by 31/12/2026 gets $15', earlyPaymentDiscountFor('2027-01-02', 12, 12, new Date('2026-12-31T12:00:00+08:00'), 'yishun'), 15);
+eq('2027 Term 2 gets no extra', earlyPaymentDiscountFor('2027-04-03', 12, 12, new Date('2026-12-20T12:00:00+08:00')), 10);
 if (fail) process.exit(1);

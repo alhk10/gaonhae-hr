@@ -9225,6 +9225,7 @@ export type Database = {
         Returns: number
       }
       _double_promotion_slot: { Args: { p_slot_id: string }; Returns: string }
+      _early_base: { Args: { p_branch_id: string }; Returns: number }
       _external_stock_move: {
         Args: { p_by: string; p_invoice: string; p_sign: number }
         Returns: undefined
@@ -9375,6 +9376,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      _is_2027_t1: { Args: { p_start: string }; Returns: boolean }
       _journal_require_all: { Args: { p_password: string }; Returns: undefined }
       _le_sold: { Args: { p_id: string }; Returns: number }
       _le_sync_invoice: { Args: { p_inv: string }; Returns: undefined }

@@ -25,7 +25,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { getAccessInvoiceCatalog, type AccessInvoiceCatalog } from '@/services/invoiceService';
 import { transformProduct } from '@/services/productService';
-import { siblingDiscountForBranch, siblingEligible, siblingAmountFor, siblingDiscountUsed, earlyPaymentDiscountFor, EARLY_PAYMENT_DISCOUNT, SIBLING_DISCOUNT_PARTIAL, AD_HOC_LESSON_PRODUCT, adHocWeekPrice, classLineUnitPrice } from '@/utils/schoolFeePlan';
+import { siblingDiscountForBranch, siblingEligible, siblingAmountFor, siblingDiscountUsed, earlyPaymentDiscountFor, earlyDiscountForBranch, EARLY_PAYMENT_DISCOUNT, SIBLING_DISCOUNT_PARTIAL, AD_HOC_LESSON_PRODUCT, adHocWeekPrice, classLineUnitPrice } from '@/utils/schoolFeePlan';
 import { canCombineGradingItems } from '@/utils/foundationGrading';
 import { createInvoice, getSiblingDiscount, getInvoiceById, cancelInvoice, deleteInvoice, syncGradingRegistrationsForInvoice, type CreateInvoiceData, type Invoice, type InvoiceItem as ServiceInvoiceItem } from '@/services/invoiceService';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -1164,7 +1164,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       }
     }
 
-    const earlyAmt = selectedCategory?.name === 'Classes' && term ? earlyPaymentDiscountFor((term as any).start_date, newItem.quantity, Number((term as any).total_weeks) || null) : 0;
+    const earlyAmt = selectedCategory?.name === 'Classes' && term ? earlyPaymentDiscountFor((term as any).start_date, newItem.quantity, Number((term as any).total_weeks) || null, undefined, earlyBranch) : 0;
     if (earlyAmt > 0) {
       siblingDiscountType = 'amount'; siblingDiscountValue = (siblingDiscountValue || 0) + earlyAmt;
       toast.info(`Early payment discount of $${earlyAmt.toFixed(2)} auto-applied`);
@@ -1234,7 +1234,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     }
     if (it.early_start && q > 0 && !it.early_forced) {
       const prevE = it.early_value || 0;
-      const e = earlyPaymentDiscountFor(it.early_start, q, it.term_weeks);
+      const e = earlyPaymentDiscountFor(it.early_start, q, it.term_weeks, undefined, earlyBranch);
       if (e !== prevE && !(it.early_removed && e > 0) && (!it.discount_type || it.discount_type === 'amount')) {
         const base = (it.discount_value || 0) - prevE;
         it.early_value = e || undefined;
@@ -1321,10 +1321,10 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     return n;
   };
   const siblingRuleAmount = (it: InvoiceItem) => it.sibling_amount ? siblingAmountFor(it.quantity, it.term_weeks, it.sibling_amount) : 0;
-  const earlyRuleAmount = (it: InvoiceItem) => it.early_start ? earlyPaymentDiscountFor(it.early_start, it.quantity, it.term_weeks) : 0;
+  const earlyRuleAmount = (it: InvoiceItem) => it.early_start ? earlyPaymentDiscountFor(it.early_start, it.quantity, it.term_weeks, undefined, earlyBranch) : 0;
   // Buttons always offered on class lines; outside the rules staff confirm an override.
   const siblingAvailableFor = (it: InvoiceItem) => (!it.sibling_applied && it.sibling_amount) ? (siblingRuleAmount(it) || Math.min(SIBLING_DISCOUNT_PARTIAL, it.sibling_amount)) : 0;
-  const earlyAvailableFor = (it: InvoiceItem) => (!it.early_value && it.early_start) ? (earlyRuleAmount(it) || EARLY_PAYMENT_DISCOUNT) : 0;
+  const earlyAvailableFor = (it: InvoiceItem) => (!it.early_value && it.early_start) ? (earlyRuleAmount(it) || earlyDiscountForBranch(earlyBranch)) : 0;
   const setLineExtra = (index: number, kind: 'sibling' | 'early', on: boolean, customAmt?: number) => {
     const cur = items[index]; const m = manualOf(cur);
     const amt = on ? (kind === 'sibling' ? siblingAvailableFor(cur) : (customAmt && customAmt > 0 ? Math.round(customAmt * 100) / 100 : earlyAvailableFor(cur))) : 0;
@@ -1631,6 +1631,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   }, [editCountry, editItems, branchTerms, invoice]);
   const editTaxRatePct = editCountry ? (COUNTRY_TAX_RATES[editCountry] ?? DEFAULT_TAX_RATE) : DEFAULT_TAX_RATE;
 
+  const earlyBranch: string | undefined = (formData as any)?.branch_id || (invoice as any)?.branch_id || undefined;
   const recalcItem = (item: EditableItem): EditableItem => {
     const rate = editTaxRatePct / 100;
     const gross = item.quantity * item.unit_price;
@@ -1728,7 +1729,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   const term4 = useMemo(() => branchTerms.find(t => /term\s*4/i.test(t.name || '') && String(t.start_date || '').startsWith('2026')), [branchTerms]);
   const addStandaloneEarlyEdit = () => {
     if (!term4 || !discountProductIds.early) return;
-    const amt = EARLY_PAYMENT_DISCOUNT;
+    const amt = earlyDiscountForBranch(earlyBranch);
     setEditItems(prev => [...prev, recalcItem({ id: `new_early_sa_${Date.now()}`, isNew: true, product_id: discountProductIds.early!, product_name: `${term4.name} Early Payment Discount`, description: `${term4.name} Early Payment Discount`, quantity: 1, unit_price: -amt, tax_rate: 0, tax_amount: 0, total_amount: -amt, category_name: 'Discount', metadata: { discount_kind: 'early', manual_early: true, standalone: true, discount_term_id: term4.id } })]);
     logDiscountOverride(`Staff added manual ${term4.name} early payment discount line (edit)`, amt, 'Early Payment Discount', term4.id);
   };
@@ -1750,7 +1751,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   }, [(invoice as any)?.id]);
   const editLineTerm = (item: EditableItem): any => { const tid = item.metadata?.term_id; return tid ? branchTerms.find(t => t.id === tid) : undefined; };
   const editHasDiscount = (item: EditableItem, kind: 'early' | 'sibling') => editItems.some(x => x.metadata?.discount_kind === kind && x.metadata?.discount_for_item === item.id);
-  const editEarlyAvailable = (item: EditableItem) => (!item.isNew && !item.metadata?.discount_kind && editLineTerm(item) && discountProductIds.early && !editHasDiscount(item, 'early')) ? EARLY_PAYMENT_DISCOUNT : 0;
+  const editEarlyAvailable = (item: EditableItem) => (!item.isNew && !item.metadata?.discount_kind && editLineTerm(item) && discountProductIds.early && !editHasDiscount(item, 'early')) ? earlyDiscountForBranch(earlyBranch) : 0;
   const editSiblingAvailable = (item: EditableItem) => {
     if (item.isNew || item.metadata?.discount_kind || !editLineTerm(item) || !discountProductIds.sibling || !(editSiblingAmount > 0) || editHasDiscount(item, 'sibling')) return 0;
     const t = editLineTerm(item); return siblingAmountFor(item.quantity, Number(t.total_weeks) || null, editSiblingAmount) || Math.min(SIBLING_DISCOUNT_PARTIAL, editSiblingAmount);
@@ -1758,8 +1759,8 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   const addEditDiscount = (item: EditableItem, kind: 'early' | 'sibling', customAmt?: number) => {
     const t = editLineTerm(item); if (!t) return;
     const tw = Number(t.total_weeks) || null;
-    const amt = kind === 'early' ? (customAmt && customAmt > 0 ? Math.round(customAmt * 100) / 100 : EARLY_PAYMENT_DISCOUNT) : editSiblingAvailable(item);
-    const inRule = kind === 'early' ? earlyPaymentDiscountFor(t.start_date, item.quantity, tw) > 0 : siblingAmountFor(item.quantity, tw, editSiblingAmount) > 0;
+    const amt = kind === 'early' ? (customAmt && customAmt > 0 ? Math.round(customAmt * 100) / 100 : earlyDiscountForBranch(earlyBranch)) : editSiblingAvailable(item);
+    const inRule = kind === 'early' ? earlyPaymentDiscountFor(t.start_date, item.quantity, tw, undefined, earlyBranch) > 0 : siblingAmountFor(item.quantity, tw, editSiblingAmount) > 0;
     const label = kind === 'early' ? 'Early Payment Discount' : 'Sibling Discount';
     const apply = () => setEditItems(prev => {
       const idx = prev.findIndex(x => x.id === item.id);

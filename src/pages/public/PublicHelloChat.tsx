@@ -1540,7 +1540,7 @@ const PublicHelloChat: React.FC = () => {
       const partialLine = !!fullWeeks && weeks < fullWeeks;
       const siblingForLine = showTerms && (partialLine || !(d.termId && siblingUsedTerms[d.termId])) ? siblingAmountFor(weeks, fullWeeks, siblingDiscount || 0) : 0;
       const planDiscount = showTerms
-        ? (plan === 'term' ? earlyPaymentDiscountFor(term?.start_date, weeks, term?.total_weeks) : 0) + siblingForLine
+        ? (plan === 'term' ? earlyPaymentDiscountFor(term?.start_date, weeks, term?.total_weeks, undefined, branchId) : 0) + siblingForLine
         : 0;
       newCart.push({
         product: p,
@@ -2771,6 +2771,7 @@ const PublicHelloChat: React.FC = () => {
                         isLessonCategory={payCategory?.id === SCHOOL_FEES_CATEGORY_ID}
                         isSchoolFees={payCategory?.id === SCHOOL_FEES_CATEGORY_ID}
                         siblingDiscount={siblingDiscount}
+                        earlyBranch={branchId}
                         siblingUsedTerms={siblingUsedTerms}
                         lockedPlans={lockedPlans}
                         studentId={matched?.id || null}
@@ -3580,12 +3581,13 @@ const ProductRow: React.FC<{
   isLessonCategory?: boolean;
   isSchoolFees?: boolean;
   siblingDiscount?: number;
+  earlyBranch?: string;
   siblingUsedTerms?: Record<string, boolean>;
   lockedPlans?: Record<string, FeePaymentPlan | null>;
   studentId?: string | null;
   draft?: RowDraftShape;
   onDraftChange: (d: RowDraftShape) => void;
-}> = ({ product, branchCountry, terms, defaultGender, isLessonCategory, isSchoolFees, siblingDiscount: siblingDiscountRaw = 0, siblingUsedTerms = {}, lockedPlans = {}, studentId, draft, onDraftChange }) => {
+}> = ({ product, branchCountry, terms, defaultGender, isLessonCategory, isSchoolFees, siblingDiscount: siblingDiscountRaw = 0, earlyBranch, siblingUsedTerms = {}, lockedPlans = {}, studentId, draft, onDraftChange }) => {
   const sizes = product.requires_size ? (product.available_sizes || getVariantArray(product, 'sizes')) : [];
   const colors = getVariantArray(product, 'colors');
   const genders = getVariantArray(product, 'genders');
@@ -3694,7 +3696,7 @@ const ProductRow: React.FC<{
                 const locked = d.termId ? lockedPlans[d.termId] : null;
                 const plan: FeePaymentPlan = locked === 'four_weeks' ? 'four_weeks' : (d.plan || 'term');
                 const siblingDiscount = d.termId && siblingUsedTerms[d.termId] ? 0 : siblingDiscountRaw;
-                const early = earlyPaymentDiscountFor(selectedTerm?.start_date, termWeeks, selectedTerm?.total_weeks);
+                const early = earlyPaymentDiscountFor(selectedTerm?.start_date, termWeeks, selectedTerm?.total_weeks, undefined, earlyBranch);
                 const fourWeekTotal = Math.max(0, weekly * FOUR_WEEK_WEEKS - (siblingDiscount || 0));
                 const termTotal = Math.max(0, weekly * termWeeks - early - (siblingDiscount || 0));
                 return (

@@ -14,6 +14,12 @@ export type FeePaymentPlan = 'four_weeks' | 'term';
 
 export const FOUR_WEEK_WEEKS = 4;
 export const EARLY_PAYMENT_DISCOUNT = 10;
+export const EARLY_PAYMENT_DISCOUNT_YISHUN = 5;
+/** Early payment amount per child for a branch (Yishun $5, others $10). Mirrors SQL `_early_base`. */
+export const earlyDiscountForBranch = (branch?: string | null): number =>
+  (branch || '').toLowerCase().includes('yishun') ? EARLY_PAYMENT_DISCOUNT_YISHUN : EARLY_PAYMENT_DISCOUNT;
+/** 2027 Term 1 = a term starting in January 2027. Mirrors SQL `_is_2027_t1`. */
+export const is2027Term1 = (start?: string | null): boolean => !!start && start.slice(0, 7) === '2027-01';
 export const SIBLING_DISCOUNT_DEFAULT = 20;
 export const SIBLING_DISCOUNT_YISHUN = 10;
 
@@ -37,15 +43,15 @@ export const EARLY_2027_EXTRA = 10;
 const sgToday = (now: Date) => now.toLocaleDateString('en-CA', { timeZone: 'Asia/Singapore' });
 
 /** $10 off a full 10/12-week term paid on or before the term start date, plus $10 for 2027 terms by 31/12/2026. Mirrors SQL `_hello_allowed_discounts`. */
-export const earlyPaymentDiscountFor = (termStartDate: string | null | undefined, weeks: number, termWeeks: number | null | undefined, now: Date = new Date()): number => {
+export const earlyPaymentDiscountFor = (termStartDate: string | null | undefined, weeks: number, termWeeks: number | null | undefined, now: Date = new Date(), branch?: string | null): number => {
   if (!termStartDate || !earlyTermWeeksOk(weeks, termWeeks)) return 0;
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
   const start = new Date(termStartDate);
   start.setHours(0, 0, 0, 0);
   if (today > start) return 0;
-  const extra = termStartDate.slice(0, 4) === '2027' && sgToday(now) <= EARLY_2027_DEADLINE ? EARLY_2027_EXTRA : 0;
-  return EARLY_PAYMENT_DISCOUNT + extra;
+  const extra = is2027Term1(termStartDate) && sgToday(now) <= EARLY_2027_DEADLINE ? EARLY_2027_EXTRA : 0;
+  return earlyDiscountForBranch(branch) + extra;
 };
 
 /** Sibling / family discount needs at least 4 paid weeks on the line. */
