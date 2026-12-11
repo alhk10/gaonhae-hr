@@ -28,6 +28,7 @@ import { Lock, Unlock, Trash2, Pencil, Download, CheckCircle, XCircle, Award, Al
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import AttendanceTab from '@/components/attendance/AttendanceTab';
+import AccessNoticesTab from '@/components/access/AccessNoticesTab';
 import LessonPlanTab from '@/components/lessonPlan/LessonPlanTab';
 import RefundAsCreditDialog from '@/components/sales/RefundAsCreditDialog';
 import StatusBadge, { normalizeStatus } from '@/components/grading-list/StatusBadge';
@@ -1576,7 +1577,7 @@ const PublicGradingList: React.FC = () => {
             viewOnly
           />
         ) : (
-        <Tabs value={!isAllBranch && ['rental', 'external-invoices', 'ai-document', 'finance', 'passwords'].includes(activeTab) ? 'summary' : activeTab} onValueChange={setActiveTab} className="w-full">
+        <Tabs value={!isAllBranch && ['rental', 'external-invoices', 'ai-document', 'finance', 'passwords', 'notices'].includes(activeTab) ? 'summary' : activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="flex w-full flex-wrap h-auto justify-start gap-1 p-1 [&>button]:whitespace-normal [&>button]:text-center [&>button]:leading-tight [&>button]:min-w-[5.5rem] [&>button]:flex-1 [&>button]:basis-auto [&>button]:py-1.5">
             <TabsTrigger value="summary">Summary</TabsTrigger>
             <TabsTrigger value="students">Students</TabsTrigger>
@@ -1592,6 +1593,7 @@ const PublicGradingList: React.FC = () => {
             {isAllBranch && <TabsTrigger value="finance">Finance</TabsTrigger>}
             {isAllBranch && <TabsTrigger value="ai-document">AI Poster Maker</TabsTrigger>}
             {isAllBranch && <TabsTrigger value="passwords">Passwords</TabsTrigger>}
+            {isAllBranch && <TabsTrigger value="notices">Notices</TabsTrigger>}
             <TabsTrigger value="faq">FAQ</TabsTrigger>
           </TabsList>
           <TabsContent value="faq" className="mt-4"><FaqTab /></TabsContent>
@@ -1604,6 +1606,7 @@ const PublicGradingList: React.FC = () => {
             />
           </TabsContent>
           {isAllBranch && <TabsContent value="passwords" className="mt-4"><PasswordManagerTab branches={(publicBranches as any[]).map((b) => ({ id: b.id, name: b.name }))} /></TabsContent>}
+ {isAllBranch && <TabsContent value="notices" className="mt-4"><AccessNoticesTab branches={(publicBranches as any[]).map((b) => ({ id: b.id, name: b.name }))} /></TabsContent>}
           {isAllBranch && <TabsContent value="finance" className="mt-4"><FinanceTab branches={(publicBranches as any[]).map((b) => ({ id: b.id, name: b.name }))} /></TabsContent>}
           <TabsContent value="external-invoices" className="mt-4">
             <ExternalInvoicesTab branchFilter={branchFilter} lockedBranchId={lockedBranchId ?? undefined} canEdit={editMode} />

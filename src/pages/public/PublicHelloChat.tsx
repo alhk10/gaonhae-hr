@@ -88,6 +88,7 @@ import {
   type FeePaymentPlan,
 } from '@/utils/schoolFeePlan';
 import { isBlockedEmail, BLOCKED_EMAIL_MESSAGE } from '@/utils/blockedEmails';
+import HelloNoticesPopup from '@/components/hello/HelloNoticesPopup';
 import LimitedEditionPopup from '@/components/hello/LimitedEditionPopup';
 import MembershipPopup from '@/components/hello/MembershipPopup';
 import { getPublicLimitedEditions } from '@/services/limitedEditionService';
@@ -2061,6 +2062,17 @@ const PublicHelloChat: React.FC = () => {
                   const r = await refetchPastInvoices();
                   const inv = (r.data?.invoices || []).find((i) => i.id === invoiceId);
                   if (inv && Number(inv.balance_due) > 0.009) startPayInvoices([inv]);
+                }}
+              />
+              <HelloNoticesPopup
+                enabled={!showOutstandingPopup && !showGradingReadyPopup && !showCardPopup && !membershipShowing}
+                studentKey={matched.id}
+                branchId={branchId}
+                onOrder={async (productId) => {
+                  const { data } = await supabase.from('products').select('category_id').eq('id', productId).maybeSingle();
+                  const cat = CATEGORIES.find((c) => c.id === (data as any)?.category_id);
+                  if (cat) { setPayCategory(cat); setCart([]); goTo('payment_products'); }
+                  else toast.error('Please choose this item from the Pay menu');
                 }}
               />
               <LimitedEditionPopup

@@ -10113,6 +10113,49 @@ export type Database = {
         Args: { p_branch_id: string; p_muted?: boolean; p_password: string }
         Returns: boolean
       }
+      access_notice_delete: {
+        Args: { p_id: string; p_password: string }
+        Returns: undefined
+      }
+      access_notice_set_active: {
+        Args: { p_active: boolean; p_id: string; p_password: string }
+        Returns: undefined
+      }
+      access_notice_upsert: {
+        Args: { p_password: string; p_row: Json }
+        Returns: string
+      }
+      access_notices_list: {
+        Args: { p_password: string }
+        Returns: {
+          attachment_name: string | null
+          attachment_url: string | null
+          content: string | null
+          created_at: string | null
+          created_by_branch_id: string | null
+          created_by_email: string
+          delete_on: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean | null
+          link: string | null
+          payment_amount: number | null
+          payment_product_id: string | null
+          payment_variant: string | null
+          subject: string
+          target_age_max: number | null
+          target_age_min: number | null
+          target_belt_levels: string[] | null
+          target_branches: string[] | null
+          updated_at: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "notices"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       access_ops_approvals: { Args: { p_password: string }; Returns: Json }
       access_ops2_approvals: { Args: { p_password: string }; Returns: Json }
       access_overpayment_decide: {
@@ -11963,6 +12006,23 @@ export type Database = {
           product_id: string
           remaining: number
           sizes: string[]
+        }[]
+      }
+      get_public_notices: {
+        Args: { p_branch_id: string }
+        Returns: {
+          attachment_name: string
+          attachment_url: string
+          content: string
+          created_at: string
+          id: string
+          image_url: string
+          link: string
+          payment_amount: number
+          payment_product_id: string
+          payment_variant: string
+          product_name: string
+          subject: string
         }[]
       }
       get_public_payment_options: {

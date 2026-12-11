@@ -59,3 +59,4 @@
 - `metadata.manual_early` early rows are never auto-changed.
 - Early per branch: `earlyDiscountForBranch`=`_early_base`; 2027 extra only Term 1 (`_is_2027_t1`).
 - Competition GST is per event (`gst_inclusive`) via `competitionGstTotals`; submissions store gross.
+- /access Notices tab (all-branch password) manages `notices` via `access_notice_*` RPCs; /hello shows them via `get_public_notices`, so password sessions need no table access.
