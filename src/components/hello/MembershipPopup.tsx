@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -24,6 +24,7 @@ const MembershipPopup: React.FC<Props> = ({ enabled, sessionId, studentId, stude
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [picked, setPicked] = useState<MembershipTier | null>(null);
   const [saving, setSaving] = useState(false);
+  const queryClient = useQueryClient();
   const { data, refetch } = useQuery({
     queryKey: ['hello-membership', sessionId, studentId],
     queryFn: async () => {
@@ -46,6 +47,7 @@ const MembershipPopup: React.FC<Props> = ({ enabled, sessionId, studentId, stude
     toast.success(`Membership added to ${res?.invoice_number}`);
     setDismissed(studentId);
     void refetch();
+    void queryClient.invalidateQueries({ queryKey: ['hello-membership-offer'] });
     onAdded(res?.invoice_id);
   };
 

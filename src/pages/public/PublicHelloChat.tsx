@@ -498,10 +498,18 @@ const PublicHelloChat: React.FC = () => {
     enabled: !!sessionId && !!matched?.id,
     retry: false,
   });
-  const [membershipLaterFor, setMembershipLaterFor] = useState<string | null>(null);
+  // "Later" skips only the current payment action, never the rest of the visit.
+  const feesSkipMembershipRef = useRef(false);
+  const ensureMembershipEligible = async (): Promise<boolean> => {
+    if (!sessionId || !matched?.id) return false;
+    try {
+      const r = await refetchMembershipOffer();
+      return !!(r.data ?? membershipOffer)?.eligible;
+    } catch { return !!membershipOffer?.eligible; }
+  };
   const [membershipAsk, setMembershipAsk] = useState<null | { kind: 'invoices'; invoices: ChatInvoice[] } | { kind: 'fees'; withSchedule: boolean } | { kind: 'fees-start' }>(null);
   const [membershipSaving, setMembershipSaving] = useState(false);
-  const membershipPromptAllowed = !!membershipOffer?.eligible && !!matched?.id && membershipLaterFor !== matched.id;
+  const membershipPromptAllowed = !!membershipOffer?.eligible && !!matched?.id;
   const { data: pastInvoices, isLoading: pastInvoicesLoading, refetch: refetchPastInvoices } = useQuery({
     queryKey: ['hello-past-invoices', sessionId, matched?.id],
     queryFn: () => getChatInvoices(sessionId!, matched!.id),
@@ -1268,12 +1276,12 @@ const PublicHelloChat: React.FC = () => {
 
   const is2027ClassInvoice = (inv: ChatInvoice) =>
     (inv.items || []).some((it) => !!it.metadata?.term_id && /2027/.test(`${it.term_info ?? ''} ${it.description ?? ''}`));
-  const startPayInvoices = (invoices: ChatInvoice[]) => {
+  const startPayInvoices = async (invoices: ChatInvoice[]) => {
     const hasMembershipLine = invoices.some((inv) => (inv.items || []).some((it) => {
       const md: any = it.metadata || {};
       return !!md.membership_tier || !!md.product_metadata?.membership_tier || /membership/i.test(it.description || '');
     }));
-    if (membershipPromptAllowed && !hasMembershipLine && invoices.some(is2027ClassInvoice)) {
+    if (!hasMembershipLine && invoices.some(is2027ClassInvoice) && await ensureMembershipEligible()) {
       setOutstandingDismissedFor(matched?.id ?? null);
       setMembershipAsk({ kind: 'invoices', invoices });
       return;
@@ -1599,9 +1607,10 @@ const PublicHelloChat: React.FC = () => {
     setPayCategory(cat); setCart([]); goTo('payment_products');
   };
   // Ask about the 2027 membership as soon as Pay Term Fees is clicked.
-  const startPayTermFees = () => {
+  const startPayTermFees = async () => {
     feesMembershipRef.current = null;
-    if (membershipPromptAllowed) { setMembershipAsk({ kind: 'fees-start' }); return; }
+    feesSkipMembershipRef.current = false;
+    if (await ensureMembershipEligible()) { setMembershipAsk({ kind: 'fees-start' }); return; }
     openTermFees();
   };
   const handleMembershipPick = async (tier: MembershipTier) => {
@@ -1638,14 +1647,14 @@ const PublicHelloChat: React.FC = () => {
   };
   const handleMembershipLater = () => {
     const ask = membershipAsk; if (!ask) return;
-    setMembershipLaterFor(matched?.id ?? null);
     setMembershipAsk(null);
+    if (ask.kind === 'fees-start') feesSkipMembershipRef.current = true;
     if (ask.kind === 'fees-start') openTermFees();
     else if (ask.kind === 'fees') handleFeesContinue(ask.withSchedule, true);
     else openPayInvoices(ask.invoices);
   };
   const handleFeesContinue = (withSchedule: boolean, skipMembership = false) => {
-    if (!skipMembership && !isGradingMatched && membershipPromptAllowed && !feesMembershipRef.current) {
+    if (!skipMembership && !isGradingMatched && membershipPromptAllowed && !feesMembershipRef.current && !feesSkipMembershipRef.current) {
       const draft = buildProductCart();
       const term = draft?.find(c => !!c.termId);
       const t = term ? chatTerms.find(x => x.term_id === term.termId) : undefined;
