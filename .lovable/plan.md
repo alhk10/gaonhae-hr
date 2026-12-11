@@ -10,12 +10,12 @@
 ## Steps
 1. Trace how each path makes and changes a Term 1 2027 invoice, and compare it with the saved rows:
    - /hello: choose a term, membership prompt, early and prepay discounts, sibling discount, checkout, proof scan, auto-verify, membership record.
-   - /hello paying an existing invoice: prepay add and revert, membership add and revert after 30 minutes.
+   - /hello outstanding invoice payment: the Outstanding invoices pop-up (after notices), Pay and Pay now, the membership prompt or skipping it when a membership line exists, prepay discount added or removed by the term start date, the amount shown versus the saved balance, using student credit, partial and split payments, proof upload and scan, auto-verify to the cent, shortage and overpayment queues, and putting the invoice back to how it was if the family leaves without paying, including the 30-minute cleanup.
    - /access: Create invoice, Pay School Fees, Edit invoice (full edit and the version that needs approval), recording a payment.
 2. Find the cause of the double-counted discount lines. The likely place is the step that splits discounts into their own lines, when the invoice was made with the discount already inside the class line. Fix it so the class line always keeps the full price, and the GST is worked out after the discount, as the rule already says.
 3. Repair the lines on the affected invoices so they add up to the saved total. Do not change any invoice total, payment or paid status. Log every change and check again that no invoice has lines that don't add up.
-4. Add regression tests for: a manual invoice with Sibling, Early and 2027 Early discounts; Yishun's S$5 early and S$10 sibling; a 4-week plan; a /hello checkout with a membership; prepay revert after the term starts.
-5. Check the screens in the preview: a /hello Term 1 checkout and the pay-existing-invoice flow, plus the invoice PDF. Staff screens can only be checked through data and tests, because a signed-in preview isn't available for this project.
+4. Add regression tests for: a manual invoice with Sibling, Early and 2027 Early discounts; Yishun's S$5 early and S$10 sibling; a 4-week plan; a /hello checkout with a membership; prepay revert after the term starts; an outstanding invoice paid in two parts; a staff membership line left unchanged when the family leaves without paying.
+5. Check the screens in the preview: a /hello Term 1 checkout and the outstanding-invoice payment flow (for example AARI's INV-202612-0121), plus the invoice PDF. Staff screens can only be checked through data and tests, because a signed-in preview isn't available for this project.
 
 ## Technical details
 - Check every Term 1 2027 invoice for: sum of line totals = invoice total, sum of line GST = invoice GST, coverage start and end on 02/01/2027 to 26/03/2027.
