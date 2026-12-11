@@ -4,6 +4,7 @@ import {
   invoiceEditTotals,
   recalcInvoiceEditLine,
   savedLineTaxInclusive,
+  staffExclusiveLineAfterDiscounts,
 } from './invoiceEditLine';
 
 // INV-202612-0380: prepaid Term 1 class, membership and two linked discounts.
@@ -65,5 +66,14 @@ assert.equal(editedInclusive.tax_amount, 6.61);
 // Older saved lines without a flag are still recognised from their own amounts.
 assert.equal(savedLineTaxInclusive({ quantity: 1, unit_price: 100, tax_amount: 8.26, total_amount: 100 }, false), true);
 assert.equal(savedLineTaxInclusive({ quantity: 1, unit_price: 100, tax_amount: 9, total_amount: 109 }, true), false);
+
+// INV-202612-0121: /hello adds two $10 early discounts to a staff-made line.
+assert.deepEqual(staffExclusiveLineAfterDiscounts(12, 48.75, -20, 9), {
+  gross: 585, net: 565, tax: 50.85, total: 635.85,
+}, 'staff class line and header GST must use the same after-discount basis');
+assert.equal(635.85 - 20, 615.85, 'line totals add up to the amount payable');
+assert.deepEqual(staffExclusiveLineAfterDiscounts(12, 48.75, 0, 9), {
+  gross: 585, net: 585, tax: 52.65, total: 637.65,
+}, 'unpaid restoration returns the original line exactly');
 
 console.log('invoiceEditLine tests passed');

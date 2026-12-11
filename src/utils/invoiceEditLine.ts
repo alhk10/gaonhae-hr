@@ -68,6 +68,14 @@ export function inferInvoiceEditDiscount(line: InvoiceEditLineLike, inclusive: b
   return { discount_type: 'amount' as const, discount_value: Math.round((gross - net) * 100) / 100 };
 }
 
+/** Mirrors hello_apply_prepay_discount for staff-created exclusive class lines. */
+export function staffExclusiveLineAfterDiscounts(quantity: number, unitPrice: number, linkedDiscountTotal: number, taxRatePct: number) {
+  const gross = Math.round(quantity * unitPrice * 100) / 100;
+  const net = Math.max(0, gross + linkedDiscountTotal);
+  const tax = taxRound(net * taxRatePct / 100);
+  return { gross, net, tax, total: Math.round((gross + tax) * 100) / 100 };
+}
+
 export function recalcInvoiceEditLine<T extends InvoiceEditLineLike>(item: T, taxRatePct: number, fallbackInclusive: boolean): T {
   const inclusive = item.tax_inclusive ?? explicitLineTaxInclusive(item.metadata) ?? fallbackInclusive;
   const rate = taxRatePct / 100;
@@ -80,11 +88,13 @@ export function recalcInvoiceEditLine<T extends InvoiceEditLineLike>(item: T, ta
     const lineSubtotal = net / (1 + rate);
     return { ...item, tax_inclusive: true, tax_rate: rate, tax_amount: taxRound(net - lineSubtotal), total_amount: net };
   }
-  const lineTax = taxRound(net * rate);
   // /hello stores exclusive lines before GST; its linked Discount rows and the
   // invoice-level GST produce the final total. Staff invoices store GST in total.
-  const total = item.metadata?.source === 'public_hello_chat' ? net : net + lineTax;
-  return { ...item, tax_inclusive: false, tax_rate: rate, tax_amount: lineTax, total_amount: Math.round(total * 100) / 100 };
+  if (item.metadata?.source === 'public_hello_chat') {
+    return { ...item, tax_inclusive: false, tax_rate: rate, tax_amount: taxRound(net * rate), total_amount: net };
+  }
+  const staffLine = staffExclusiveLineAfterDiscounts(item.quantity, item.unit_price, -discountAmount, taxRatePct);
+  return { ...item, tax_inclusive: false, tax_rate: rate, tax_amount: staffLine.tax, total_amount: staffLine.total };
 }
 
 /** Supports old exclusive class lines and inclusive membership lines together. */

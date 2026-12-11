@@ -7,3 +7,10 @@
 - [x] Mark as seen for trial requests, auto-verified payments and chat callbacks (Notifications card, both pages)
 - [x] Equal control: withdrawals, payment, grading and submission deletions, leave, claims, stock transfers, student merges, booking changes and purchase orders now decidable by Hp97533488 in /access Summary
 
+# Roadmap — 2027 Term 1 payment audit
+- [x] Repair double-counted discounts on staff-made invoices without changing totals or payments
+- [x] Verify /hello outstanding-invoice sign-in, membership prompt, PDF, prepay total and unpaid restoration
+- [x] Keep staff-created class-line GST aligned with prepay discounts and restore it exactly on exit
+- [x] Verify two-part payment recalculation and remove temporary test data
+- [x] Add and run invoice/discount regression tests and typecheck
+
