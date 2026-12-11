@@ -3697,7 +3697,9 @@ const ProductRow: React.FC<{
                 const plan: FeePaymentPlan = locked === 'four_weeks' ? 'four_weeks' : (d.plan || 'term');
                 const siblingDiscount = d.termId && siblingUsedTerms[d.termId] ? 0 : siblingDiscountRaw;
                 const early = earlyPaymentDiscountFor(selectedTerm?.start_date, termWeeks, selectedTerm?.total_weeks, undefined, earlyBranch);
-                const fourWeekTotal = Math.max(0, weekly * FOUR_WEEK_WEEKS - (siblingDiscount || 0));
+                const fullW = selectedTerm?.remaining_weeks ?? selectedTerm?.total_weeks ?? null;
+                const sib4 = siblingAmountFor(FOUR_WEEK_WEEKS, fullW, siblingDiscountRaw || 0);
+                const fourWeekTotal = Math.max(0, weekly * FOUR_WEEK_WEEKS - sib4);
                 const termTotal = Math.max(0, weekly * termWeeks - early - (siblingDiscount || 0));
                 return (
                   <div className="space-y-1.5">
