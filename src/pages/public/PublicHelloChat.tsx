@@ -1268,7 +1268,11 @@ const PublicHelloChat: React.FC = () => {
   const is2027ClassInvoice = (inv: ChatInvoice) =>
     (inv.items || []).some((it) => !!it.metadata?.term_id && /2027/.test(`${it.term_info ?? ''} ${it.description ?? ''}`));
   const startPayInvoices = (invoices: ChatInvoice[]) => {
-    if (membershipPromptAllowed && invoices.some(is2027ClassInvoice)) {
+    const hasMembershipLine = invoices.some((inv) => (inv.items || []).some((it) => {
+      const md: any = it.metadata || {};
+      return !!md.membership_tier || !!md.product_metadata?.membership_tier || /membership/i.test(it.description || '');
+    }));
+    if (membershipPromptAllowed && !hasMembershipLine && invoices.some(is2027ClassInvoice)) {
       setOutstandingDismissedFor(matched?.id ?? null);
       setMembershipAsk({ kind: 'invoices', invoices });
       return;
