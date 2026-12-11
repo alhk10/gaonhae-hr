@@ -7,6 +7,15 @@ import { markMembershipLesson, type StudentMembership } from '@/services/members
 
 const label = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
+/** Tier colours: Basic slate, Silver grey, Gold amber, Platinum dark indigo. */
+export const TIER_CLASSES: Record<string, string> = {
+  basic: 'border-slate-400 bg-slate-100 text-slate-700',
+  silver: 'border-gray-300 bg-gradient-to-r from-gray-100 to-gray-300 text-gray-800',
+  gold: 'border-amber-500 bg-amber-100 text-amber-800',
+  platinum: 'border-indigo-950 bg-indigo-950 text-white',
+};
+export const tierClass = (t?: string | null) => TIER_CLASSES[(t || '').toLowerCase()] || 'border-muted bg-muted text-foreground';
+
 /** 2027 membership tier with private lessons left and expiry; staff mark lessons used. */
 const MembershipBadge: React.FC<{ m: StudentMembership; canEdit: boolean; onChanged: () => void }> = ({ m, canEdit, onChanged }) => {
   const [busy, setBusy] = useState(false);
@@ -18,11 +27,11 @@ const MembershipBadge: React.FC<{ m: StudentMembership; canEdit: boolean; onChan
     finally { setBusy(false); }
   };
   const text = m.private_lessons_total > 0 ? `${label(m.tier)} · ${left}/${m.private_lessons_total} PL` : `${label(m.tier)} member`;
-  if (m.private_lessons_total === 0) return <span className="rounded-full border px-2 py-0.5 text-[10px] font-medium">{text}</span>;
+  if (m.private_lessons_total === 0) return <span className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${tierClass(m.tier)}`}>{text}</span>;
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className="rounded-full border border-primary/40 bg-primary/5 px-2 py-0.5 text-[10px] font-medium text-primary">{text}</button>
+        <button type="button" className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${tierClass(m.tier)}`}>{text}</button>
       </PopoverTrigger>
       <PopoverContent className="w-64 text-xs space-y-2">
         <div className="font-medium">2027 {label(m.tier)} Membership</div>

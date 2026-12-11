@@ -33,6 +33,8 @@ import { buildProgressReportPdf } from '@/utils/progressCardPdf';
 import { FileText } from 'lucide-react';
 import StudentProfileDialog from '@/components/grading-list/StudentProfileDialog';
 import StudentNameButton from '@/components/grading-list/StudentNameButton';
+import MembershipBadge from '@/components/grading-list/MembershipBadge';
+import { listMemberships, membershipIsPaid } from '@/services/membershipService';
 import ConversionDialog from '@/components/conversion/ConversionDialog';
 import { getConversionStatus, getGradingRecords, type ConversionStatus } from '@/services/certificateService';
 import { checkConversionEligibility, conversionDue, formatRankWithPoom } from '@/utils/danConversion';
@@ -174,6 +176,9 @@ const AttendanceTab: React.FC<Props> = ({ lockedBranchId, branches, canEdit, vie
   const inBreak = (data?.breaks || []).some((b) => dayIso >= b.start_date && dayIso <= b.end_date);
   const termLabel = (data?.terms || []).map((t) => t.name).join(', ');
   const dues = useInvoiceDues(useMemo(() => (data?.bookings || []).map((b) => ({ id: b.student_id, term_id: b.term_id })), [data]));
+  const memberIds = useMemo(() => [...new Set((data?.bookings || []).map((b) => b.student_id))].sort(), [data]);
+  const { data: memberships = [], refetch: refetchMemberships } = useQuery({ queryKey: ['student-memberships', memberIds], queryFn: () => listMemberships(memberIds), enabled: memberIds.length > 0, retry: false });
+  const membershipBy = useMemo(() => new Map(memberships.filter((m) => membershipIsPaid(m.invoice_status)).map((m) => [m.student_id, m])), [memberships]);
   const termIds = useMemo(() => (data?.terms || []).map((t) => t.id).sort(), [data]);
   const termNameOf = (id?: string | null) => { const t = (data?.terms || []).find((x) => x.id === id); return termLabelOf(t?.name, t?.start_date); };
   const { data: muted } = useQuery({ queryKey: ['mute-unpaid', branchId], queryFn: () => muteUnpaidSetting(branchId), enabled: !!branchId, retry: false });
@@ -343,6 +348,7 @@ const AttendanceTab: React.FC<Props> = ({ lockedBranchId, branches, canEdit, vie
                           {b.status === 'requested' && <Badge variant="secondary" className="text-[10px]">Requested</Badge>}
                           {b.cancel_requested && <Badge variant="destructive" className="text-[10px]">Cancel requested</Badge>}
                           {b.student_status === 'trial' && <Badge variant="outline" className="text-[10px]">Trial</Badge>}
+                          {membershipBy.has(b.student_id) && <MembershipBadge m={membershipBy.get(b.student_id)!} canEdit={false} onChanged={() => void refetchMemberships()} />}
                           {!muted && b.student_status !== 'trial' && <PayBadgeView badge={termPayBadge(b.term_payment, dues.get(b.student_id)?.term_invoice_date)} />}
                           {!muted && <PayBadgeView badge={unpaidInvoiceBadge(dues.get(b.student_id)?.other_unpaid_total, dues.get(b.student_id)?.other_unpaid_oldest)} />}
                           {b.term_id && (() => {

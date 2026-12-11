@@ -53,6 +53,7 @@ import AiDocumentTab from '@/components/grading-list/AiDocumentTab';
 import SeminarsTab from '@/components/grading-list/SeminarsTab';
 import SummaryTab from '@/components/grading-list/SummaryTab';
 import SchoolFeesTab from '@/components/grading-list/SchoolFeesTab';
+import MembershipTab from '@/components/grading-list/MembershipTab';
 import StudentsTab from '@/components/grading-list/StudentsTab';
 import StudioRentalTab from '@/components/grading-list/StudioRentalTab';
 import ExternalInvoicesTab from '@/components/grading-list/ExternalInvoicesTab';
@@ -1584,6 +1585,7 @@ const PublicGradingList: React.FC = () => {
             <TabsTrigger value="attendance">Attendance</TabsTrigger>
             <TabsTrigger value="lesson-plan">Lesson Plan</TabsTrigger>
             <TabsTrigger value="school-fees">School Fees</TabsTrigger>
+            <TabsTrigger value="membership">Membership</TabsTrigger>
             <TabsTrigger value="grading">Grading</TabsTrigger>
             <TabsTrigger value="competitions">Competitions</TabsTrigger>
             <TabsTrigger value="seminars">Seminars</TabsTrigger>
@@ -1660,6 +1662,10 @@ const PublicGradingList: React.FC = () => {
               canEdit={editMode}
               canDelete={canDelete}
             />
+          </TabsContent>
+
+          <TabsContent value="membership" className="mt-4">
+            <MembershipTab branchFilter={branchFilter} />
           </TabsContent>
 
           <TabsContent value="grading" className="space-y-4 mt-4">

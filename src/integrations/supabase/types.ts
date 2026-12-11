@@ -10147,6 +10147,34 @@ export type Database = {
           student_name: string
         }[]
       }
+      access_membership_payments: {
+        Args: { p_password: string }
+        Returns: {
+          balance_due: number
+          branch_id: string
+          branch_name: string
+          currency: string
+          invoice_date: string
+          invoice_id: string
+          invoice_number: string
+          invoice_status: string
+          line_amount: number
+          membership_id: string
+          payment_amount: number
+          payment_date: string
+          payment_id: string
+          payment_method: string
+          payment_scan_amount: number
+          payment_status: string
+          private_lessons_total: number
+          private_lessons_used: number
+          proof_url: string
+          student_id: string
+          student_name: string
+          tier: string
+          valid_to: string
+        }[]
+      }
       access_membership_use_lesson: {
         Args: { p_delta: number; p_id: string; p_password: string }
         Returns: Json
@@ -10157,6 +10185,7 @@ export type Database = {
           branch_id: string
           id: string
           invoice_id: string
+          invoice_status: string
           private_lessons_total: number
           private_lessons_used: number
           student_id: string

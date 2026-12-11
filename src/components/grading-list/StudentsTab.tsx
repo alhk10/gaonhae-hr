@@ -12,7 +12,7 @@ import { createAccessInvoice } from '@/services/invoiceService';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import MembershipBadge from './MembershipBadge';
-import { listMemberships } from '@/services/membershipService';
+import { listMemberships, membershipIsPaid } from '@/services/membershipService';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -169,7 +169,7 @@ const StudentsTab: React.FC<Props> = ({ canEdit, lockedBranchId, initialPayFilte
     return m;
   }, [extraLinks, branchList]);
   const { data: memberships = [], refetch: refetchMemberships } = useQuery({ queryKey: ['student-memberships', rowIds], queryFn: () => listMemberships(rowIds), enabled: rowIds.length > 0, retry: false });
-  const membershipBy = React.useMemo(() => new Map(memberships.map((m) => [m.student_id, m])), [memberships]);
+  const membershipBy = React.useMemo(() => new Map(memberships.filter((m) => membershipIsPaid(m.invoice_status)).map((m) => [m.student_id, m])), [memberships]);
   const { data: cardInfo } = useQuery({ queryKey: ['progress-cards-students', rowIds], queryFn: () => cardsForStudents(rowIds), enabled: rowIds.length > 0, retry: false });
   const cardOnBranches = React.useMemo(() => new Set(cardInfo?.enabled_branches || []), [cardInfo]);
   const cardKeys = React.useMemo(() => new Set((cardInfo?.cards || []).map((c) => `${c.student_id}_${c.term_id}`)), [cardInfo]);
