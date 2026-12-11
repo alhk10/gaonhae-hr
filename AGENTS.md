@@ -50,7 +50,6 @@
 - Current term: today's, else latest started, else next.
 - /access Summary approvals: `access_*_decide` RPCs; Staff on duty: `access_staff_on_duty`; shared seen-state: `notification_seen`.
 - Invoice deletions only via `_delete_invoice_with_refund` (one credit, orders cancelled, stock returned).
-- AI 402/429/5xx scans: cron `scan-payment-proof-retry` retries.
 - /access discount/item-refund approvals: `access_invoice_*_decide` RPCs (SQL `_refund_line_item` mirrors `refundLineItem`), so password sessions need no table access.
 - Item refunds: `lineRefundGross` = `_line_refund_gross`, capped at total.
 - Term weeks run 7 days from term start (`_term_teaching_weeks` = `termWeeks`); breaks skip Mon–Fri (Monday terms) or 7 full days (others).
@@ -58,5 +57,5 @@
 - 2027 SG membership lives in `student_memberships` (made by `_membership_from_item` on any invoice path; private lessons kept out of class entitlements); 2027 extra early $10 is split by `_split_line_discounts`; Term 1 2027 prepay lock `_prepay_2027_locked` = `taxMode.ts`.
 - /hello Pay on unpaid class invoices calls `hello_apply_prepay_discount` (adds early lines on/before term start, removes them after) with a snapshot in `hello_prepay_adjustments`; leaving without paying calls `hello_revert_prepay_discount`, and stale unpaid snapshots revert after 30 min, so invoices never keep an unpaid discount change.
 - `metadata.manual_early` early rows are never auto-changed.
-- Early amount per branch = `earlyDiscountForBranch` / SQL `_early_base`; the extra 2027 early line only for 2027 Term 1 (`is2027Term1` / `_is_2027_t1`).
+- Early per branch: `earlyDiscountForBranch`=`_early_base`; 2027 extra only Term 1 (`_is_2027_t1`).
 - Competition GST is per event (`gst_inclusive`) via `competitionGstTotals`; submissions store gross.
