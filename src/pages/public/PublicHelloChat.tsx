@@ -499,7 +499,7 @@ const PublicHelloChat: React.FC = () => {
     retry: false,
   });
   const [membershipLaterFor, setMembershipLaterFor] = useState<string | null>(null);
-  const [membershipAsk, setMembershipAsk] = useState<null | { kind: 'invoices'; invoices: ChatInvoice[] } | { kind: 'fees'; withSchedule: boolean }>(null);
+  const [membershipAsk, setMembershipAsk] = useState<null | { kind: 'invoices'; invoices: ChatInvoice[] } | { kind: 'fees'; withSchedule: boolean } | { kind: 'fees-start' }>(null);
   const [membershipSaving, setMembershipSaving] = useState(false);
   const membershipPromptAllowed = !!membershipOffer?.eligible && !!matched?.id && membershipLaterFor !== matched.id;
   const { data: pastInvoices, isLoading: pastInvoicesLoading, refetch: refetchPastInvoices } = useQuery({
@@ -1593,8 +1593,27 @@ const PublicHelloChat: React.FC = () => {
   };
 
   const feesMembershipRef = useRef<MembershipOption | null>(null);
+  const openTermFees = () => {
+    const cat = CATEGORIES.find(c => c.id === SCHOOL_FEES_CATEGORY_ID);
+    if (!cat) return;
+    setPayCategory(cat); setCart([]); goTo('payment_products');
+  };
+  // Ask about the 2027 membership as soon as Pay Term Fees is clicked.
+  const startPayTermFees = () => {
+    feesMembershipRef.current = null;
+    if (membershipPromptAllowed) { setMembershipAsk({ kind: 'fees-start' }); return; }
+    openTermFees();
+  };
   const handleMembershipPick = async (tier: MembershipTier) => {
     const ask = membershipAsk; if (!ask || !sessionId || !matched?.id) return;
+    if (ask.kind === 'fees-start') {
+      const opt = membershipOffer?.options?.find(o => o.tier === tier);
+      if (!opt?.product_id) { toast.error('Membership not available'); return; }
+      feesMembershipRef.current = opt;
+      setMembershipAsk(null);
+      openTermFees();
+      return;
+    }
     if (ask.kind === 'fees') {
       const opt = membershipOffer?.options?.find(o => o.tier === tier);
       if (!opt?.product_id) { toast.error('Membership not available'); return; }
@@ -1621,11 +1640,12 @@ const PublicHelloChat: React.FC = () => {
     const ask = membershipAsk; if (!ask) return;
     setMembershipLaterFor(matched?.id ?? null);
     setMembershipAsk(null);
-    if (ask.kind === 'fees') handleFeesContinue(ask.withSchedule, true);
+    if (ask.kind === 'fees-start') openTermFees();
+    else if (ask.kind === 'fees') handleFeesContinue(ask.withSchedule, true);
     else openPayInvoices(ask.invoices);
   };
   const handleFeesContinue = (withSchedule: boolean, skipMembership = false) => {
-    if (!skipMembership && !isGradingMatched && membershipPromptAllowed) {
+    if (!skipMembership && !isGradingMatched && membershipPromptAllowed && !feesMembershipRef.current) {
       const draft = buildProductCart();
       const term = draft?.find(c => !!c.termId);
       const t = term ? chatTerms.find(x => x.term_id === term.termId) : undefined;
@@ -1863,7 +1883,7 @@ const PublicHelloChat: React.FC = () => {
                     if (!cat || shopAvailability?.[SCHOOL_FEES_CATEGORY_ID] === false) return null;
                     return (
                       <Button
-                        onClick={() => { setPayCategory(cat); setCart([]); goTo('payment_products'); }}
+                        onClick={startPayTermFees}
                         variant="default"
                         className="w-full h-11 justify-between"
                       >
