@@ -6,6 +6,7 @@ import { listStudentBranches } from '@/services/studentBranchesService';
  */
 
 import { taxRound } from '@/utils/invoiceTotals';
+import { inferInvoiceEditDiscount, invoiceEditTotals, recalcInvoiceEditLine, savedLineTaxInclusive } from '@/utils/invoiceEditLine';
 import { invoiceDetailChanges } from '@/utils/invoiceDetailsEdit';
 import { scanStoredPayments } from '@/hooks/usePaymentProofScan';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -47,7 +48,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
 import { COUNTRY_TAX_RATES, DEFAULT_TAX_RATE } from '@/config/constants';
-import { taxInclusiveFor, SG_GST_INCLUSIVE_FROM } from '@/utils/taxMode';
+import { taxInclusiveFor } from '@/utils/taxMode';
 import type { Term } from '@/services/termCalendarService';
 import { getTerm, getTerms } from '@/services/termCalendarService';
 import ClassScheduleSelector from '@/components/dashboard/ClassScheduleSelector';
@@ -166,6 +167,8 @@ interface EditableItem {
   tax_rate: number;
   tax_amount: number;
   total_amount: number;
+  /** Saved line-level GST mode; required for mixed prepaid/membership invoices. */
+  tax_inclusive?: boolean;
   size_variant?: string;
   color_variant?: string;
   metadata?: any;
@@ -622,7 +625,8 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       const items: EditableItem[] = (invoice.items || []).map((item) => {
         const product = viewProducts.find(p => p.id === item.product_id);
         const meta = item.metadata as any;
-        const lineDiscount = meta?.line_discount;
+        // Lock each saved line's GST mode before editItems or async term data can change it.
+        const taxInclusive = savedLineTaxInclusive(item as any, editIsTaxInclusive);
         return {
           id: item.id,
           product_id: item.product_id,
@@ -633,24 +637,17 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
           tax_rate: item.tax_rate > 1 ? item.tax_rate / 100 : item.tax_rate,
           tax_amount: item.tax_amount,
           total_amount: item.total_amount,
+          tax_inclusive: taxInclusive,
           size_variant: item.size_variant,
           color_variant: meta?.color_variant || meta?.design || '',
           metadata: item.metadata,
           category_name: product?.category_name,
           is_lesson: product?.is_lesson,
-          ...(() => {
-            if (lineDiscount || meta?.discount_kind) return { discount_type: lineDiscount?.type || 'percentage', discount_value: lineDiscount?.value || 0 };
-            // Infer a discount baked into the saved total (e.g. external "less 5%") so edits keep it.
-            const gross = Number(item.quantity) * Number(item.unit_price);
-            const net = editIsTaxInclusive ? Number(item.total_amount) : Number(item.total_amount) - Number(item.tax_amount || 0);
-            if (!(gross > 0) || net >= gross - 0.005) return { discount_type: 'percentage' as const, discount_value: 0 };
-            const pct = Math.round((1 - net / gross) * 10000) / 100;
-            if (Math.abs(gross * (1 - pct / 100) - net) < 0.01) return { discount_type: 'percentage' as const, discount_value: pct };
-            return { discount_type: 'amount' as const, discount_value: Math.round((gross - net) * 100) / 100 };
-          })(),
+          ...inferInvoiceEditDiscount(item as any, taxInclusive),
         };
       });
-      setEditItems(detailsOnly ? items : items.map(recalcItem));
+      // Opening Edit must not reprice saved lines; recalculate only a line staff change.
+      setEditItems(items);
 
       const slots: Record<string, string[]> = {};
       (invoice.items || []).forEach((item) => {
@@ -1620,48 +1617,21 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     if (!invoice?.branch_id) return null;
     return branches.find(br => br.id === invoice.branch_id)?.country || null;
   }, [invoice?.branch_id, branches]);
-  // Existing invoices keep the mode of their own terms/issue date: Singapore GST-included only from 2027 Term 1.
+  // Default for new lines only. Saved lines keep their own tax_inclusive flag so
+  // loading terms cannot turn prepaid GST into a discount or reprice memberships.
   const editIsTaxInclusive = useMemo(() => {
-    const c = (editCountry || '').toLowerCase();
-    if (c === 'australia') return true;
-    if (c !== 'singapore') return false;
-    const starts = editItems.map((it: any) => branchTerms.find(t => t.id === (it.term_id || it.metadata?.term_id))?.start_date).filter(Boolean) as string[];
+    const starts = (invoice?.items || []).map((it: any) => branchTerms.find(t => t.id === (it.term_id || it.metadata?.term_id))?.start_date).filter(Boolean) as string[];
     const on = (starts.sort().slice(-1)[0] || (invoice as any)?.issue_date || '').slice(0, 10);
-    return !!on && on >= SG_GST_INCLUSIVE_FROM;
-  }, [editCountry, editItems, branchTerms, invoice]);
+    return taxInclusiveFor(editCountry, on || null, (invoice as any)?.issue_date || undefined);
+  }, [editCountry, invoice, branchTerms]);
   const editTaxRatePct = editCountry ? (COUNTRY_TAX_RATES[editCountry] ?? DEFAULT_TAX_RATE) : DEFAULT_TAX_RATE;
 
   const earlyBranch: string | undefined = (formData as any)?.branch_id || (invoice as any)?.branch_id || undefined;
-  const recalcItem = (item: EditableItem): EditableItem => {
-    const rate = editTaxRatePct / 100;
-    const gross = item.quantity * item.unit_price;
-    const discountAmt = item.discount_type === 'percentage' ? gross * ((item.discount_value || 0) / 100) : (item.discount_value || 0);
-    const net = item.metadata?.discount_kind ? gross : Math.max(0, gross - discountAmt);
-    if (editIsTaxInclusive) {
-      const lineSubtotal = net / (1 + rate);
-      return { ...item, tax_rate: rate, tax_amount: taxRound(net - lineSubtotal), total_amount: net };
-    }
-    const lineTax = taxRound(net * rate);
-    return { ...item, tax_rate: rate, tax_amount: lineTax, total_amount: Math.round((net + lineTax) * 100) / 100 };
-  };
+  const recalcItem = (item: EditableItem): EditableItem => recalcInvoiceEditLine(item, editTaxRatePct, editIsTaxInclusive);
 
   const editTotals = useMemo(() => {
-    if (editIsTaxInclusive) {
-      // Inclusive: total_amount already includes tax
-      const total = editItems.reduce((sum, i) => sum + (i.total_amount || 0), 0);
-      const tax = editItems.reduce((sum, i) => sum + (i.tax_amount || 0), 0);
-      const subtotal = total - tax;
-      return { subtotal, tax, total, balanceDue: total - (invoice?.amount_paid || 0) };
-    }
-    // Exclusive: subtotal is net of items, tax added on top
-    const subtotal = editItems.reduce((sum, i) => {
-      const gross = i.quantity * i.unit_price;
-      const disc = i.discount_type === 'percentage' ? gross * ((i.discount_value || 0) / 100) : (i.discount_value || 0);
-      return sum + (i.metadata?.discount_kind ? gross : Math.max(0, gross - disc));
-    }, 0);
-    const tax = editItems.reduce((sum, i) => sum + i.tax_amount, 0);
-    const total = subtotal + tax;
-    return { subtotal, tax, total, balanceDue: total - (invoice?.amount_paid || 0) };
+    const totals = invoiceEditTotals(editItems, editIsTaxInclusive);
+    return { ...totals, balanceDue: totals.total - (invoice?.amount_paid || 0) };
   }, [editItems, invoice?.amount_paid, editIsTaxInclusive]);
   const editOverpayment = calculateInvoiceOverpayment(editTotals.total, invoice?.amount_paid || 0);
 
