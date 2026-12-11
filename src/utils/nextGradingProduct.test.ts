@@ -32,3 +32,11 @@ eq(foundationStartLevel('Foundation 2', ['Foundation 2']), 'Foundation 3', 'paid
 eq(foundationStartLevel('Foundation 2', []), 'Foundation 2', 'nothing paid');
 eq(foundationStartLevel('Yellow', ['Yellow']), 'Yellow', 'non-Foundation');
 console.log('poom/dan + foundation checks passed');
+
+// Saved Poom stage: Stage 2 done → Stage 3; Stage 3 done → belt test.
+const poomProds = [
+  { product_id: 'a', product_name: 'Stage 1 - 3' },
+  { product_id: 't', product_name: '1st Poom >> 2nd Poom' },
+] as unknown as ChatProduct[];
+eq(computeNextGradingDefault('1st Poom', [1, 2], poomProds).nextStageNumber, 3, 'stage 2 done');
+eq(computeNextGradingDefault('1st Poom', [1, 2, 3], poomProds).product?.product_id, 't', 'stage 3 done');

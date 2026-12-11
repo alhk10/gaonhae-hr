@@ -40,6 +40,8 @@ import MergeStudentsDialog from './MergeStudentsDialog';
 import StudentProfileDialog from './StudentProfileDialog';
 import StudentNameButton from './StudentNameButton';
 import ExtraBranchesEditor from './ExtraBranchesEditor';
+import { getStudentCompletedGradingStages } from '@/services/publicChatService';
+import { stageBandFor, completedStageInBand } from '@/utils/poomDanStage';
 
 const BELT_OPTIONS = [...new Set(BELT_LEVELS_ARRAY)];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -90,12 +92,22 @@ export const StudentEditDialog: React.FC<EditProps> = ({ row, onClose }) => {
   const [editEmployee, setEditEmployee] = useState(false);
   const [editDisplay, setEditDisplay] = useState('');
   const [editCert, setEditCert] = useState('');
+  const [editStage, setEditStage] = useState<string>('');
+  const [origStage, setOrigStage] = useState<string>('');
   const openEdit = (r: PublicStudentDirectoryRow) => {
     setEditDisplay(r.display_name || '');
     setEditCert(r.certificate_name || '');
     setEditRow(r);
     setEditEmployee(!!r.is_employee);
     setEditBelt(r.current_belt || '');
+    setEditStage(''); setOrigStage('');
+    if (stageBandFor(r.current_belt)) {
+      getStudentCompletedGradingStages(r.id).then((st) => {
+        const v = completedStageInBand(r.current_belt, st);
+        const sv = v == null ? '' : String(v);
+        setEditStage(sv); setOrigStage(sv);
+      });
+    }
     setEditBranch(r.branch_id || '');
     setEditStatus(r.status || 'active');
     setEditFirst(r.first_name || '');
@@ -174,6 +186,7 @@ export const StudentEditDialog: React.FC<EditProps> = ({ row, onClose }) => {
           // null = leave stored extra contacts untouched
           altEmails: contactsLoaded ? editAltEmails : null,
           altPhones: contactsLoaded ? editAltPhones : null,
+          poomDanStage: !beltChanged && editStage !== origStage ? (editStage ? Number(editStage) : null) : undefined,
         },
         actor,
       );
@@ -335,6 +348,25 @@ export const StudentEditDialog: React.FC<EditProps> = ({ row, onClose }) => {
                 </SelectContent>
               </Select>
             </div>
+            {stageBandFor(editBelt) && editBelt === (editRow?.current_belt || '') && (() => {
+              const band = stageBandFor(editBelt)!;
+              const opts = Array.from({ length: band.to - band.from + 1 }, (_, i) => band.from + i);
+              return (
+                <div className="space-y-1">
+                  <label className="text-xs font-medium">Completed stage</label>
+                  <Select value={editStage || '__none__'} onValueChange={(v) => setEditStage(v === '__none__' ? '' : v)}>
+                    <SelectTrigger className="h-9" aria-label="Completed stage"><SelectValue placeholder="None" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none__">None</SelectItem>
+                      {opts.map((n) => <SelectItem key={n} value={String(n)}>Stage {n}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[11px] text-muted-foreground">
+                    Next grading: {editStage && Number(editStage) >= band.to ? `${editBelt} belt test` : `Stage ${editStage ? Number(editStage) + 1 : band.from}`}
+                  </p>
+                </div>
+              );
+            })()}
             <div className="space-y-1">
               <label className="text-xs font-medium">Branch</label>
               <Select value={editBranch} onValueChange={setEditBranch}>

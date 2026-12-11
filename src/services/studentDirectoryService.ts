@@ -174,6 +174,8 @@ export interface StudentBasicUpdates {
   clearPhone?: boolean;
   altEmails?: string[] | null;
   altPhones?: string[] | null;
+  /** undefined = leave unchanged; null = clear */
+  poomDanStage?: number | null;
 }
 
 export async function adminUpdateStudentBasic(
@@ -197,6 +199,8 @@ export async function adminUpdateStudentBasic(
     p_alt_phones: updates.altPhones ?? null,
     p_clear_email: updates.clearEmail === true,
     p_clear_phone: updates.clearPhone === true,
+    p_poom_dan_stage: updates.poomDanStage ?? null,
+    p_set_poom_dan_stage: updates.poomDanStage !== undefined,
   });
   if (error) throw error;
 }

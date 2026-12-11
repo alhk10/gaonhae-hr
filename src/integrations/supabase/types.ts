@@ -8200,6 +8200,8 @@ export type Database = {
           passport_photo_url: string | null
           phone: string | null
           poom_dan_certificate_url: string | null
+          poom_dan_stage: number | null
+          poom_dan_stage_set_at: string | null
           postal_code: string | null
           pre_conversion_poom: string | null
           preferred_name: string | null
@@ -8252,6 +8254,8 @@ export type Database = {
           passport_photo_url?: string | null
           phone?: string | null
           poom_dan_certificate_url?: string | null
+          poom_dan_stage?: number | null
+          poom_dan_stage_set_at?: string | null
           postal_code?: string | null
           pre_conversion_poom?: string | null
           preferred_name?: string | null
@@ -8303,6 +8307,8 @@ export type Database = {
           passport_photo_url?: string | null
           phone?: string | null
           poom_dan_certificate_url?: string | null
+          poom_dan_stage?: number | null
+          poom_dan_stage_set_at?: string | null
           postal_code?: string | null
           pre_conversion_poom?: string | null
           preferred_name?: string | null
@@ -9533,6 +9539,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      _poom_dan_band: { Args: { p_belt: string }; Returns: unknown }
       _prepay_2027_locked: { Args: { p_on: string }; Returns: boolean }
       _prepay_cleanup: {
         Args: { p_invoice_ids?: string[] }
@@ -11021,6 +11028,8 @@ export type Database = {
           p_first_name?: string
           p_last_name?: string
           p_phone?: string
+          p_poom_dan_stage?: number
+          p_set_poom_dan_stage?: boolean
           p_status: string
           p_student_id: string
         }
