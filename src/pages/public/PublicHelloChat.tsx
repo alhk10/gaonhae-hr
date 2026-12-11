@@ -515,7 +515,8 @@ const PublicHelloChat: React.FC = () => {
     ),
     [pastInvoices],
   );
-  const showOutstandingPopup = stage === 'matched' && !!matched?.id
+  const [noticesDoneFor, setNoticesDoneFor] = useState<string | null>(null);
+  const showOutstandingPopup = stage === 'matched' && !!matched?.id && noticesDoneFor === matched.id
     && outstandingDismissedFor !== matched.id && outstandingInvoices.length > 0;
 
   const { data: shopAvailability } = useQuery({
@@ -539,8 +540,8 @@ const PublicHelloChat: React.FC = () => {
   const [cardPopupDismissed, setCardPopupDismissed] = useState<string | null>(null);
   const unviewedCard = progressCards.find((c) => !c.viewed_at);
   const [gradingPopupDismissed, setGradingPopupDismissed] = useState<string | null>(null);
-  const showGradingReadyPopup = stage === 'matched' && !!matched?.id && showGradingOption && !showOutstandingPopup && gradingPopupDismissed !== matched.id;
-  const showCardPopup = stage === 'matched' && !!unviewedCard && !showOutstandingPopup && !showGradingReadyPopup && cardPopupDismissed !== unviewedCard.id;
+  const showGradingReadyPopup = stage === 'matched' && !!matched?.id && showGradingOption && noticesDoneFor === matched.id && !showOutstandingPopup && gradingPopupDismissed !== matched.id;
+  const showCardPopup = stage === 'matched' && !!unviewedCard && noticesDoneFor === matched?.id && !showOutstandingPopup && !showGradingReadyPopup && cardPopupDismissed !== unviewedCard.id;
   const openCard = async (c: StudentCard) => {
     await downloadStudentCard(c);
     if (!c.viewed_at && sessionId && matched?.id) { helloMarkCardViewed(sessionId, matched.id, c.id).then(() => refetchCards()).catch(() => {}); }
@@ -2143,7 +2144,7 @@ const PublicHelloChat: React.FC = () => {
           {stage === 'matched' && matched && (
             <>
               <MembershipPopup
-                enabled={!showOutstandingPopup && !showGradingReadyPopup && !showCardPopup}
+                enabled={noticesDoneFor === matched.id && !showOutstandingPopup && !showGradingReadyPopup && !showCardPopup}
                 sessionId={sessionId}
                 studentId={matched.id}
                 studentName={matched.first_name}
@@ -2155,9 +2156,10 @@ const PublicHelloChat: React.FC = () => {
                 }}
               />
               <HelloNoticesPopup
-                enabled={!showOutstandingPopup && !showGradingReadyPopup && !showCardPopup && !membershipShowing}
+                enabled
                 studentKey={matched.id}
                 branchId={branchId}
+                onDone={setNoticesDoneFor}
                 onOrder={async (productId) => {
                   const { data } = await supabase.from('products').select('category_id').eq('id', productId).maybeSingle();
                   const cat = CATEGORIES.find((c) => c.id === (data as any)?.category_id);
@@ -2166,7 +2168,7 @@ const PublicHelloChat: React.FC = () => {
                 }}
               />
               <LimitedEditionPopup
-                enabled={!showOutstandingPopup && !showGradingReadyPopup && !showCardPopup && !membershipShowing}
+                enabled={noticesDoneFor === matched.id && !showOutstandingPopup && !showGradingReadyPopup && !showCardPopup && !membershipShowing}
                 studentKey={matched.id}
                 branchId={branchId}
                 country={branch?.country}

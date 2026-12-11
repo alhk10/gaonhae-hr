@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -11,12 +11,14 @@ interface PublicNotice {
 }
 
 /** Shows active notices for the student's branch every visit, in the set order; a linked product opens its shop category. */
-export default function HelloNoticesPopup({ enabled, studentKey, branchId, onOrder }: {
+export default function HelloNoticesPopup({ enabled, studentKey, branchId, onOrder, onDone }: {
   enabled: boolean; studentKey: string; branchId: string; onOrder: (productId: string) => void;
+  /** Called once all notices are closed (or there are none), so later pop-ups can show. */
+  onDone?: (studentKey: string) => void;
 }) {
   // Dismissed only for this visit, so every notice shows again next time.
   const [seen, setSeen] = useState<string[]>([]);
-  const { data = [] } = useQuery({
+  const { data = [], isFetched, isError } = useQuery({
     queryKey: ['hello-notices', branchId],
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_public_notices' as any, { p_branch_id: branchId });
@@ -34,6 +36,8 @@ export default function HelloNoticesPopup({ enabled, studentKey, branchId, onOrd
     setShowFullImage(false);
     setSeen(next);
   };
+  const finished = (!branchId || isFetched || isError) && !current;
+  useEffect(() => { if (finished) onDone?.(studentKey); }, [finished, studentKey]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!enabled || !current) return null;
   return (
     <>
