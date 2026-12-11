@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { ZoomIn } from 'lucide-react';
 
 interface PublicNotice {
   id: string; subject: string; content: string | null; image_url: string | null; link: string | null;
@@ -25,19 +26,27 @@ export default function HelloNoticesPopup({ enabled, studentKey, branchId, onOrd
     enabled: !!branchId,
     staleTime: 60_000,
   });
+  const [showFullImage, setShowFullImage] = useState(false);
   const current = useMemo(() => data.find((n) => !seen.includes(n.id)), [data, seen]);
   const dismiss = () => {
     if (!current) return;
     const next = [...seen, current.id];
+    setShowFullImage(false);
     setSeen(next);
     localStorage.setItem(storeKey, JSON.stringify(next));
   };
   if (!enabled || !current) return null;
   return (
-    <Dialog open onOpenChange={(o) => !o && dismiss()}>
+    <>
+    <Dialog open onOpenChange={(o) => !o && !showFullImage && dismiss()}>
       <DialogContent className="max-w-[95vw] sm:max-w-md max-h-[85vh] overflow-y-auto">
         <DialogHeader><DialogTitle className="break-words">{current.subject}</DialogTitle></DialogHeader>
-        {current.image_url && <img src={current.image_url} alt="" className="max-w-full rounded" />}
+        {current.image_url && (
+          <button type="button" aria-label="Enlarge image" onClick={() => setShowFullImage(true)} className="relative group cursor-zoom-in block w-full">
+            <img src={current.image_url} alt={current.subject} className="max-w-full rounded" />
+            <span className="absolute bottom-2 right-2 rounded-full bg-black/50 p-1.5"><ZoomIn className="h-4 w-4 text-white" /></span>
+          </button>
+        )}
         {current.content && <div className="text-sm whitespace-pre-wrap break-words" dangerouslySetInnerHTML={/<[a-z]/i.test(current.content) ? { __html: current.content } : undefined}>{/<[a-z]/i.test(current.content) ? undefined : current.content}</div>}
         {current.link && <a href={current.link} target="_blank" rel="noreferrer" className="text-sm text-primary underline break-all">{current.link}</a>}
         {current.payment_product_id && (
@@ -53,5 +62,14 @@ export default function HelloNoticesPopup({ enabled, studentKey, branchId, onOrd
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    {current.image_url && (
+      <Dialog open={showFullImage} onOpenChange={setShowFullImage}>
+        <DialogContent className="max-w-[95vw] max-h-[95vh] p-2">
+          <DialogHeader><DialogTitle className="text-sm break-words">{current.subject}</DialogTitle></DialogHeader>
+          <img src={current.image_url} alt={current.subject} className="w-full h-auto max-h-[85vh] object-contain rounded-md" />
+        </DialogContent>
+      </Dialog>
+    )}
+    </>
   );
 }
