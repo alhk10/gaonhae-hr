@@ -638,8 +638,16 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
           metadata: item.metadata,
           category_name: product?.category_name,
           is_lesson: product?.is_lesson,
-          discount_type: lineDiscount?.type || 'percentage',
-          discount_value: lineDiscount?.value || 0,
+          ...(() => {
+            if (lineDiscount || meta?.discount_kind) return { discount_type: lineDiscount?.type || 'percentage', discount_value: lineDiscount?.value || 0 };
+            // Infer a discount baked into the saved total (e.g. external "less 5%") so edits keep it.
+            const gross = Number(item.quantity) * Number(item.unit_price);
+            const net = editIsTaxInclusive ? Number(item.total_amount) : Number(item.total_amount) - Number(item.tax_amount || 0);
+            if (!(gross > 0) || net >= gross - 0.005) return { discount_type: 'percentage' as const, discount_value: 0 };
+            const pct = Math.round((1 - net / gross) * 10000) / 100;
+            if (Math.abs(gross * (1 - pct / 100) - net) < 0.01) return { discount_type: 'percentage' as const, discount_value: pct };
+            return { discount_type: 'amount' as const, discount_value: Math.round((gross - net) * 100) / 100 };
+          })(),
         };
       });
       setEditItems(detailsOnly ? items : items.map(recalcItem));
@@ -2557,7 +2565,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                               <Popover>
                                 <PopoverTrigger asChild>
                                   <Button disabled={detailsOnly} variant="outline" role="combobox" className="w-full justify-between font-normal h-7 text-xs">
-                                    <span className="truncate">{item.metadata?.discount_kind ? (item.product_name || item.description) : item.product_id ? (viewProducts.find(p => p.id === item.product_id)?.name || 'Select...') : 'Select product...'}</span>{item.metadata?.manual_early ? <Badge variant="outline" className="ml-1 h-4 px-1 text-[9px]">Manual</Badge> : null}
+                                    <span className="truncate">{item.metadata?.discount_kind ? (item.product_name || item.description) : item.product_id ? (viewProducts.find(p => p.id === item.product_id)?.name || item.description || 'Select...') : 'Select product...'}</span>{item.metadata?.manual_early ? <Badge variant="outline" className="ml-1 h-4 px-1 text-[9px]">Manual</Badge> : null}
                                     <ChevronsUpDown className="ml-1 h-3 w-3 shrink-0 opacity-50" />
                                   </Button>
                                 </PopoverTrigger>
@@ -2576,6 +2584,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                                   </CommandGroup></CommandList></Command>
                                 </PopoverContent>
                               </Popover>
+                              {!item.metadata?.discount_kind && <Input disabled={detailsOnly} aria-label="Line description" value={item.description || ''} maxLength={200} onChange={(e) => { const v = e.target.value; setEditItems(prev => prev.map(ei => ei.id !== item.id ? ei : { ...ei, description: v, product_name: v })); }} placeholder="Description" className="h-7 text-xs mt-1" />}
                             </TableCell>
                             <TableCell className="px-2"><Input disabled={detailsOnly} type="number" min={1} value={item.quantity} onChange={(e) => handleEditItemFieldChange(item.id, 'quantity', parseInt(e.target.value) || 1)} className="w-12 h-7 text-xs px-1" /></TableCell>
                             <TableCell className="px-2"><Input disabled={detailsOnly} type="number" step="0.01" min={0} value={item.unit_price} onChange={(e) => handleEditItemFieldChange(item.id, 'unit_price', parseFloat(e.target.value) || 0)} className="w-16 h-7 text-xs px-1" /></TableCell>
