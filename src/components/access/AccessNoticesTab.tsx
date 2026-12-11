@@ -14,7 +14,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Pencil, Trash2, Link as LinkIcon } from 'lucide-react';
+import { Plus, Pencil, Trash2, Link as LinkIcon, ArrowUp, ArrowDown } from 'lucide-react';
 
 interface Branch { id: string; name: string }
 type Notice = Record<string, any>;
@@ -68,6 +68,11 @@ export default function AccessNoticesTab({ branches }: { branches: Branch[] }) {
     setForm(null); refresh();
   };
 
+  const move = (i: number, dir: number) => {
+    const ids = notices.map((x) => x.id);
+    [ids[i], ids[i + dir]] = [ids[i + dir], ids[i]];
+    call('access_notice_reorder', { p_ids: ids });
+  };
   const call = async (fn: string, args: object) => {
     const { error } = await supabase.rpc(fn as any, { p_password: accessPassword(), ...args });
     if (error) toast({ title: 'Action failed', description: error.message, variant: 'destructive' }); else refresh();
@@ -82,7 +87,7 @@ export default function AccessNoticesTab({ branches }: { branches: Branch[] }) {
         <Button size="sm" onClick={() => openForm()}><Plus className="h-4 w-4 mr-1" />Add Notice</Button>
       </div>
       {notices.length === 0 && <p className="text-sm text-muted-foreground">No notices yet.</p>}
-      {notices.map((n) => (
+      {notices.map((n, i) => (
         <Card key={n.id} className={n.is_active ? '' : 'opacity-50'}>
           <CardContent className="p-3 space-y-1">
             <div className="flex items-start justify-between gap-2">
@@ -96,6 +101,8 @@ export default function AccessNoticesTab({ branches }: { branches: Branch[] }) {
                 <p className="text-xs text-muted-foreground mt-1">Created {formatDate(n.created_at)}{n.delete_on ? ` · deletes on ${formatDate(n.delete_on)}` : ''}</p>
               </div>
               <div className="flex items-center gap-1 shrink-0">
+                <Button size="icon" variant="ghost" className="h-8 w-8" disabled={i === 0} aria-label="Move up" onClick={() => move(i, -1)}><ArrowUp className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" className="h-8 w-8" disabled={i === notices.length - 1} aria-label="Move down" onClick={() => move(i, 1)}><ArrowDown className="h-4 w-4" /></Button>
                 <Switch checked={n.is_active} onCheckedChange={(v) => call('access_notice_set_active', { p_id: n.id, p_active: v })} aria-label="Active" />
                 <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openForm(n)} aria-label="Edit notice"><Pencil className="h-4 w-4" /></Button>
                 <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Delete notice" onClick={() => confirm('Delete this notice?') && call('access_notice_delete', { p_id: n.id })}><Trash2 className="h-4 w-4" /></Button>

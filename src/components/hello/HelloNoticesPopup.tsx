@@ -10,12 +10,12 @@ interface PublicNotice {
   payment_product_id: string | null; payment_variant: string | null; payment_amount: number | null; product_name: string | null;
 }
 
-/** Shows active notices for the student's branch once per student; a linked product opens its shop category. */
+/** Shows active notices for the student's branch every visit, in the set order; a linked product opens its shop category. */
 export default function HelloNoticesPopup({ enabled, studentKey, branchId, onOrder }: {
   enabled: boolean; studentKey: string; branchId: string; onOrder: (productId: string) => void;
 }) {
-  const storeKey = `hello_seen_notices_${studentKey}`;
-  const [seen, setSeen] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem(storeKey) || '[]'); } catch { return []; } });
+  // Dismissed only for this visit, so every notice shows again next time.
+  const [seen, setSeen] = useState<string[]>([]);
   const { data = [] } = useQuery({
     queryKey: ['hello-notices', branchId],
     queryFn: async () => {
@@ -33,7 +33,6 @@ export default function HelloNoticesPopup({ enabled, studentKey, branchId, onOrd
     const next = [...seen, current.id];
     setShowFullImage(false);
     setSeen(next);
-    localStorage.setItem(storeKey, JSON.stringify(next));
   };
   if (!enabled || !current) return null;
   return (

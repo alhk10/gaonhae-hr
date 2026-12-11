@@ -4426,6 +4426,7 @@ export type Database = {
           payment_amount: number | null
           payment_product_id: string | null
           payment_variant: string | null
+          sort_order: number
           subject: string
           target_age_max: number | null
           target_age_min: number | null
@@ -4449,6 +4450,7 @@ export type Database = {
           payment_amount?: number | null
           payment_product_id?: string | null
           payment_variant?: string | null
+          sort_order?: number
           subject: string
           target_age_max?: number | null
           target_age_min?: number | null
@@ -4471,6 +4473,7 @@ export type Database = {
           payment_amount?: number | null
           payment_product_id?: string | null
           payment_variant?: string | null
+          sort_order?: number
           subject?: string
           target_age_max?: number | null
           target_age_min?: number | null
@@ -10171,6 +10174,10 @@ export type Database = {
         Args: { p_id: string; p_password: string }
         Returns: undefined
       }
+      access_notice_reorder: {
+        Args: { p_ids: string[]; p_password: string }
+        Returns: undefined
+      }
       access_notice_set_active: {
         Args: { p_active: boolean; p_id: string; p_password: string }
         Returns: undefined
@@ -10196,6 +10203,7 @@ export type Database = {
           payment_amount: number | null
           payment_product_id: string | null
           payment_variant: string | null
+          sort_order: number
           subject: string
           target_age_max: number | null
           target_age_min: number | null
