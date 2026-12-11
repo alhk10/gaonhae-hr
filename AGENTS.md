@@ -62,4 +62,4 @@
 - Competition GST is per event (`gst_inclusive`) via `competitionGstTotals`; submissions store gross.
 - Notices: `access_notice_*` RPCs, `sort_order`; /hello shows all each visit.
 - Poom/Dan stage: `students.poom_dan_stage` (`_poom_dan_band` = `poomDanStage.ts`); completed stages = saved + later paid Stage invoices.
-- `_split_line_discounts` restores full price on net+GST staff lines, so discounts never count twice.
+- `_split_line_discounts` restores net+GST staff lines to full price (no double discount).
