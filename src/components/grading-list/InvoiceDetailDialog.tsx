@@ -78,7 +78,7 @@ export const InvoiceDetailDialog: React.FC<Props> = ({
   const canRefund = isPaid && !isExternal && !['cancelled', 'refunded'].includes(String(detail?.status || ''));
   const refundPending = (pending.refund_item_ids?.length || 0) > 0;
 
-  const handleEditClick = () => { setDetailsOnly(true); setEditorOpen(true); };
+  const handleEditClick = () => { setDetailsOnly(false); setEditorOpen(true); };
   // Currency follows the invoice's own country: branch first, then its template (external invoices have no branch row loaded).
   const invoiceCountry = String(detail?.branch?.country || detail?.branch_country || detail?.template?.country || '');
   const balance = Number(detail?.balance_due ?? (Number(detail?.total_amount || 0) - Number(detail?.amount_paid || 0)));

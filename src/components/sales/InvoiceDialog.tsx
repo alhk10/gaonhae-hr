@@ -389,7 +389,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   const isSuperadmin = userrole === 'superadmin';
   const addProductTriggerRef = useRef<HTMLButtonElement>(null);
   // Password-only /access sessions can't read protected tables; load everything via one RPC.
-  const accessMode = !!onSubmitOverride || (detailsOnly && !isSuperadmin);
+  const accessMode = !!onSubmitOverride || (detailsOnly && !isSuperadmin) || (!user && !isSuperadmin);
   const catalogPromise = useRef<Promise<AccessInvoiceCatalog> | null>(null);
   const getCatalog = () => {
     if (!catalogPromise.current) catalogPromise.current = getAccessInvoiceCatalog(lockedBranchId || null).catch(e => { catalogPromise.current = null; throw e; });
@@ -1933,15 +1933,51 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       return;
     }
     if (isDraftInvoice && user) { await handleSave(convertOverpaymentToCredit); return; }
-    if (!isSuperadmin && accessMode && !user) {
+    if (!isSuperadmin && !user) {
+      const pw = sessionStorage.getItem('access_pw_v1') || '';
+      const orig = invoice.items || [];
+      const money = (n: any) => Math.round(Number(n || 0) * 100);
+      const moneyChanged = editItems.length !== orig.length || editItems.some((e: any) => {
+        const o: any = orig.find(x => x.id === e.id);
+        return !o || e.isNew || String(o.product_id) !== String(e.product_id) || (o.description || '') !== (e.description || '')
+          || Number(o.quantity) !== Number(e.quantity) || money(o.unit_price) !== money(e.unit_price) || money(o.total_amount) !== money(e.total_amount);
+      });
+      if (!moneyChanged) {
+        setSaving(true);
+        try {
+          const changes = invoiceDetailChanges(invoice.items, editItems, editingClassSlots);
+          if (changes.length) {
+            const { error } = await supabase.rpc('access_invoice_limited_edit', { p_password: pw, p_invoice_id: invoice.id, p_changes: changes, p_actor: null });
+            if (error) throw error;
+          }
+          toast.success('Invoice details saved');
+          queryClient.invalidateQueries(); onInvoiceUpdated?.(); setDialogOpen(false);
+        } catch (error: any) { toast.error(error?.message || 'Could not save invoice details'); }
+        finally { setSaving(false); }
+        return;
+      }
+      const reqItems = editItems.map((e: any) => {
+        const ld = e.discount_value && e.discount_value > 0 ? { type: e.discount_type, value: e.discount_value } : undefined;
+        const md: any = { ...(e.metadata || {}), ...(editingClassSlots[e.id] ? { selected_class_slots: editingClassSlots[e.id] } : {}), ...(e.color_variant ? { color_variant: e.color_variant } : {}) };
+        if (ld) md.line_discount = ld; else delete md.line_discount;
+        return { ...e, metadata: Object.keys(md).length ? md : null };
+      });
       try {
         setSaving(true);
-        const { error } = await (supabase as any).rpc('access_submit_invoice_adjustment', {
-          p_password: sessionStorage.getItem('access_pw_v1') || '', p_invoice_id: invoice.id,
-          p_request: { editItems, editTotals: { ...editTotals, balanceDue: convertOverpaymentToCredit ? Math.max(0, editTotals.balanceDue) : editTotals.balanceDue }, convertOverpaymentToCredit, overpaymentAmount: convertOverpaymentToCredit ? editOverpayment : 0 },
+        const { data: reqId, error } = await (supabase as any).rpc('access_submit_invoice_adjustment', {
+          p_password: pw, p_invoice_id: invoice.id,
+          p_request: { editItems: reqItems, editTotals: { ...editTotals, balanceDue: convertOverpaymentToCredit ? Math.max(0, editTotals.balanceDue) : editTotals.balanceDue }, convertOverpaymentToCredit, overpaymentAmount: convertOverpaymentToCredit ? editOverpayment : 0 },
           p_actor: null,
         });
         if (error) throw error;
+        // All-branch password (Hp97533488) applies straight away; branch passwords are refused here and stay pending.
+        const { error: dErr } = reqId ? await (supabase as any).rpc('access_invoice_edit_decide', { p_password: pw, p_id: reqId, p_approve: true, p_reason: null }) : { error: { message: 'All-branch' } };
+        if (dErr && !/all-branch/i.test(dErr.message || '')) throw dErr;
+        if (!dErr) {
+          toast.success('Invoice updated');
+          queryClient.invalidateQueries(); onInvoiceUpdated?.(); setDialogOpen(false);
+          return;
+        }
         toast.success('Changes sent to superadmin for approval');
         onInvoiceUpdated?.();
         setDialogOpen(false);

@@ -666,7 +666,7 @@ const SchoolFeesTab: React.FC<Props> = ({ branchFilter, canEdit, canDelete, dril
       </Dialog>
 
       {invoiceEditOpen && previewInvoiceId && (
-        <InvoiceDialog mode="edit" detailsOnly invoiceId={previewInvoiceId} open={invoiceEditOpen}
+        <InvoiceDialog mode="edit" invoiceId={previewInvoiceId} open={invoiceEditOpen}
           onOpenChange={setInvoiceEditOpen}
           onInvoiceUpdated={() => { setInvoiceRefresh(k => k + 1); refreshList(); }} />
       )}
