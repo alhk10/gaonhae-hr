@@ -1,29 +1,18 @@
-# Poom/Dan grading stage tracking
+# 2027 Term 1 end date: 26/03/2027 for all Singapore branches
 
-## Goal
-Staff can set which stage a Poom/Dan student has completed, and grading picks the right next test. Example: Elijah Tan (1st Poom, Stage 2 done) gets Stage 3 next, then 1st Poom >> 2nd Poom.
+Assumption: "26 Jan" means 26/03/2027 (the term starts 02/01/2027 and runs 12 weeks; Balmoral already ends 26/03/2027).
 
-## What changes for staff
-- In /access Students → Edit Student, a "Completed stage" picker appears for Poom and Dan belts:
-  - 1st Poom / 1st Dan: None, Stage 1–3
-  - 2nd Poom / 2nd Dan: None, Stage 4–10
-  - 3rd Poom / 3rd Dan: None, Stage 11–26
-- The stage shows beside the belt in the student list and profile.
-- Changing the belt resets the stage to None.
-- Each change is saved in the student change log.
+## What I found
+- Balmoral: 02/01/2027 – 26/03/2027 (already updated).
+- Bukit Merah, Jurong West, Kembangan, Yishun: still end 25/03/2027.
+- 3 class lines (2 Balmoral, 1 Kembangan) still store paid weeks ending 25/03/2027.
+- Your screenshot's invoice shows "02/01/2027 - 25/03/2027", the old date.
 
-## What changes in grading
-- The next grading uses the saved stage. Stage 2 done → Stage 3. Last stage of the band done → the belt test (e.g. 1st Poom >> 2nd Poom).
-- When no stage is saved, the current invoice-based detection is used.
-- A passed Stage grading moves the saved stage forward automatically.
-
-## Data fix
-- Set Kai Yuan Elijah Tan (Kembangan) to Stage 2 completed. Please confirm whether Elijah Song Ming Tan (Balmoral) should also be set to Stage 2.
+## Changes
+1. Set end date to 26/03/2027 for Bukit Merah, Jurong West, Kembangan and Yishun 2027 Term 1 (still 12 weeks).
+2. Move the 3 class lines' stored paid-weeks end from 25/03/2027 to 26/03/2027, so they stay "fully paid".
+3. Check the invoice line text: where the term dates are saved in the line, update them; where they are read live from the term, they fix themselves.
+4. Re-check afterwards: term list in /access, School Fees paid status, /hello term fee cards, the screenshot's invoice PDF, and 2027 Term 1 public holidays/breaks still falling inside the term.
 
 ## Technical details
-- Migration: `students.poom_dan_stage int null`, validation trigger that keeps it in the band for the current belt and clears it on belt change.
-- Extend the student update RPC used by `adminUpdateStudentBasic` with `p_poom_dan_stage`, behind the existing password/scope guard, and log to `student_change_logs`.
-- `get_student_completed_grading_stages`: when `poom_dan_stage` is set, return stages band.from..poom_dan_stage; otherwise use current logic.
-- Passed-result handler: if the graded product is "Stage N", set `poom_dan_stage = N`.
-- Frontend: `StudentEditDialog.tsx` picker, directory/profile badge; `computeNextGradingDefault` unchanged (it already uses completed stage numbers).
-- Test: unit test for the stage → next product rule (Stage 2 → Stage 3, Stage 3 → 1st Poom >> 2nd Poom).
+- `UPDATE term_calendars SET end_date='2027-03-26'` for the 4 term ids; `invoice_items.metadata.coverage_end` '2027-03-25' → '2027-03-26' for 2027 Term 1 lines; search `invoice_items.description` and `metadata` for '25/03/2027' / '2027-03-25'; verify `_term_coverage` / `student_term_coverage` results before and after.
