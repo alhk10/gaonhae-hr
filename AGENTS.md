@@ -56,6 +56,7 @@
 - `_payments_block_duplicate_autoverify`: same-transfer proofs stay pending.
 - 2027 SG membership lives in `student_memberships` (made by `_membership_from_item` on any invoice path; private lessons kept out of class entitlements); 2027 extra early $10 is split by `_split_line_discounts`; Term 1 2027 prepay lock `_prepay_2027_locked` = `taxMode.ts`.
 - /hello Pay on unpaid class invoices calls `hello_apply_prepay_discount` (adds early lines on/before term start, removes them after) with a snapshot in `hello_prepay_adjustments`; leaving without paying calls `hello_revert_prepay_discount`, and stale unpaid snapshots revert after 30 min, so invoices never keep an unpaid discount change.
+- /hello Pay on a 2027 class invoice or a 2027 term cart prompts the SG membership; invoice adds go through `hello_add_membership_to_invoice` with a `hello_membership_adjustments` row that `hello_revert_prepay_discount`/`_prepay_cleanup` undo (after the prepay revert) when unpaid, so unpaid invoices never keep a membership line.
 - `metadata.manual_early` early rows are never auto-changed.
 - Early per branch: `earlyDiscountForBranch`=`_early_base`; 2027 extra only Term 1 (`_is_2027_t1`).
 - Competition GST is per event (`gst_inclusive`) via `competitionGstTotals`; submissions store gross.

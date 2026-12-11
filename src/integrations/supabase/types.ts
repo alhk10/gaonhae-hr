@@ -2773,6 +2773,45 @@ export type Database = {
           },
         ]
       }
+      hello_membership_adjustments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          invoice_id: string
+          item_id: string
+          session_id: string
+          tax: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          invoice_id: string
+          item_id: string
+          session_id: string
+          tax: number
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          invoice_id?: string
+          item_id?: string
+          session_id?: string
+          tax?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hello_membership_adjustments_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hello_prepay_adjustments: {
         Row: {
           added_item_ids: string[]
@@ -9406,6 +9445,11 @@ export type Database = {
         }
         Returns: number
       }
+      _membership_adj_cleanup: {
+        Args: { p_invoice_ids?: string[] }
+        Returns: undefined
+      }
+      _membership_adj_revert: { Args: { p_adj: string }; Returns: undefined }
       _membership_price: {
         Args: { p_branch_id: string; p_on?: string; p_tier: string }
         Returns: number
@@ -12444,6 +12488,15 @@ export type Database = {
         Args: { p_session_id: string; p_student_id: string; p_tier: string }
         Returns: Json
       }
+      hello_add_membership_to_invoice: {
+        Args: {
+          p_invoice_id: string
+          p_session_id: string
+          p_student_id: string
+          p_tier: string
+        }
+        Returns: Json
+      }
       hello_apply_prepay_discount: {
         Args: {
           p_invoice_ids: string[]
@@ -12459,6 +12512,10 @@ export type Database = {
       hello_mark_progress_card_viewed: {
         Args: { p_card_id: string; p_session_id: string; p_student_id: string }
         Returns: undefined
+      }
+      hello_membership_offer: {
+        Args: { p_session_id: string; p_student_id: string }
+        Returns: Json
       }
       hello_membership_status: {
         Args: { p_session_id: string; p_student_id: string }

@@ -91,6 +91,8 @@ import { isBlockedEmail, BLOCKED_EMAIL_MESSAGE } from '@/utils/blockedEmails';
 import HelloNoticesPopup from '@/components/hello/HelloNoticesPopup';
 import LimitedEditionPopup from '@/components/hello/LimitedEditionPopup';
 import MembershipPopup from '@/components/hello/MembershipPopup';
+import MembershipChoiceDialog, { type MembershipOption } from '@/components/hello/MembershipChoiceDialog';
+import type { MembershipTier } from '@/utils/membership';
 import { getPublicLimitedEditions } from '@/services/limitedEditionService';
 import { HelloHomeScreenPrompt, HelloNotificationButton } from '@/components/hello/HelloAppExtras';
 
@@ -485,6 +487,21 @@ const PublicHelloChat: React.FC = () => {
   });
 
   const [membershipShowing, setMembershipShowing] = useState(false);
+  // 2027 membership prompt before paying (Singapore, no membership yet).
+  const { data: membershipOffer, refetch: refetchMembershipOffer } = useQuery({
+    queryKey: ['hello-membership-offer', sessionId, matched?.id],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).rpc('hello_membership_offer', { p_session_id: sessionId, p_student_id: matched!.id });
+      if (error) throw error;
+      return data as { eligible: boolean; options?: MembershipOption[] };
+    },
+    enabled: !!sessionId && !!matched?.id,
+    retry: false,
+  });
+  const [membershipLaterFor, setMembershipLaterFor] = useState<string | null>(null);
+  const [membershipAsk, setMembershipAsk] = useState<null | { kind: 'invoices'; invoices: ChatInvoice[] } | { kind: 'fees'; withSchedule: boolean }>(null);
+  const [membershipSaving, setMembershipSaving] = useState(false);
+  const membershipPromptAllowed = !!membershipOffer?.eligible && !!matched?.id && membershipLaterFor !== matched.id;
   const { data: pastInvoices, isLoading: pastInvoicesLoading, refetch: refetchPastInvoices } = useQuery({
     queryKey: ['hello-past-invoices', sessionId, matched?.id],
     queryFn: () => getChatInvoices(sessionId!, matched!.id),
@@ -1248,7 +1265,16 @@ const PublicHelloChat: React.FC = () => {
   const payInvAmountDue = Math.max(0, Number((payInvTotal - payInvCredit).toFixed(2)));
   const payInvFullyCovered = payInvCredit > 0 && payInvAmountDue < 0.01;
 
+  const is2027ClassInvoice = (inv: ChatInvoice) =>
+    (inv.items || []).some((it) => !!it.metadata?.term_id && /2027/.test(`${it.term_info ?? ''} ${it.description ?? ''}`));
   const startPayInvoices = (invoices: ChatInvoice[]) => {
+    if (membershipPromptAllowed && invoices.some(is2027ClassInvoice)) {
+      setMembershipAsk({ kind: 'invoices', invoices });
+      return;
+    }
+    openPayInvoices(invoices);
+  };
+  const openPayInvoices = (invoices: ChatInvoice[], membershipAdded = false) => {
     setPayInvoices(invoices);
     setPayInvProofFile(null);
     payInvClientRef.current = newClientRef();
@@ -1260,6 +1286,7 @@ const PublicHelloChat: React.FC = () => {
     void (async () => {
       try {
         const changed = await applyPrepayDiscount(sid, stu, ids);
+        if (membershipAdded) prepayRef.current = { sessionId: sid, studentId: stu, invoiceIds: ids };
         if (changed > 0) {
           prepayRef.current = { sessionId: sid, studentId: stu, invoiceIds: ids };
           const fresh = await getChatInvoices(sid, stu);
@@ -1312,6 +1339,7 @@ const PublicHelloChat: React.FC = () => {
         contact_last_name: lastName,
       });
       prepayRef.current = null;
+      void refetchMembershipOffer();
       if (payInvProofFile) void scanStoredPayments({ invoiceIds: payInvoices.map((i) => i.id) });
       toast.success('Thank you for your payment. Your payment will be verified by our staff.');
       setLastTxn({
@@ -1558,7 +1586,48 @@ const PublicHelloChat: React.FC = () => {
     return newCart;
   };
 
-  const handleFeesContinue = (withSchedule: boolean) => {
+  const feesMembershipRef = useRef<MembershipOption | null>(null);
+  const handleMembershipPick = async (tier: MembershipTier) => {
+    const ask = membershipAsk; if (!ask || !sessionId || !matched?.id) return;
+    if (ask.kind === 'fees') {
+      const opt = membershipOffer?.options?.find(o => o.tier === tier);
+      if (!opt?.product_id) { toast.error('Membership not available'); return; }
+      feesMembershipRef.current = opt;
+      setMembershipAsk(null);
+      handleFeesContinue(ask.withSchedule, true);
+      return;
+    }
+    const target = ask.invoices.find(is2027ClassInvoice);
+    if (!target) { setMembershipAsk(null); openPayInvoices(ask.invoices); return; }
+    setMembershipSaving(true);
+    const { error } = await (supabase as any).rpc('hello_add_membership_to_invoice', {
+      p_session_id: sessionId, p_student_id: matched.id, p_invoice_id: target.id, p_tier: tier,
+    });
+    setMembershipSaving(false);
+    if (error) { toast.error(error.message || 'Could not add membership'); return; }
+    toast.success(`Membership added to ${target.invoice_number}`);
+    setMembershipAsk(null);
+    const fresh = await getChatInvoices(sessionId, matched.id);
+    queryClient.invalidateQueries({ queryKey: ['hello-past-invoices'] });
+    openPayInvoices(ask.invoices.map(c => fresh.invoices.find(f => f.id === c.id) ?? c), true);
+  };
+  const handleMembershipLater = () => {
+    const ask = membershipAsk; if (!ask) return;
+    setMembershipLaterFor(matched?.id ?? null);
+    setMembershipAsk(null);
+    if (ask.kind === 'fees') handleFeesContinue(ask.withSchedule, true);
+    else openPayInvoices(ask.invoices);
+  };
+  const handleFeesContinue = (withSchedule: boolean, skipMembership = false) => {
+    if (!skipMembership && !isGradingMatched && membershipPromptAllowed) {
+      const draft = buildProductCart();
+      const term = draft?.find(c => !!c.termId);
+      const t = term ? chatTerms.find(x => x.term_id === term.termId) : undefined;
+      if (t && String(t.start_date || '').startsWith('2027') && !draft!.some(c => c.product.metadata?.membership_tier)) {
+        setMembershipAsk({ kind: 'fees', withSchedule });
+        return;
+      }
+    }
     if (isGradingMatched) {
       if (selectedGradingProducts.length === 0) { toast.error('Please select at least one grading level'); return; }
       if (!selectedGradingSlotId) { toast.error('Please pick a grading slot'); return; }
@@ -1566,8 +1635,14 @@ const PublicHelloChat: React.FC = () => {
       goTo('payment_pay');
       return;
     }
-    const newCart = buildProductCart();
-    if (!newCart) return;
+    const built = buildProductCart();
+    if (!built) return;
+    const mem = feesMembershipRef.current; feesMembershipRef.current = null;
+    const newCart: CartItem[] = mem ? [...built, {
+      product: { product_id: mem.product_id!, product_name: mem.product_name || '2027 Membership', base_price: mem.price, branch_price: mem.price,
+        requires_size: false, available_sizes: null, available_variants: null, metadata: { membership_tier: mem.tier } },
+      size: null, qty: 1,
+    }] : built;
     setCart(newCart);
     const feeItem = newCart.find(c => !!c.termId);
     if (withSchedule && feeItem) {
@@ -2050,6 +2125,16 @@ const PublicHelloChat: React.FC = () => {
             </Bubble>
           )}
 
+          {matched && (
+            <MembershipChoiceDialog
+              open={!!membershipAsk}
+              studentName={matched.first_name}
+              options={membershipOffer?.options}
+              saving={membershipSaving}
+              onPick={handleMembershipPick}
+              onLater={handleMembershipLater}
+            />
+          )}
           {stage === 'matched' && matched && (
             <>
               <MembershipPopup
