@@ -1269,6 +1269,7 @@ const PublicHelloChat: React.FC = () => {
     (inv.items || []).some((it) => !!it.metadata?.term_id && /2027/.test(`${it.term_info ?? ''} ${it.description ?? ''}`));
   const startPayInvoices = (invoices: ChatInvoice[]) => {
     if (membershipPromptAllowed && invoices.some(is2027ClassInvoice)) {
+      setOutstandingDismissedFor(matched?.id ?? null);
       setMembershipAsk({ kind: 'invoices', invoices });
       return;
     }
