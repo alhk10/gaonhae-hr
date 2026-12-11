@@ -1,11 +1,14 @@
-# Show /hello notices every time
+# Show all /hello notices every visit, in an order Hp97533488 sets
 
 ## What changes
-- Active notices for the student's branch pop up every time the student opens /hello and is recognised, even if they closed them before.
-- Closing a notice still moves to the next one during that visit, so the same notice doesn't come back over and over within one visit.
-- The login popup order stays the same: Notices first, then Unpaid Invoice, School Fees, Grading, Profile.
+- Every time a student opens /hello and is recognised, all active notices for their branch pop up, one after another, in the set order — even ones they closed before.
+- Closing a notice moves to the next; after the last one, the usual popups follow (Unpaid Invoice, School Fees, Grading, Profile).
+- In /access Notices (Hp97533488 only), each notice gets up/down arrows to change its position. The list shows notices in that order, and /hello uses the same order.
+- New notices go to the top of the list by default.
 
 ## Technical details
-- `src/components/hello/HelloNoticesPopup.tsx` currently remembers dismissed notice ids in localStorage (`hello_seen_notices_<student>`), so a notice shows only once per device.
-- Replace that with in-memory state that resets on each visit (component mount / new student session); stop reading and writing localStorage.
-- No database changes.
+- Add `sort_order integer` to `notices`; backfill from current `created_at DESC` order.
+- New RPC `access_notice_reorder(p_password, p_ids uuid[])`, gated like the other `access_notice_*` functions (all-branch password), rewrites `sort_order` to match the given order.
+- `access_notices_list` and `get_public_notices` order by `sort_order, created_at DESC`; `access_notice_upsert` puts new notices first.
+- `HelloNoticesPopup.tsx`: drop the localStorage "seen" list; keep an in-memory index that resets each visit and steps through all notices.
+- `AccessNoticesTab.tsx`: up/down buttons calling the reorder RPC, then refresh the list.
