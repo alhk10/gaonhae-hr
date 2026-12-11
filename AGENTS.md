@@ -30,7 +30,7 @@
 - Branch-scoped settings RPCs (guards/class pricing, grading slots, studio rental) are thin wrappers that call `_settings_guard(p_password, branch, require_all)` before a revoked `_impl_*` function; company-wide limits need the all-branch password or superadmin, so branch passwords can't change other branches.
 - Public catalogue reads use the generated Supabase RPC signature without staff-password arguments, so `/hello` works without an `/access` session.
 - Ticking Ready for grading in /access checks term fees via `access_grading_term_fee_status`; staff may set `grading_registrations.fee_override`, which `hello_grading_eligibility` honours, so fee exceptions are explicit and per term.
-- Grading fee overrides are logged in `grading_override_log` by `access_set_ready_for_grading` and shown only to superadmins / the all-branch password, so overrides are always reviewable.
+- Grading fee overrides log to `grading_override_log` (via `access_set_ready_for_grading`), visible to superadmin/all-branch.
 - Public branch pickers (/hello, /register, /rental) filter by visitor country via `useLocalBranches` (IP lookup, timezone fallback, 'Show all branches' escape), so families see only their local branches.
 - GST/tax is rounded up to the cent via `taxRound` (JS) / `_tax_floor` (SQL, ceil despite name) and payment comparisons use whole cents, so exact payments never show $0.00 overpayments.
 - Monthly student counts need `_term_coverage` paid weeks over half the month's lesson weeks.
@@ -59,4 +59,4 @@
 - `metadata.manual_early` early rows are never auto-changed.
 - Early per branch: `earlyDiscountForBranch`=`_early_base`; 2027 extra only Term 1 (`_is_2027_t1`).
 - Competition GST is per event (`gst_inclusive`) via `competitionGstTotals`; submissions store gross.
-- /access Notices tab (all-branch password) manages `notices` via `access_notice_*` RPCs; /hello shows them via `get_public_notices`, so password sessions need no table access.
+- /access Notices: `access_notice_*` RPCs; /hello reads `get_public_notices`.
