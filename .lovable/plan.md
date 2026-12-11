@@ -5,8 +5,8 @@
 - List of all notices (newest first) with branch chips, active/disabled badge, delete date; Edit, Disable/Enable, Delete.
 - **Add Notice** dialog, same fields as today (subject, image, content, attachment, link, delete-on date) plus:
   - **Branches**: "All branches" switch, or tick one or more branches.
-  - **Link to product/service**: searchable picker of active products (classes, grading, uniforms & guards, limited edition, competitions). Optional variant (colour/size) and amount (defaults to the product price for the first selected branch).
-- Families see the notice on login (student portal and /hello) only for their branch; a linked product shows an **Order / Pay** button that uses the normal payment flow and creates the invoice as today.
+  - **Link to product/service (optional)**: leave empty for an information-only notice, or pick from a searchable list of active products (classes, grading, uniforms & guards, limited edition, competitions). Optional variant (colour/size) and amount (defaults to the product price for the first selected branch).
+- Families see the notice on login (student portal and /hello) only for their branch; notices without a product show no button; a linked product shows an **Order / Pay** button that uses the normal payment flow and creates the invoice as today.
 
 ## Steps
 1. Database: password-gated functions `access_notices_list`, `access_notice_upsert`, `access_notice_set_active`, `access_notice_delete` (all-branch password only). Notice images/attachments upload through the same gate.
