@@ -93,8 +93,10 @@ export function recalcInvoiceEditLine<T extends InvoiceEditLineLike>(item: T, ta
   if (item.metadata?.source === 'public_hello_chat') {
     return { ...item, tax_inclusive: false, tax_rate: rate, tax_amount: taxRound(net * rate), total_amount: net };
   }
-  const staffLine = staffExclusiveLineAfterDiscounts(item.quantity, item.unit_price, -discountAmount, taxRatePct);
-  return { ...item, tax_inclusive: false, tax_rate: rate, tax_amount: staffLine.tax, total_amount: staffLine.total };
+  // The line's own discount comes off its total; only discounts held on separate
+  // linked Discount rows leave the class line at full price (staffExclusiveLineAfterDiscounts).
+  const tax = taxRound(net * rate);
+  return { ...item, tax_inclusive: false, tax_rate: rate, tax_amount: tax, total_amount: Math.round((net + tax) * 100) / 100 };
 }
 
 /** Supports old exclusive class lines and inclusive membership lines together. */

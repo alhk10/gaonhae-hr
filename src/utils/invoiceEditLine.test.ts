@@ -76,4 +76,13 @@ assert.deepEqual(staffExclusiveLineAfterDiscounts(12, 48.75, 0, 9), {
   gross: 585, net: 585, tax: 52.65, total: 637.65,
 }, 'unpaid restoration returns the original line exactly');
 
+// A staff line with its own 10% discount: $100 less $10, plus 9% GST = $98.10.
+const discounted = recalcInvoiceEditLine({ quantity: 1, unit_price: 100, tax_amount: 0, total_amount: 0, metadata: {}, tax_inclusive: false, discount_type: 'percentage' as const, discount_value: 10 }, 9, false);
+assert.equal(discounted.tax_amount, 8.1);
+assert.equal(discounted.total_amount, 98.1, 'the saved line total includes its own discount');
+assert.equal(Math.round(invoiceEditTotals([discounted], false).total * 100) / 100, discounted.total_amount, 'line total matches the invoice total');
+const amountOff = recalcInvoiceEditLine({ quantity: 12, unit_price: 48.75, tax_amount: 0, total_amount: 0, metadata: {}, tax_inclusive: false, discount_type: 'amount' as const, discount_value: 20 }, 9, false);
+assert.equal(amountOff.total_amount, 615.85, '585 less 20, plus GST');
+assert.deepEqual(inferInvoiceEditDiscount(discounted, false), { discount_type: 'percentage', discount_value: 10 }, 'the discount is read back unchanged on the next edit');
+
 console.log('invoiceEditLine tests passed');
