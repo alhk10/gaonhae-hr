@@ -1258,10 +1258,9 @@ export const syncGradingRegistrationsForInvoice = async (invoiceId: string): Pro
         .maybeSingle();
       if (existingByItem) {
         const alreadyGraded = existingByItem.result_manual_override === true || !!existingByItem.result;
-        const updatePayload: any = {
-          term_id: termId,
-          grading_slot_id: slotId,
-        };
+        // The database links grading lines and may have worked out the slot; never wipe it here.
+        const updatePayload: any = { term_id: termId };
+        if (slotId) updatePayload.grading_slot_id = slotId;
         if (!alreadyGraded) {
           updatePayload.current_belt = currentBelt;
           updatePayload.target_belt = targetBelt;

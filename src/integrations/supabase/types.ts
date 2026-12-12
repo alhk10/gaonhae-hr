@@ -9284,11 +9284,16 @@ export type Database = {
         Args: { p_reg_id: string }
         Returns: Record<string, unknown>
       }
+      _grading_line_duplicate_of: {
+        Args: { p_item_id: string }
+        Returns: string
+      }
       _grading_ready_state: {
         Args: { p_student_id: string; p_term_id: string }
         Returns: Json
       }
       _grading_records: { Args: { p_student_id: string }; Returns: Json }
+      _grading_resolve_slot: { Args: { p_item_id: string }; Returns: string }
       _grading_steps: {
         Args: { p_reg_id: string }
         Returns: {
@@ -11929,11 +11934,13 @@ export type Database = {
         Args: { p_branch_id?: string; p_from?: string; p_to?: string }
         Returns: {
           amount: number
+          balance_due: number
           branch_country: string
           branch_id: string
           branch_name: string
           certificate_name: string
           current_belt: string
+          duplicate_of: string
           end_time: string
           first_name: string
           grading_date: string
@@ -11943,6 +11950,7 @@ export type Database = {
           last_name: string
           location: string
           paid_status: string
+          payment_pending: boolean
           proof_url: string
           registration_id: string
           remark: string

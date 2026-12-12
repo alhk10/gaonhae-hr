@@ -90,6 +90,7 @@ import { useIsSuperadminUser } from '@/hooks/useIsSuperadminUser';
 import { submitSubmissionDeletionRequest } from '@/services/submissionDeletionRequestService';
 import { formatDate, formatDateTime, toISODate } from '@/utils/dateFormat';
 import { formatCurrency } from '@/utils/currencyUtils';
+import { gradingRowFlags } from '@/utils/gradingRowFlags';
 import { SignedImage } from '@/components/common/SignedMedia';
 import { resolveStorageUrl } from '@/utils/storageUrl';
 import { useAuth } from '@/contexts/AuthContext';
@@ -1847,6 +1848,13 @@ const PublicGradingList: React.FC = () => {
                         <span className="font-medium">
                           <StudentNameButton name={r.student_name} studentId={r.student_id} onOpen={setProfileId} />
                           {r.source === 'hello' && <span className="ml-1 rounded bg-secondary px-1 text-[9px] text-secondary-foreground">Hello</span>}
+                          {r.source === 'invoice' && <span className="ml-1 rounded bg-secondary px-1 text-[9px] text-secondary-foreground">Invoice</span>}
+                          {(() => { const f = gradingRowFlags(r); return (<>
+                            {f.duplicateOf && <span className="ml-1 rounded bg-destructive/10 px-1 text-[9px] font-medium text-destructive">Possible duplicate of {f.duplicateOf}</span>}
+                            {f.extraLine && <span className="ml-1 rounded bg-muted px-1 text-[9px] text-muted-foreground">Extra grading line</span>}
+                            {f.paymentPending && <span className="ml-1 rounded bg-muted px-1 text-[9px] text-muted-foreground">Payment awaiting verification</span>}
+                            {f.balance != null && <span className="ml-1 rounded bg-destructive/10 px-1 text-[9px] font-medium text-destructive">Balance {formatCurrency(f.balance)}</span>}
+                          </>); })()}
                           <SubmissionFlagBadges flag={r.submission_id ? gradingFlags?.[r.submission_id] : undefined} />
                           {r.submission_id && duplicateOf[r.submission_id] && (
                             <span className="ml-1 inline-flex items-center gap-1">

@@ -27,7 +27,13 @@ export interface PublicPaymentOptions {
 }
 
 export interface PublicGradingListRow {
-  source: 'registration' | 'submission' | 'hello';
+  /** 'invoice' / 'hello' = a paid grading invoice line not joined to a grading entry (extra step, duplicate or no slot). */
+  source: 'registration' | 'submission' | 'hello' | 'invoice';
+  /** Invoice number of an earlier live charge for the same student and belt step, if any. */
+  duplicate_of?: string | null;
+  /** The invoice has a payment still awaiting verification. */
+  payment_pending?: boolean | null;
+  balance_due?: number | null;
   scorecard?: { label: string; value: string }[] | null;
   submission_id: string | null;
   registration_id: string | null;
