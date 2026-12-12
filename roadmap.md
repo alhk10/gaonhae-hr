@@ -14,3 +14,11 @@
 - [x] Verify two-part payment recalculation and remove temporary test data
 - [x] Add and run invoice/discount regression tests and typecheck
 
+
+## Grading tab audit (12/12/2026)
+- [x] Join grading lines to entries in the database for every invoice source
+- [x] Show every live grading line in the tab; flag possible duplicates and pending payments
+- [x] Repair recent unlinked lines (logged as `grading_link_repair`)
+- [ ] Waiting on owner: what to do with the possible duplicate invoices (Bernard Angiras, Nor Nathasia Tran, Emma Xin Ru Tan)
+- [ ] Waiting on owner: Farhan Shaikh's belt step (entry Red > Black Tip vs invoice Red Tip >> Red)
+- [ ] Waiting on owner: Rachel Yeoh has two grading invoices on one entry (INV-202612-0038 and INV-202612-0053)
