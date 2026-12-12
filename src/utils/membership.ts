@@ -1,3 +1,5 @@
+import { taxRound } from '@/utils/invoiceTotals';
+
 /** 2027 Annual Membership (Singapore). Mirrors SQL `_membership_price`. Prices include GST. */
 export type MembershipTier = 'basic' | 'silver' | 'gold' | 'platinum';
 export const MEMBERSHIP_TIERS: { tier: MembershipTier; label: string; price: number; lessons: number; perk: string }[] = [
@@ -15,4 +17,33 @@ export const membershipPrice = (tier: MembershipTier, termEnds: string[], todayI
   let n = termEnds.filter((e) => e >= todayIso).length;
   if (n === 0 && todayIso < '2027-01-01') n = 4;
   return 10 * Math.min(Math.max(n, 1), 4);
+};
+
+const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+/**
+ * /hello cart totals, mirroring SQL `submit_public_chat_invoice`: membership lines are always
+ * GST-included, even when the rest of the cart has GST added on top.
+ * `gstShown` is the GST added on top (what the breakdown lists); `gst` is all GST in the total.
+ */
+export const helloCartTotals = (lines: { amount: number; gstIncluded?: boolean }[], rate: number, inclusive: boolean) => {
+  const all = lines.reduce((s, l) => s + l.amount, 0);
+  if (inclusive || rate <= 0) {
+    const gst = rate > 0 ? taxRound(all - all / (1 + rate)) : 0;
+    return { gst, gstShown: gst, total: r2(all) };
+  }
+  const excl = lines.filter((l) => !l.gstIncluded).reduce((s, l) => s + l.amount, 0);
+  const incl = lines.filter((l) => l.gstIncluded);
+  const added = taxRound(excl * rate);
+  const inside = incl.reduce((s, l) => s + r2(l.amount - r2(l.amount / (1 + rate))), 0);
+  return { gst: r2(added + inside), gstShown: added, total: r2(excl + added + incl.reduce((s, l) => s + l.amount, 0)) };
+};
+
+/** Flags a membership whose charged amount (GST included) differs from the price list; null list = staff-entered (Morley). */
+export const membershipPriceFlag = (charged: number | null, list: number | null): 'over' | 'under' | 'waived' | null => {
+  if (charged == null) return null;
+  if (Number(charged) === 0) return 'waived';
+  if (list == null) return null;
+  const d = r2(Number(charged) - Number(list));
+  return d > 0.005 ? 'over' : d < -0.005 ? 'under' : null;
 };

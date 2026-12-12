@@ -22,3 +22,12 @@
 - [ ] Waiting on owner: what to do with the possible duplicate invoices (Bernard Angiras, Nor Nathasia Tran, Emma Xin Ru Tan)
 - [ ] Waiting on owner: Farhan Shaikh's belt step (entry Red > Black Tip vs invoice Red Tip >> Red)
 - [ ] Waiting on owner: Rachel Yeoh has two grading invoices on one entry (INV-202612-0038 and INV-202612-0053)
+
+
+## Membership tab audit (13/12/2026)
+- [x] /hello new checkout charges memberships GST-included
+- [x] Membership record follows live invoice lines (cancel, refund, delete, re-open, paid first)
+- [x] Tab: year picker, database status, charged amount and price flags, Paid Term 1 filter
+- [x] Morley Basic memberships loaded (22) with badges
+- [ ] Staff review: six memberships charged GST on top (INV-202612-0369, 0370, 0380, 0420, 0432, 0439)
+- [x] Late memberships (after Term 1 is paid) go on their own invoice; moved Arthur Da Shuo Chiang's and Julian Shao-Wilson's

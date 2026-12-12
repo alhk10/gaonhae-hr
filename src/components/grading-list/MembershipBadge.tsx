@@ -16,7 +16,7 @@ export const TIER_CLASSES: Record<string, string> = {
 };
 export const tierClass = (t?: string | null) => TIER_CLASSES[(t || '').toLowerCase()] || 'border-muted bg-muted text-foreground';
 
-/** 2027 membership tier with private lessons left and expiry; staff mark lessons used. */
+/** Membership tier (current year) with private lessons left and expiry; staff mark lessons used. */
 const MembershipBadge: React.FC<{ m: StudentMembership; canEdit: boolean; onChanged: () => void }> = ({ m, canEdit, onChanged }) => {
   const [busy, setBusy] = useState(false);
   const left = m.private_lessons_total - m.private_lessons_used;
@@ -27,14 +27,14 @@ const MembershipBadge: React.FC<{ m: StudentMembership; canEdit: boolean; onChan
     finally { setBusy(false); }
   };
   const text = m.private_lessons_total > 0 ? `${label(m.tier)} · ${left}/${m.private_lessons_total} PL` : `${label(m.tier)} member`;
-  if (m.private_lessons_total === 0) return <span className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${tierClass(m.tier)}`}>{text}</span>;
+  if (m.private_lessons_total === 0) return <span title={`${m.membership_year || 2027} ${label(m.tier)} membership`} className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${tierClass(m.tier)}`}>{text}</span>;
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button type="button" className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${tierClass(m.tier)}`}>{text}</button>
       </PopoverTrigger>
       <PopoverContent className="w-64 text-xs space-y-2">
-        <div className="font-medium">2027 {label(m.tier)} Membership</div>
+        <div className="font-medium">{m.membership_year || 2027} {label(m.tier)} Membership</div>
         <div>Private lessons left: {left} of {m.private_lessons_total}</div>
         {m.valid_to && <div>Use by: {formatDate(m.valid_to)}</div>}
         {canEdit && (

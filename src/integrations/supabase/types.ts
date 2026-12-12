@@ -9464,10 +9464,29 @@ export type Database = {
         Returns: undefined
       }
       _membership_adj_revert: { Args: { p_adj: string }; Returns: undefined }
+      _membership_live_lines: {
+        Args: { p_student: string }
+        Returns: {
+          branch_id: string
+          created_at: string
+          invoice_id: string
+          item_id: string
+          lessons: number
+          paid: boolean
+          tier: string
+          valid_to: string
+          yr: number
+        }[]
+      }
+      _membership_own_invoice: {
+        Args: { p_item?: string; p_student: string; p_tier: string }
+        Returns: string
+      }
       _membership_price: {
         Args: { p_branch_id: string; p_on?: string; p_tier: string }
         Returns: number
       }
+      _membership_sync: { Args: { p_student: string }; Returns: undefined }
       _membership_t1_invoice: {
         Args: { p_student_id: string }
         Returns: string
@@ -10153,18 +10172,22 @@ export type Database = {
         }[]
       }
       access_membership_payments: {
-        Args: { p_password: string }
+        Args: { p_password: string; p_year?: number }
         Returns: {
           balance_due: number
           branch_id: string
           branch_name: string
+          country: string
           currency: string
           invoice_date: string
           invoice_id: string
           invoice_number: string
           invoice_status: string
           line_amount: number
+          list_price: number
           membership_id: string
+          membership_year: number
+          paid_term1: boolean
           payment_amount: number
           payment_date: string
           payment_id: string
@@ -10174,8 +10197,10 @@ export type Database = {
           private_lessons_total: number
           private_lessons_used: number
           proof_url: string
+          status: string
           student_id: string
           student_name: string
+          student_status: string
           tier: string
           valid_to: string
         }[]
@@ -10191,6 +10216,7 @@ export type Database = {
           id: string
           invoice_id: string
           invoice_status: string
+          membership_year: number
           private_lessons_total: number
           private_lessons_used: number
           student_id: string

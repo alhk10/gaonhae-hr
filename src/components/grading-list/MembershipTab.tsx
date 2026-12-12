@@ -1,4 +1,4 @@
-/** Membership tab in /access: 2027 membership payments, mirroring School Fees. */
+/** Membership tab in /access: membership payments per year (Singapore tiers, Morley Basic), mirroring School Fees. */
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
@@ -7,7 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ApprovalLinksProvider, InvoiceLink, StudentLink } from '@/components/common/approvals/ApprovalLinks';
-import { listMembershipPayments, membershipIsPaid, type MembershipPaymentRow } from '@/services/membershipService';
+import { listMembershipPayments, type MembershipPaymentRow } from '@/services/membershipService';
+import { membershipPriceFlag } from '@/utils/membership';
 import { tierClass } from './MembershipBadge';
 import { formatDate, formatDateTime } from '@/utils/dateFormat';
 
@@ -15,18 +16,11 @@ const TIERS = ['basic', 'silver', 'gold', 'platinum'];
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const money = (n: number | null, c: string | null) => n == null ? '—' : `${c === 'AUD' ? 'A$' : 'S$'}${Number(n).toFixed(2)}`;
 
-const statusOf = (r: MembershipPaymentRow): string => {
-  if (!r.membership_id) return 'none';
-  if (r.payment_status === 'rejected') return 'rejected';
-  if (r.payment_id && r.payment_status !== 'verified' && r.payment_scan_amount != null && Number(r.payment_scan_amount) + 0.005 < Number(r.payment_amount)) return 'shortage';
-  if (membershipIsPaid(r.invoice_status)) return 'paid';
-  if (r.payment_id) return 'pending';
-  return 'unpaid';
-};
+const statusOf = (r: MembershipPaymentRow): string => (r.membership_id ? r.status : 'none');
 const STATUS_CLS: Record<string, string> = {
   paid: 'border-green-600 text-green-700 bg-green-50', pending: 'border-amber-500 text-amber-700 bg-amber-50',
   shortage: 'border-red-600 text-red-700 bg-red-50', rejected: 'border-red-600 text-red-700 bg-red-50',
-  unpaid: 'border-red-400 text-red-600', none: 'border-muted-foreground/40 text-muted-foreground',
+  unpaid: 'border-red-400 text-red-600', 'part-paid': 'border-orange-500 text-orange-700 bg-orange-50', none: 'border-muted-foreground/40 text-muted-foreground',
 };
 
 const MembershipTab: React.FC<{ branchFilter: string }> = ({ branchFilter }) => {
@@ -34,19 +28,21 @@ const MembershipTab: React.FC<{ branchFilter: string }> = ({ branchFilter }) => 
   const [tier, setTier] = useState('all');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<'payment' | 'invoice'>('payment');
-  const { data: rows = [], isLoading, error } = useQuery({ queryKey: ['membership-payments'], queryFn: listMembershipPayments, staleTime: 30_000 });
+  const [year, setYear] = useState(2027);
+  const { data: rows = [], isLoading, error } = useQuery({ queryKey: ['membership-payments', year], queryFn: () => listMembershipPayments(year), staleTime: 30_000 });
 
   const scoped = useMemo(() => rows.filter((r) => branchFilter === 'all' || (r.branch_name || '—') === branchFilter), [rows, branchFilter]);
   const counts = useMemo(() => {
-    const c: Record<string, number> = { none: 0 };
-    scoped.forEach((r) => { if (!r.membership_id) c.none++; else if (membershipIsPaid(r.invoice_status)) c[r.tier!] = (c[r.tier!] || 0) + 1; });
+    const c: Record<string, number> = { none: 0, t1: 0 };
+    scoped.forEach((r) => { if (!r.membership_id) { c.none++; if (r.paid_term1) c.t1++; } else if (r.status === 'paid') c[r.tier!] = (c[r.tier!] || 0) + 1; });
     return c;
   }, [scoped]);
   const list = useMemo(() => {
     const q = search.trim().toLowerCase();
     const res = scoped.filter((r) => {
       const s = statusOf(r);
-      if (status === 'members' ? s === 'none' : status !== 'all' && s !== status) return false;
+      if (status === 't1') { if (s !== 'none' || !r.paid_term1) return false; }
+      else if (status === 'members' ? s === 'none' : status !== 'all' && s !== status) return false;
       if (tier !== 'all' && r.tier !== tier) return false;
       return !q || r.student_name.toLowerCase().includes(q) || (r.invoice_number || '').toLowerCase().includes(q);
     });
@@ -58,12 +54,20 @@ const MembershipTab: React.FC<{ branchFilter: string }> = ({ branchFilter }) => 
     <ApprovalLinksProvider>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold mr-auto">Membership 2027</h2>
+          <h2 className="text-lg font-semibold mr-auto">Membership {year}</h2>
           {TIERS.map((t) => <span key={t} className={`rounded-full border px-2 py-0.5 text-xs font-medium ${tierClass(t)}`}>{cap(t)}: {counts[t] || 0}</span>)}
           <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">No membership: {counts.none}</span>
+          {counts.t1 > 0 && <button type="button" onClick={() => setStatus('t1')} className="rounded-full border border-amber-500 bg-amber-50 px-2 py-0.5 text-xs text-amber-700">Paid Term 1, no membership: {counts.t1}</button>}
         </div>
         <div className="flex flex-wrap gap-2">
           <Input placeholder="Search name or invoice" value={search} onChange={(e) => setSearch(e.target.value)} className="h-8 w-56 text-xs" />
+          <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
+            <SelectTrigger className="h-8 w-24 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="2026">2026</SelectItem>
+              <SelectItem value="2027">2027</SelectItem>
+            </SelectContent>
+          </Select>
           <Select value={status} onValueChange={setStatus}>
             <SelectTrigger className="h-8 w-40 text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -72,8 +76,10 @@ const MembershipTab: React.FC<{ branchFilter: string }> = ({ branchFilter }) => 
               <SelectItem value="pending">Pending</SelectItem>
               <SelectItem value="shortage">Shortage</SelectItem>
               <SelectItem value="unpaid">Unpaid</SelectItem>
+              <SelectItem value="part-paid">Part-paid</SelectItem>
               <SelectItem value="rejected">Rejected</SelectItem>
               <SelectItem value="none">No membership</SelectItem>
+              <SelectItem value="t1">Paid Term 1, no membership</SelectItem>
               <SelectItem value="all">Everyone</SelectItem>
             </SelectContent>
           </Select>
@@ -100,6 +106,7 @@ const MembershipTab: React.FC<{ branchFilter: string }> = ({ branchFilter }) => 
               {list.map((r) => {
                 const s = statusOf(r);
                 const left = r.private_lessons_total - r.private_lessons_used;
+                const flag = r.membership_id ? membershipPriceFlag(r.line_amount, r.list_price) : null;
                 return (
                   <Card key={r.membership_id || r.student_id}>
                     <CardContent className="p-3 text-xs space-y-1">
@@ -108,13 +115,17 @@ const MembershipTab: React.FC<{ branchFilter: string }> = ({ branchFilter }) => 
                         <span className="text-muted-foreground">{r.branch_name || '—'}</span>
                         {r.tier && <span className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${tierClass(r.tier)}`}>{cap(r.tier)}</span>}
                         <Badge variant="outline" className={`text-[10px] ${STATUS_CLS[s]}`}>{s === 'none' ? 'No membership' : s}</Badge>
+                        {flag === 'waived' && <Badge variant="outline" className="text-[10px]">waived</Badge>}
+                        {(flag === 'over' || flag === 'under') && <Badge variant="outline" className="text-[10px] border-red-600 text-red-700 bg-red-50">{flag === 'over' ? 'Charged' : 'Short'} {money(Math.abs(Number(r.line_amount) - Number(r.list_price)), r.currency)} {flag === 'over' ? 'over' : 'under'} list {money(r.list_price, r.currency)}</Badge>}
+                        {!r.membership_id && r.paid_term1 && <Badge variant="outline" className="text-[10px] border-amber-500 text-amber-700 bg-amber-50">Paid Term 1</Badge>}
+                        {r.student_status && r.student_status !== 'active' && <Badge variant="outline" className="text-[10px]">{r.student_status}</Badge>}
                         <span className="ml-auto font-medium">{money(r.line_amount, r.currency)}</span>
                       </div>
                       {r.membership_id && (
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
                           <span>Invoice <InvoiceLink invoiceId={r.invoice_id} invoiceNumber={r.invoice_number} /></span>
                           {r.invoice_date && <span>Invoiced {formatDate(r.invoice_date)}</span>}
-                          {r.payment_date && <span>Paid {formatDateTime(r.payment_date)}{r.payment_method ? ` · ${r.payment_method}` : ''}</span>}
+                          {r.payment_date && <span>Payment {formatDateTime(r.payment_date)}{r.payment_method ? ` · ${r.payment_method}` : ''}</span>}
                           {r.payment_amount != null && <span>Recorded {money(r.payment_amount, r.currency)}</span>}
                           {r.payment_scan_amount != null && <span>Scanned {money(r.payment_scan_amount, r.currency)}</span>}
                           {Number(r.balance_due || 0) > 0 && <span className="text-red-600">Balance {money(r.balance_due, r.currency)}</span>}

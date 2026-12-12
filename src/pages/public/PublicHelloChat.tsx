@@ -1,5 +1,4 @@
 import TermWeekStrip from '@/components/shared/TermWeekStrip';
-import { taxRound } from '@/utils/invoiceTotals';
 import { taxInclusiveFor } from '@/utils/taxMode';
 import { helloProgressCards, helloMarkCardViewed, downloadStudentCard, type StudentCard } from '@/services/progressCardService';
 import { useLocalBranches } from '@/hooks/useLocalBranches';
@@ -92,7 +91,7 @@ import HelloNoticesPopup from '@/components/hello/HelloNoticesPopup';
 import LimitedEditionPopup from '@/components/hello/LimitedEditionPopup';
 import MembershipPopup from '@/components/hello/MembershipPopup';
 import MembershipChoiceDialog, { type MembershipOption } from '@/components/hello/MembershipChoiceDialog';
-import type { MembershipTier } from '@/utils/membership';
+import { helloCartTotals, type MembershipTier } from '@/utils/membership';
 import { getPublicLimitedEditions } from '@/services/limitedEditionService';
 import { HelloHomeScreenPrompt, HelloNotificationButton } from '@/components/hello/HelloAppExtras';
 
@@ -948,10 +947,12 @@ const PublicHelloChat: React.FC = () => {
     .map(c => (chatTerms as any[]).find((t: any) => t.term_id === c.termId)?.start_date)
     .filter(Boolean).sort().slice(-1)[0] ?? null;
   const gstInclusive = taxInclusiveFor(branch?.country, cartLatestTermStart);
-  const gstAmount = taxRound(gstInclusive
-    ? cartTotal - cartTotal / (1 + GST_RATE)
-    : cartTotal * GST_RATE);
-  const totalWithTax = Number((gstInclusive ? cartTotal : cartTotal + gstAmount).toFixed(2));
+  // Membership lines are always GST-included (mirrors `submit_public_chat_invoice`).
+  const { gstShown: gstAmount, total: totalWithTax } = helloCartTotals(
+    cart.map(c => ({
+      amount: Math.max(0, getDisplayPrice(c.product, branch?.country, c.termId) * c.qty - (c.discount || 0)),
+      gstIncluded: !!c.product.metadata?.membership_tier,
+    })), GST_RATE, gstInclusive);
   const gstLabel = `GST (${Math.round(GST_RATE * 100)}%${gstInclusive ? ' incl.' : ''})`;
   const payableTotal = totalWithTax;
   const creditToUse = Math.max(0, Math.min(Number(availableCredit) || 0, payableTotal));

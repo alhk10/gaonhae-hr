@@ -1,4 +1,4 @@
-import { membershipPrice } from './membership';
+import { helloCartTotals, membershipPrice, membershipPriceFlag } from './membership';
 const ends = ['2027-03-25', '2027-06-25', '2027-09-24', '2027-12-17'];
 const eq = (n: string, a: unknown, b: unknown) => { if (a !== b) throw new Error(`${n}: expected ${b}, got ${a}`); };
 eq('basic before 2027 is $40', membershipPrice('basic', ends, '2026-12-20'), 40);
@@ -7,4 +7,17 @@ eq('basic joining in Term 4 is $10', membershipPrice('basic', ends, '2027-10-01'
 eq('silver late joiner full price', membershipPrice('silver', ends, '2027-04-10'), 100);
 eq('gold full price', membershipPrice('gold', ends, '2027-07-10'), 150);
 eq('platinum full price', membershipPrice('platinum', ends, '2026-12-20'), 200);
+// Membership prices include GST even when class fees have GST added on top (INV-202612-0380 was charged 741.20).
+const cart = helloCartTotals([{ amount: 640 }, { amount: 40, gstIncluded: true }], 0.09, false);
+eq('basic in a prepaid cart costs $40 in total', cart.total, 737.6);
+eq('gst added on top excludes the membership', cart.gstShown, 57.6);
+eq('all gst in the total', cart.gst, 60.9);
+eq('silver costs $100 in total', helloCartTotals([{ amount: 100, gstIncluded: true }], 0.09, false).total, 100);
+eq('gold costs $150 in total', helloCartTotals([{ amount: 150, gstIncluded: true }], 0.09, false).total, 150);
+eq('platinum costs $200 in total', helloCartTotals([{ amount: 200, gstIncluded: true }], 0.09, false).total, 200);
+eq('gst-included cart is unchanged', helloCartTotals([{ amount: 465 }, { amount: 40, gstIncluded: true }], 0.09, true).total, 505);
+eq('43.60 for basic is flagged', membershipPriceFlag(43.6, 40), 'over');
+eq('40 for basic is fine', membershipPriceFlag(40, 40), null);
+eq('Morley keeps the amount staff entered', membershipPriceFlag(10, null), null);
+eq('zero is waived', membershipPriceFlag(0, null), 'waived');
 console.log('membership tests passed');

@@ -11,7 +11,7 @@ interface Props {
   sessionId: string | null;
   studentId: string;
   studentName: string;
-  /** Called with the invoice id once the membership line is added. */
+  /** Called with the new membership invoice id. */
   onAdded: (invoiceId: string) => void;
   /** Reports whether the popup is showing, so other popups can wait. */
   onVisible?: (open: boolean) => void;
@@ -44,7 +44,7 @@ const MembershipPopup: React.FC<Props> = ({ enabled, sessionId, studentId, stude
     const { data: res, error } = await (supabase as any).rpc('hello_add_membership', { p_session_id: sessionId, p_student_id: studentId, p_tier: picked });
     setSaving(false);
     if (error) { toast.error(error.message || 'Could not add membership'); return; }
-    toast.success(`Membership added to ${res?.invoice_number}`);
+    toast.success(`Membership invoice ${res?.invoice_number} created`);
     setDismissed(studentId);
     void refetch();
     void queryClient.invalidateQueries({ queryKey: ['hello-membership-offer'] });
@@ -57,7 +57,7 @@ const MembershipPopup: React.FC<Props> = ({ enabled, sessionId, studentId, stude
         <DialogHeader>
           <DialogTitle>2027 Annual Membership</DialogTitle>
           <DialogDescription>
-            Thank you for paying 2027 Term 1 fees for {studentName}. Annual membership is compulsory from 2027. Please choose one; it will be added to invoice {data?.invoice_number}. Prices include GST.
+            Thank you for paying 2027 Term 1 fees for {studentName}. Annual membership is compulsory from 2027. Please choose one; it will be issued on its own invoice. Prices include GST.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">

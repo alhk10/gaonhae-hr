@@ -54,9 +54,9 @@
 - Item refunds: `lineRefundGross`=`_line_refund_gross`, capped.
 - Term weeks run 7 days from term start (`_term_teaching_weeks` = `termWeeks`); breaks skip Mon–Fri (Monday terms) or 7 full days (others).
 - `_payments_block_duplicate_autoverify`: same-transfer proofs stay pending.
-- 2027 SG membership lives in `student_memberships` (made by `_membership_from_item` on any invoice path; private lessons kept out of class entitlements); 2027 extra early $10 is split by `_split_line_discounts`; Term 1 2027 prepay lock `_prepay_2027_locked` = `taxMode.ts`.
+- Memberships (SG tiers; Morley Basic per invoice year) live in `student_memberships`, via `_membership_sync` from live `membership_tier` lines, GST-included, late ones on own invoice; 2027 extra early $10: `_split_line_discounts`; Term 1 2027 prepay lock `_prepay_2027_locked` = `taxMode.ts`.
 - /hello Pay on unpaid class invoices calls `hello_apply_prepay_discount` (adds early lines on/before term start, removes them after) with a snapshot in `hello_prepay_adjustments`; leaving without paying calls `hello_revert_prepay_discount`, and stale unpaid snapshots revert after 30 min, so invoices never keep an unpaid discount change.
-- /hello pay-time memberships: `hello_add_membership_to_invoice` logs `hello_membership_adjustments`, undone after prepay revert when unpaid.
+- /hello pay-time memberships: `hello_add_membership_to_invoice` logs `hello_membership_adjustments`, undone when unpaid.
 - `metadata.manual_early` early rows are never auto-changed.
 - Early per branch: `earlyDiscountForBranch`=`_early_base`; 2027 extra only Term 1 (`_is_2027_t1`).
 - Competition GST is per event (`gst_inclusive`) via `competitionGstTotals`; submissions store gross.
