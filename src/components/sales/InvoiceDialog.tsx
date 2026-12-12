@@ -6,7 +6,7 @@ import { listStudentBranches } from '@/services/studentBranchesService';
  */
 
 import { taxRound } from '@/utils/invoiceTotals';
-import { inferInvoiceEditDiscount, invoiceEditTotals, recalcInvoiceEditLine, savedLineTaxInclusive } from '@/utils/invoiceEditLine';
+import { inferInvoiceEditDiscount, invoiceEditTotals, linkedDiscountBase, recalcInvoiceEditLine, savedLineTaxInclusive } from '@/utils/invoiceEditLine';
 import { invoiceDetailChanges } from '@/utils/invoiceDetailsEdit';
 import { scanStoredPayments } from '@/hooks/usePaymentProofScan';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -643,7 +643,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
           metadata: item.metadata,
           category_name: product?.category_name,
           is_lesson: product?.is_lesson,
-          ...inferInvoiceEditDiscount(item as any, taxInclusive),
+          ...inferInvoiceEditDiscount(item as any, taxInclusive, (invoice.items || []).some((x: any) => x.metadata?.discount_for_item === item.id)),
         };
       });
       // Opening Edit must not reprice saved lines; recalculate only a line staff change.
@@ -1627,7 +1627,11 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   const editTaxRatePct = editCountry ? (COUNTRY_TAX_RATES[editCountry] ?? DEFAULT_TAX_RATE) : DEFAULT_TAX_RATE;
 
   const earlyBranch: string | undefined = (formData as any)?.branch_id || (invoice as any)?.branch_id || undefined;
-  const recalcItem = (item: EditableItem): EditableItem => recalcInvoiceEditLine(item, editTaxRatePct, editIsTaxInclusive);
+  const recalcItem = (item: EditableItem, list: EditableItem[] = editItems): EditableItem => recalcInvoiceEditLine(item, editTaxRatePct, editIsTaxInclusive, linkedDiscountBase(list as any, item.id));
+  // When a linked Discount row is removed or changed, its class line's GST follows.
+  const syncDiscountParents = (prev: EditableItem[], next: EditableItem[]): EditableItem[] => next.map(item => (
+    !item.metadata?.discount_kind && linkedDiscountBase(prev as any, item.id) !== linkedDiscountBase(next as any, item.id) ? recalcItem(item, next) : item
+  ));
 
   const editTotals = useMemo(() => {
     const totals = invoiceEditTotals(editItems, editIsTaxInclusive);
@@ -1640,7 +1644,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   };
 
   const handleRemoveEditItem = (itemId: string) => {
-    setEditItems(prev => prev.filter(i => i.id !== itemId && (i as any).metadata?.discount_for_item !== itemId));
+    setEditItems(prev => syncDiscountParents(prev, prev.filter(i => i.id !== itemId && (i as any).metadata?.discount_for_item !== itemId)));
     setEditingClassSlots(prev => { const n = { ...prev }; delete n[itemId]; return n; });
   };
 
@@ -1651,18 +1655,18 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     const taxRate = rawTaxRate > 1 ? rawTaxRate / 100 : rawTaxRate;
     setEditItems(prev => prev.map(item => {
       if (item.id !== itemId) return item;
-      return recalcItem({ ...item, product_id: productId, product_name: product.name, description: product.name, unit_price: product.base_price, tax_rate: taxRate, category_name: product.category_name, is_lesson: product.is_lesson });
+      return recalcItem({ ...item, product_id: productId, product_name: product.name, description: product.name, unit_price: product.base_price, tax_rate: taxRate, category_name: product.category_name, is_lesson: product.is_lesson }, prev);
     }));
     const bId = invoice?.branch_id;
     if (bId) getBranchPrice(productId, bId).then(bp => {
       if (bp === null) return;
-      setEditItems(prev => prev.map(item => item.id === itemId && item.product_id === productId ? recalcItem({ ...item, unit_price: bp }) : item));
+      setEditItems(prev => prev.map(item => item.id === itemId && item.product_id === productId ? recalcItem({ ...item, unit_price: bp }, prev) : item));
     });
   };
 
   const handleEditItemFieldChange = (itemId: string, field: string, value: number | string) => {
     if (detailsOnly && field !== 'size_variant' && field !== 'color_variant') return;
-    setEditItems(prev => prev.map(item => {
+    setEditItems(prev => syncDiscountParents(prev, prev.map(item => {
       if (item.id !== itemId) return item;
       const updated: any = { ...item, [field]: value };
       if (field === 'size_variant' || field === 'color_variant') {
@@ -1674,8 +1678,8 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         }
         return updated;
       }
-      return recalcItem(updated);
-    }));
+      return recalcItem(updated, prev);
+    })));
   };
 
   const handleEditItemDiscountChange = (itemId: string, type: 'percentage' | 'amount', value: number) => {
@@ -1746,7 +1750,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     apply();
   };
   const applyEditItemDiscount = (itemId: string, type: 'percentage' | 'amount', value: number) => {
-    setEditItems(prev => prev.map(item => item.id !== itemId ? item : recalcItem({ ...item, discount_type: type, discount_value: value })));
+    setEditItems(prev => prev.map(item => item.id !== itemId ? item : recalcItem({ ...item, discount_type: type, discount_value: value }, prev)));
   };
 
   const handleDeleteDraft = async () => {

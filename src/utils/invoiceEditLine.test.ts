@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import {
   inferInvoiceEditDiscount,
+  linkedDiscountBase,
   invoiceEditTotals,
   recalcInvoiceEditLine,
   savedLineTaxInclusive,
@@ -84,5 +85,29 @@ assert.equal(Math.round(invoiceEditTotals([discounted], false).total * 100) / 10
 const amountOff = recalcInvoiceEditLine({ quantity: 12, unit_price: 48.75, tax_amount: 0, total_amount: 0, metadata: {}, tax_inclusive: false, discount_type: 'amount' as const, discount_value: 20 }, 9, false);
 assert.equal(amountOff.total_amount, 615.85, '585 less 20, plus GST');
 assert.deepEqual(inferInvoiceEditDiscount(discounted, false), { discount_type: 'percentage', discount_value: 10 }, 'the discount is read back unchanged on the next edit');
+
+// INV-202612-0068: staff class line whose $20 sibling discount was moved onto a
+// linked Discount row; the line keeps an old line_discount note at full price.
+const savedClass = { id: 'c1', quantity: 12, unit_price: 48.75, tax_amount: 50.85, total_amount: 635.85, metadata: { line_discount: { discount_type: 'amount', discount_value: 20 } } };
+const siblingRow = { id: 'd1', quantity: 1, unit_price: -20, tax_amount: 0, total_amount: -20, metadata: { discount_kind: 'sibling', discount_for_item: 'c1' } };
+assert.equal(savedLineTaxInclusive(savedClass, true), false, 'full price plus GST is a GST-on-top line');
+assert.deepEqual(inferInvoiceEditDiscount(savedClass, false, true), { discount_type: 'percentage', discount_value: 0 }, 'the linked row already holds the discount');
+const openedClass = { ...savedClass, tax_inclusive: false, ...inferInvoiceEditDiscount(savedClass, false, true) };
+const opened = invoiceEditTotals([openedClass, siblingRow], false);
+assert.equal(Math.round(opened.total * 100) / 100, 615.85, 'opening Edit keeps the saved total, no double discount');
+assert.equal(linkedDiscountBase([openedClass, siblingRow], 'c1'), -20);
+const reSaved = recalcInvoiceEditLine(openedClass, 9, false, -20);
+assert.equal(reSaved.tax_amount, 50.85);
+assert.equal(reSaved.total_amount, 635.85, 'changing the line keeps full price plus GST after the linked discount');
+const ownAndLinked = recalcInvoiceEditLine({ ...openedClass, discount_type: 'amount' as const, discount_value: 10 }, 9, false, -20);
+assert.equal(ownAndLinked.tax_amount, 49.95);
+assert.equal(ownAndLinked.total_amount, 624.95, '585 less its own 10, plus GST on 555');
+assert.equal(Math.round(invoiceEditTotals([ownAndLinked, siblingRow], false).total * 100) / 100, 604.95);
+// A discount row edited in the window carries its own GST, so it no longer lowers the class line's.
+assert.equal(linkedDiscountBase([openedClass, { ...siblingRow, tax_amount: -1.8 }], 'c1'), 0);
+
+// INV-202611-0436: the price already includes the noted $10, with no discount row.
+const netPriced = { quantity: 12, unit_price: 46.25, tax_amount: 49.95, total_amount: 604.95, metadata: { line_discount: { discount_type: 'amount', discount_value: 10 } } };
+assert.deepEqual(inferInvoiceEditDiscount(netPriced, false), { discount_type: 'percentage', discount_value: 0 }, 'a note that was never applied is not taken off again');
 
 console.log('invoiceEditLine tests passed');

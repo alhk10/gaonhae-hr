@@ -48,12 +48,23 @@ export function savedLineTaxInclusive(line: InvoiceEditLineLike, fallback: boole
   const matchesInclusive = closeMoney(total, net);
   const matchesExclusive = closeMoney(total, net + tax);
   if (matchesInclusive !== matchesExclusive) return matchesInclusive;
+  // Full price plus GST: the discount sits on separate linked Discount rows.
+  if (discountAmount > 0 && tax > 0 && closeMoney(total, gross + tax)) return false;
   return fallback;
 }
 
 /** Recover a real saved discount without mistaking included GST for one. */
-export function inferInvoiceEditDiscount(line: InvoiceEditLineLike, inclusive: boolean) {
+export function inferInvoiceEditDiscount(line: InvoiceEditLineLike, inclusive: boolean, hasLinkedDiscountRows = false) {
   const saved = readInvoiceLineDiscount(line.metadata);
+  // The database moves a class line's discount onto linked Discount rows and
+  // restores the line to full price; the leftover note must not discount it twice.
+  // The same holds for any line still saved at full price: its note was never applied.
+  if (saved && !line.metadata?.discount_kind) {
+    const full = Number(line.quantity) * Number(line.unit_price);
+    const noted = saved.type === 'percentage' ? full * (saved.value / 100) : saved.value;
+    const fullTotal = inclusive || line.metadata?.source === 'public_hello_chat' ? full : full + Number(line.tax_amount || 0);
+    if ((hasLinkedDiscountRows || noted > 0.02) && closeMoney(Number(line.total_amount), fullTotal)) return { discount_type: 'percentage' as const, discount_value: 0 };
+  }
   if (saved) return { discount_type: saved.type, discount_value: saved.value };
   if (line.metadata?.discount_kind) return { discount_type: 'percentage' as const, discount_value: 0 };
   // /hello keeps plan discounts on linked Discount rows and total_amount before
@@ -76,7 +87,21 @@ export function staffExclusiveLineAfterDiscounts(quantity: number, unitPrice: nu
   return { gross, net, tax, total: Math.round((gross + tax) * 100) / 100 };
 }
 
-export function recalcInvoiceEditLine<T extends InvoiceEditLineLike>(item: T, taxRatePct: number, fallbackInclusive: boolean): T {
+/**
+ * Total of the saved Discount rows linked to a line that carry no GST of their
+ * own: the line's GST is charged after them. Rows added or changed while
+ * editing carry their own (negative) GST and are left out.
+ */
+export function linkedDiscountBase(lines: Array<InvoiceEditLineLike & { id?: string }>, lineId: string | undefined): number {
+  if (!lineId) return 0;
+  return lines.reduce((sum, row) => (
+    row.metadata?.discount_for_item === lineId && !Number(row.tax_amount || 0)
+      ? sum + Number(row.quantity) * Number(row.unit_price)
+      : sum
+  ), 0);
+}
+
+export function recalcInvoiceEditLine<T extends InvoiceEditLineLike>(item: T, taxRatePct: number, fallbackInclusive: boolean, linkedDiscountTotal = 0): T {
   const inclusive = item.tax_inclusive ?? explicitLineTaxInclusive(item.metadata) ?? fallbackInclusive;
   const rate = taxRatePct / 100;
   const gross = item.quantity * item.unit_price;
@@ -91,11 +116,11 @@ export function recalcInvoiceEditLine<T extends InvoiceEditLineLike>(item: T, ta
   // /hello stores exclusive lines before GST; its linked Discount rows and the
   // invoice-level GST produce the final total. Staff invoices store GST in total.
   if (item.metadata?.source === 'public_hello_chat') {
-    return { ...item, tax_inclusive: false, tax_rate: rate, tax_amount: taxRound(net * rate), total_amount: net };
+    return { ...item, tax_inclusive: false, tax_rate: rate, tax_amount: taxRound(Math.max(0, net + linkedDiscountTotal) * rate), total_amount: net };
   }
-  // The line's own discount comes off its total; only discounts held on separate
-  // linked Discount rows leave the class line at full price (staffExclusiveLineAfterDiscounts).
-  const tax = taxRound(net * rate);
+  // The line's own discount comes off its total. Discounts held on separate linked
+  // Discount rows only lower its GST (see staffExclusiveLineAfterDiscounts).
+  const tax = item.metadata?.discount_kind ? taxRound(net * rate) : staffExclusiveLineAfterDiscounts(1, net, linkedDiscountTotal, taxRatePct).tax;
   return { ...item, tax_inclusive: false, tax_rate: rate, tax_amount: tax, total_amount: Math.round((net + tax) * 100) / 100 };
 }
 
