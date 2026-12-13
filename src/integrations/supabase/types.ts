@@ -9506,6 +9506,46 @@ export type Database = {
         }
         Returns: string
       }
+      _merge_dob_near: { Args: { p_a: string; p_b: string }; Returns: boolean }
+      _merge_name_sim: { Args: { p_a: string; p_b: string }; Returns: number }
+      _merge_norm_name: {
+        Args: { p_first: string; p_last: string }
+        Returns: string
+      }
+      _merge_preview: {
+        Args: { p_drops: string[]; p_keep: string }
+        Returns: Json
+      }
+      _merge_sorted_name: { Args: { p_name: string }; Returns: string }
+      _merge_student_rows: {
+        Args: { p_ids: string[] }
+        Returns: {
+          attendance_count: number
+          branch_id: string
+          current_belt: string
+          date_of_birth: string
+          email: string
+          enrollments_count: number
+          first_name: string
+          grading_count: number
+          invoices_count: number
+          last_activity_at: string
+          last_name: string
+          phone: string
+          status: string
+          student_id: string
+          student_number: string
+        }[]
+      }
+      _merge_students: {
+        Args: {
+          p_actor: string
+          p_drops: string[]
+          p_keep: string
+          p_overrides: Json
+        }
+        Returns: Json
+      }
       _next_belt: { Args: { p: string }; Returns: string }
       _next_invoice_number: {
         Args: Record<PropertyKey, never>
@@ -10492,6 +10532,31 @@ export type Database = {
           other_unpaid_total: number
           student_id: string
           term_invoice_date: string
+        }[]
+      }
+      access_student_merge_preview: {
+        Args: { p_drop_ids: string[]; p_keep_id: string; p_password: string }
+        Returns: Json
+      }
+      access_student_merge_search: {
+        Args: { p_dob?: string; p_password: string; p_query: string }
+        Returns: {
+          attendance_count: number
+          branch_id: string
+          current_belt: string
+          date_of_birth: string
+          email: string
+          enrollments_count: number
+          first_name: string
+          grading_count: number
+          invoices_count: number
+          last_activity_at: string
+          last_name: string
+          phone: string
+          score: number
+          status: string
+          student_id: string
+          student_number: string
         }[]
       }
       access_submission_deletion_decide: {
@@ -12863,6 +12928,7 @@ export type Database = {
           branch_id: string
           current_belt: string
           date_of_birth: string
+          detail: string
           email: string
           enrollments_count: number
           first_name: string

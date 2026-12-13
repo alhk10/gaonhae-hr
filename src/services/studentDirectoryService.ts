@@ -96,7 +96,9 @@ export async function createStudentPublic(
 
 export interface DuplicateStudentRow {
   group_key: string;
-  match_reason: 'name' | 'phone' | 'email' | 'dob_name';
+  match_reason: 'name' | 'phone' | 'email' | 'dob_name' | 'similar_name' | 'manual';
+  /** For similar names: same_dob | dob_near | same_contact | name_only */
+  detail?: string | null;
   student_id: string;
   last_activity_at: string;
   student_number: string | null;
@@ -117,11 +119,12 @@ export interface DuplicateStudentRow {
 export interface PublicDuplicateGroup {
   group_key: string;
   match_reason: DuplicateStudentRow['match_reason'];
+  detail?: string | null;
   students: DuplicateStudentRow[];
 }
 
 export async function findDuplicateStudentsPublic(criteria: {
-  name: boolean; phone: boolean; email: boolean; dob_name: boolean;
+  name: boolean; phone: boolean; email: boolean; dob_name: boolean; similar_name?: boolean;
 }): Promise<PublicDuplicateGroup[]> {
   const { data, error } = await (supabase as any).rpc('public_find_duplicate_students', {
     p_criteria: criteria,
@@ -131,7 +134,7 @@ export async function findDuplicateStudentsPublic(criteria: {
   const map = new Map<string, PublicDuplicateGroup>();
   for (const r of rows) {
     if (!map.has(r.group_key)) {
-      map.set(r.group_key, { group_key: r.group_key, match_reason: r.match_reason, students: [] });
+      map.set(r.group_key, { group_key: r.group_key, match_reason: r.match_reason, detail: r.detail ?? null, students: [] });
     }
     const g = map.get(r.group_key)!;
     if (!g.students.some((s) => s.student_id === r.student_id)) g.students.push(r);
@@ -142,6 +145,39 @@ export async function findDuplicateStudentsPublic(criteria: {
   );
   groups.sort((a, b) => a.match_reason.localeCompare(b.match_reason));
   return groups;
+}
+
+const staffPassword = (): string => {
+  try { return sessionStorage.getItem('access_pw_v1') || ''; } catch { return ''; }
+};
+
+export interface MergeSearchRow extends Omit<DuplicateStudentRow, 'group_key' | 'match_reason'> {
+  score: number;
+}
+
+/** Finds students for a manual merge; tolerates misspelled names and a wrong birth date. */
+export async function searchStudentsForMerge(query: string, dob?: string | null): Promise<MergeSearchRow[]> {
+  const { data, error } = await (supabase as any).rpc('access_student_merge_search', {
+    p_password: staffPassword(), p_query: query.trim(), p_dob: dob || null,
+  });
+  if (error) throw error;
+  return (data || []) as MergeSearchRow[];
+}
+
+export interface StudentMergePreview {
+  counts: Record<string, number>;
+  overlaps: { kind: string; text: string }[];
+  warnings: { kind: string; text: string }[];
+  suggested_belt: string | null;
+}
+
+/** What a merge would move to the kept record, and what overlaps. */
+export async function previewStudentMerge(keepId: string, dropIds: string[]): Promise<StudentMergePreview> {
+  const { data, error } = await (supabase as any).rpc('access_student_merge_preview', {
+    p_password: staffPassword(), p_keep_id: keepId, p_drop_ids: dropIds,
+  });
+  if (error) throw error;
+  return (data || { counts: {}, overlaps: [], warnings: [], suggested_belt: null }) as StudentMergePreview;
 }
 
 export async function requestStudentMerge(

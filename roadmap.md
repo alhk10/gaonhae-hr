@@ -48,3 +48,12 @@
 - [x] Validate normal weekly /hello class prices on save; keep memberships and one-week exceptions unchanged
 - [x] Align Singapore midnight GST defaults and run regression tests and rollback-only checkout checks
 - [x] Check /hello 2027 Term 2 on screen and verify saved invoices stay unchanged
+
+## Manual search and complete merge for students (13/12/2026)
+- [x] Search & pick: find records despite misspelled names or a wrong birth date, keep a selection across searches
+- [x] Scan: new Similar name option with the reason shown
+- [x] Staff choose the correct name, birth date, belt, branch, mobile and email; preview of what will be combined
+- [x] Merge moves everything (invoices, gradings and results, memberships, certificates, progress cards, extra branches, bank payers, SMS, Perth entries, override history); same-term gradings are combined
+- [x] Approval cards show chosen details, summary and warnings
+- [ ] Owner to note: BAFC7668… student appears twice in the /access Students list (not caused by this work)
+

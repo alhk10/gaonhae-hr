@@ -3,6 +3,7 @@
  * so Hp97533488 has the same control as superadmin. Hidden for branch passwords
  * (the RPC refuses them) and when nothing is waiting.
  */
+import MergeRequestDetails, { MergeResultSummary } from './MergeRequestDetails';
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -46,10 +47,11 @@ const AccessExtraApprovals: React.FC = () => {
     setBusy(id);
     const args: any = { p_password: pw(), p_id: id, p_approve: approve };
     if (withReason) args.p_reason = reason;
-    const { error } = await (supabase as any).rpc(fn, args);
+    const { data: result, error } = await (supabase as any).rpc(fn, args);
     setBusy(null);
     if (error) { toast.error(error.message); return; }
-    toast.success(approve ? 'Approved' : 'Rejected');
+    if (approve && fn === 'access_merge_decide') toast.success(`Students merged. ${MergeResultSummary(result)}`, { duration: 12000 });
+    else toast.success(approve ? 'Approved' : 'Rejected');
     qc.invalidateQueries();
   };
 
@@ -156,6 +158,7 @@ const AccessExtraApprovals: React.FC = () => {
               <div className="min-w-0 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className="text-[10px]">Student merge</Badge><StudentLink name={r.keep_name} studentId={r.keep_id} className="font-medium" /></div>
                 <p className="text-[11px]"><span className="text-muted-foreground">Request </span>Keep {r.keep_name || 'record'}, merge in and remove {r.drop_count} duplicate{r.drop_count === 1 ? '' : 's'}{r.drop_names ? ` (${r.drop_names})` : ''}</p>
+                <MergeRequestDetails snapshot={r.snapshot} keepId={r.keep_id} />
                 <p className="text-[11px] text-muted-foreground">by {r.requested_by || 'staff'} · {formatDateTime(r.created_at)}</p>
               </div>
               <Buttons fn="access_merge_decide" id={r.id} withReason />

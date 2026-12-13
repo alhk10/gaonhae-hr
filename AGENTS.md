@@ -42,7 +42,7 @@
 - Uniforms & Guards / Limited Edition orders are proof-scanned server-side by `scan-payment-proof` (`guards_purchase_ids`) right after submit; `_guards_auto_invoice` trigger invoices verified, matched limited-edition-only carts, so auto-verified orders never wait for staff.
 - Branches with `term_fees_external` (partner/school-billed, e.g. Carpe Diem) count as term-fee-paid for grading via `_branch_fees_external` in `hello_grading_eligibility` and `access_grading_term_fee_status`, so /hello and /access agree without per-child class invoices.
 - Early Payment and Sibling discounts are separate negative `invoice_items` (Discount category products, `metadata.discount_kind`, `discount_for_item` = class line id), split from the class line by the `_split_line_discounts` insert trigger; /hello amounts are re-checked in `_hello_allowed_discounts` (early: full 10/12-week term by start; sibling: 4+ weeks), so every path shows and validates them the same way.
-- Scheduled fees use `_product_term_price`/public price-only `get_term_unit_prices`, locked for every future term until Singapore year-end; `/hello` saves normal weekly prices from schedule/branch/base, so access methods agree without repricing saved invoices.
+- Scheduled fees: `_product_term_price`/public `get_term_unit_prices`, locked for all future terms until SG year-end; `/hello` saves normal weekly prices from them.
 - Class lines store `metadata.coverage_start/end` (insert trigger defaults to next unpaid weeks); `_term_coverage.paid_today` counts them by date (mirrored in `termCoverage`), so paid status follows the weeks paid for.
 - /hello skips paid Foundation; Black Tip: Poom<15, Dan 15+.
 
@@ -63,3 +63,4 @@
 - Notices: `access_notice_*` RPCs, `sort_order`; /hello shows all each visit.
 - Poom/Dan stage: `students.poom_dan_stage` (`_poom_dan_band` = `poomDanStage.ts`); completed stages = saved + later paid Stage invoices.
 - `_split_line_discounts` restores net+GST staff lines to full price (no double discount).
+- Student merges: only `_merge_students` (moves every student table, combines same-term gradings, guards leftovers).

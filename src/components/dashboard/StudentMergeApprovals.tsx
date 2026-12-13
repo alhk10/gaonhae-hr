@@ -3,6 +3,7 @@
  */
 import ApprovalRow from '@/components/common/approvals/ApprovalRow';
 import { StudentLink } from '@/components/common/approvals/ApprovalLinks';
+import MergeRequestDetails, { MergeResultSummary } from '@/components/common/approvals/MergeRequestDetails';
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -48,11 +49,7 @@ const StudentMergeApprovals: React.FC = () => {
   const approve = useMutation({
     mutationFn: (id: string) => approveStudentMergeRequest(id, user?.email || ''),
     onSuccess: (counts) => {
-      const summary = Object.entries(counts || {})
-        .filter(([, n]) => (n as number) > 0)
-        .map(([k, n]) => `${k}: ${n}`)
-        .join(', ');
-      toast.success(`Students merged. ${summary || ''}`);
+      toast.success(`Students merged. ${MergeResultSummary(counts)}`, { duration: 12000 });
       invalidate();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -92,15 +89,7 @@ const StudentMergeApprovals: React.FC = () => {
               <ApprovalRow key={req.id} type="Student merge"
                 title={<StudentLink name={keep ? nameOf(keep) : String(req.keep_id)} studentId={req.keep_id} className="font-medium" />}
                 request={<>Keep this record{keep?.student_number ? ` (${keep.student_number})` : ''}, merge in and remove {drops.length ? drops.map((d) => `${nameOf(d)}${d.student_number ? ` (${d.student_number})` : ''}`).join(', ') : `${req.drop_ids?.length || 0} record(s)`}</>}
-                money={drops.length > 0 ? (
-                  <div className="text-[11px] text-muted-foreground">
-                    {drops.map((d) => (
-                      <div key={d.student_id}>
-                        {nameOf(d)} — {d.email || 'no email'} · {d.phone || 'no mobile'} · invoices {d.invoices_count ?? 0},
-                        enrolments {d.enrollments_count ?? 0}, attendance {d.attendance_count ?? 0}, grading {d.grading_count ?? 0}
-                      </div>
-                    ))}
-                  </div>) : undefined}
+                money={<MergeRequestDetails snapshot={snap} keepId={req.keep_id} />}
                 meta={<>by {req.requested_by} · {formatDate(new Date(req.created_at))}</>}
                 busy={approve.isPending || reject.isPending}
                 onApprove={() => approve.mutate(req.id)} onReject={() => { setSelectedId(req.id); setRejectOpen(true); }} />
