@@ -31,3 +31,13 @@
 - [x] Morley Basic memberships loaded (22) with badges
 - [ ] Staff review: six memberships charged GST on top (INV-202612-0369, 0370, 0380, 0420, 0432, 0439)
 - [x] Late memberships (after Term 1 is paid) go on their own invoice; moved Arthur Da Shuo Chiang's and Julian Shao-Wilson's
+
+
+## /hello membership payment fixes (13/12/2026)
+- [x] Membership + early payment discount at Pay totals to the cent (S$655.85 Basic, S$715.85 Silver, S$765.85 Gold on a S$637.65 invoice)
+- [x] Backing out or the 30-minute clean-up restores the invoice, in the right order; drafts stay drafts
+- [x] Checkout refuses a second membership and a membership without a term of that year
+- [x] Prompt appears only after a 2027 term is chosen, not on Pay Term Fees
+- [x] Part-paid invoice: membership goes on its own invoice, removed if unpaid
+- [x] Carpe Diem, Headquarters and employee students exempt (no prompt, no charge, "Exempt" in Membership tab)
+- [ ] Waiting on owner: INV-202612-0121 (AARI SANJIV) lost its GST through an approved edit (S$637.65 to S$585.00)

@@ -16,7 +16,7 @@ const TIERS = ['basic', 'silver', 'gold', 'platinum'];
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const money = (n: number | null, c: string | null) => n == null ? '—' : `${c === 'AUD' ? 'A$' : 'S$'}${Number(n).toFixed(2)}`;
 
-const statusOf = (r: MembershipPaymentRow): string => (r.membership_id ? r.status : 'none');
+const statusOf = (r: MembershipPaymentRow): string => (r.membership_id ? r.status : r.status === 'exempt' ? 'exempt' : 'none');
 const STATUS_CLS: Record<string, string> = {
   paid: 'border-green-600 text-green-700 bg-green-50', pending: 'border-amber-500 text-amber-700 bg-amber-50',
   shortage: 'border-red-600 text-red-700 bg-red-50', rejected: 'border-red-600 text-red-700 bg-red-50',
@@ -34,7 +34,7 @@ const MembershipTab: React.FC<{ branchFilter: string }> = ({ branchFilter }) => 
   const scoped = useMemo(() => rows.filter((r) => branchFilter === 'all' || (r.branch_name || '—') === branchFilter), [rows, branchFilter]);
   const counts = useMemo(() => {
     const c: Record<string, number> = { none: 0, t1: 0 };
-    scoped.forEach((r) => { if (!r.membership_id) { c.none++; if (r.paid_term1) c.t1++; } else if (r.status === 'paid') c[r.tier!] = (c[r.tier!] || 0) + 1; });
+    scoped.forEach((r) => { if (!r.membership_id) { if (r.status === 'exempt') c.exempt = (c.exempt || 0) + 1; else { c.none++; if (r.paid_term1) c.t1++; } } else if (r.status === 'paid') c[r.tier!] = (c[r.tier!] || 0) + 1; });
     return c;
   }, [scoped]);
   const list = useMemo(() => {
@@ -42,7 +42,7 @@ const MembershipTab: React.FC<{ branchFilter: string }> = ({ branchFilter }) => 
     const res = scoped.filter((r) => {
       const s = statusOf(r);
       if (status === 't1') { if (s !== 'none' || !r.paid_term1) return false; }
-      else if (status === 'members' ? s === 'none' : status !== 'all' && s !== status) return false;
+      else if (status === 'members' ? (s === 'none' || s === 'exempt') : status !== 'all' && s !== status) return false;
       if (tier !== 'all' && r.tier !== tier) return false;
       return !q || r.student_name.toLowerCase().includes(q) || (r.invoice_number || '').toLowerCase().includes(q);
     });
@@ -57,6 +57,7 @@ const MembershipTab: React.FC<{ branchFilter: string }> = ({ branchFilter }) => 
           <h2 className="text-lg font-semibold mr-auto">Membership {year}</h2>
           {TIERS.map((t) => <span key={t} className={`rounded-full border px-2 py-0.5 text-xs font-medium ${tierClass(t)}`}>{cap(t)}: {counts[t] || 0}</span>)}
           <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">No membership: {counts.none}</span>
+          {counts.exempt > 0 && <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">Exempt: {counts.exempt}</span>}
           {counts.t1 > 0 && <button type="button" onClick={() => setStatus('t1')} className="rounded-full border border-amber-500 bg-amber-50 px-2 py-0.5 text-xs text-amber-700">Paid Term 1, no membership: {counts.t1}</button>}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -79,6 +80,7 @@ const MembershipTab: React.FC<{ branchFilter: string }> = ({ branchFilter }) => 
               <SelectItem value="part-paid">Part-paid</SelectItem>
               <SelectItem value="rejected">Rejected</SelectItem>
               <SelectItem value="none">No membership</SelectItem>
+              <SelectItem value="exempt">Exempt</SelectItem>
               <SelectItem value="t1">Paid Term 1, no membership</SelectItem>
               <SelectItem value="all">Everyone</SelectItem>
             </SelectContent>
@@ -114,7 +116,7 @@ const MembershipTab: React.FC<{ branchFilter: string }> = ({ branchFilter }) => 
                         <StudentLink name={r.student_name} studentId={r.student_id} className="font-medium text-sm" />
                         <span className="text-muted-foreground">{r.branch_name || '—'}</span>
                         {r.tier && <span className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${tierClass(r.tier)}`}>{cap(r.tier)}</span>}
-                        <Badge variant="outline" className={`text-[10px] ${STATUS_CLS[s]}`}>{s === 'none' ? 'No membership' : s}</Badge>
+                        <Badge variant="outline" className={`text-[10px] ${STATUS_CLS[s]}`}>{s === 'none' ? 'No membership' : s === 'exempt' ? 'Exempt' : s}</Badge>
                         {flag === 'waived' && <Badge variant="outline" className="text-[10px]">waived</Badge>}
                         {(flag === 'over' || flag === 'under') && <Badge variant="outline" className="text-[10px] border-red-600 text-red-700 bg-red-50">{flag === 'over' ? 'Charged' : 'Short'} {money(Math.abs(Number(r.line_amount) - Number(r.list_price)), r.currency)} {flag === 'over' ? 'over' : 'under'} list {money(r.list_price, r.currency)}</Badge>}
                         {!r.membership_id && r.paid_term1 && <Badge variant="outline" className="text-[10px] border-amber-500 text-amber-700 bg-amber-50">Paid Term 1</Badge>}

@@ -494,7 +494,8 @@ const PublicHelloChat: React.FC = () => {
       if (error) throw error;
       return data as { eligible: boolean; options?: MembershipOption[] };
     },
-    enabled: !!sessionId && !!matched?.id,
+    // Wait until the visit is tied to the student; asking earlier is refused and the prompt would be skipped.
+    enabled: !!sessionId && !!matched?.id && sessionLinked,
     retry: false,
   });
   // "Later" skips only the current payment action, never the rest of the visit.
@@ -506,7 +507,7 @@ const PublicHelloChat: React.FC = () => {
       return !!(r.data ?? membershipOffer)?.eligible;
     } catch { return !!membershipOffer?.eligible; }
   };
-  const [membershipAsk, setMembershipAsk] = useState<null | { kind: 'invoices'; invoices: ChatInvoice[] } | { kind: 'fees'; withSchedule: boolean } | { kind: 'fees-start' }>(null);
+  const [membershipAsk, setMembershipAsk] = useState<null | { kind: 'invoices'; invoices: ChatInvoice[] } | { kind: 'fees'; withSchedule: boolean }>(null);
   const [membershipSaving, setMembershipSaving] = useState(false);
   const membershipPromptAllowed = !!membershipOffer?.eligible && !!matched?.id;
   const { data: pastInvoices, isLoading: pastInvoicesLoading, refetch: refetchPastInvoices } = useQuery({
@@ -1607,23 +1608,15 @@ const PublicHelloChat: React.FC = () => {
     if (!cat) return;
     setPayCategory(cat); setCart([]); goTo('payment_products');
   };
-  // Ask about the 2027 membership as soon as Pay Term Fees is clicked.
+  // The 2027 membership is offered once a 2027 term has been chosen, never with a 2026 term.
   const startPayTermFees = async () => {
     feesMembershipRef.current = null;
     feesSkipMembershipRef.current = false;
-    if (await ensureMembershipEligible()) { setMembershipAsk({ kind: 'fees-start' }); return; }
+    void refetchMembershipOffer();
     openTermFees();
   };
   const handleMembershipPick = async (tier: MembershipTier) => {
     const ask = membershipAsk; if (!ask || !sessionId || !matched?.id) return;
-    if (ask.kind === 'fees-start') {
-      const opt = membershipOffer?.options?.find(o => o.tier === tier);
-      if (!opt?.product_id) { toast.error('Membership not available'); return; }
-      feesMembershipRef.current = opt;
-      setMembershipAsk(null);
-      openTermFees();
-      return;
-    }
     if (ask.kind === 'fees') {
       const opt = membershipOffer?.options?.find(o => o.tier === tier);
       if (!opt?.product_id) { toast.error('Membership not available'); return; }
@@ -1635,23 +1628,24 @@ const PublicHelloChat: React.FC = () => {
     const target = ask.invoices.find(is2027ClassInvoice);
     if (!target) { setMembershipAsk(null); openPayInvoices(ask.invoices); return; }
     setMembershipSaving(true);
-    const { error } = await (supabase as any).rpc('hello_add_membership_to_invoice', {
+    const { data: added, error } = await (supabase as any).rpc('hello_add_membership_to_invoice', {
       p_session_id: sessionId, p_student_id: matched.id, p_invoice_id: target.id, p_tier: tier,
     });
     setMembershipSaving(false);
     if (error) { toast.error(error.message || 'Could not add membership'); return; }
-    toast.success(`Membership added to ${target.invoice_number}`);
     setMembershipAsk(null);
     const fresh = await getChatInvoices(sessionId, matched.id);
     queryClient.invalidateQueries({ queryKey: ['hello-past-invoices'] });
-    openPayInvoices(ask.invoices.map(c => fresh.invoices.find(f => f.id === c.id) ?? c), true);
+    const list = ask.invoices.map(c => fresh.invoices.find(f => f.id === c.id) ?? c);
+    // A part-paid invoice keeps its lines: the membership comes on its own invoice, paid together.
+    const own = added?.own_invoice ? fresh.invoices.find(f => f.id === added.invoice_id) : undefined;
+    toast.success(own ? `Membership invoice ${own.invoice_number} added to this payment` : `Membership added to ${target.invoice_number}`);
+    openPayInvoices(own ? [...list, own] : list, true);
   };
   const handleMembershipLater = () => {
     const ask = membershipAsk; if (!ask) return;
     setMembershipAsk(null);
-    if (ask.kind === 'fees-start') feesSkipMembershipRef.current = true;
-    if (ask.kind === 'fees-start') openTermFees();
-    else if (ask.kind === 'fees') handleFeesContinue(ask.withSchedule, true);
+    if (ask.kind === 'fees') handleFeesContinue(ask.withSchedule, true);
     else openPayInvoices(ask.invoices);
   };
   const handleFeesContinue = (withSchedule: boolean, skipMembership = false) => {
@@ -1673,7 +1667,9 @@ const PublicHelloChat: React.FC = () => {
     }
     const built = buildProductCart();
     if (!built) return;
-    const mem = feesMembershipRef.current; feesMembershipRef.current = null;
+    const picked = feesMembershipRef.current; feesMembershipRef.current = null;
+    // A 2027 membership only goes with a 2027 term (the checkout refuses it otherwise).
+    const mem = picked && built.some(c => String(chatTerms.find(x => x.term_id === c.termId)?.start_date || '').startsWith('2027')) ? picked : null;
     const newCart: CartItem[] = mem ? [...built, {
       product: { product_id: mem.product_id!, product_name: mem.product_name || '2027 Membership', base_price: mem.price, branch_price: mem.price,
         requires_size: false, available_sizes: null, available_variants: null, metadata: { membership_tier: mem.tier } },

@@ -56,7 +56,7 @@
 - `_payments_block_duplicate_autoverify`: same-transfer proofs stay pending.
 - Memberships (SG tiers; Morley Basic per invoice year) live in `student_memberships`, via `_membership_sync` from live `membership_tier` lines, GST-included, late ones on own invoice; 2027 extra early $10: `_split_line_discounts`; Term 1 2027 prepay lock `_prepay_2027_locked` = `taxMode.ts`.
 - /hello Pay on unpaid class invoices calls `hello_apply_prepay_discount` (adds early lines on/before term start, removes them after) with a snapshot in `hello_prepay_adjustments`; leaving without paying calls `hello_revert_prepay_discount`, and stale unpaid snapshots revert after 30 min, so invoices never keep an unpaid discount change.
-- /hello pay-time memberships: `hello_add_membership_to_invoice` logs `hello_membership_adjustments`, undone when unpaid.
+- /hello memberships: `_membership_exempt` gates every path; pay-time adds (own invoice if part-paid) undo prepay first.
 - `metadata.manual_early` early rows are never auto-changed.
 - Early per branch: `earlyDiscountForBranch`=`_early_base`; 2027 extra only Term 1 (`_is_2027_t1`).
 - Competition GST is per event (`gst_inclusive`) via `competitionGstTotals`; submissions store gross.

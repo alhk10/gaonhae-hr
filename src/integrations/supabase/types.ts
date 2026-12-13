@@ -9463,7 +9463,12 @@ export type Database = {
         Args: { p_invoice_ids?: string[] }
         Returns: undefined
       }
+      _membership_adj_release: {
+        Args: { p_student: string }
+        Returns: undefined
+      }
       _membership_adj_revert: { Args: { p_adj: string }; Returns: undefined }
+      _membership_exempt: { Args: { p_student: string }; Returns: boolean }
       _membership_live_lines: {
         Args: { p_student: string }
         Returns: {
