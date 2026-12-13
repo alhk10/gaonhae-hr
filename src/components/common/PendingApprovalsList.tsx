@@ -51,7 +51,10 @@ const PendingApprovalsList: React.FC<{ hideWhenEmpty?: boolean }> = ({ hideWhenE
     const fn = kind === 'discount' ? 'access_invoice_discount_decide' : 'access_invoice_item_refund_decide';
     const { data: res, error } = await (supabase as any).rpc(fn, { p_password: pw(), p_id: r.id, p_approve: approve, p_reason: reason });
     setBusy(null);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(`${approve ? 'Could not approve' : 'Could not reject'}${r.invoice_number ? ` ${r.invoice_number}` : ''}`, { description: `${error.message}. Nothing was changed.`, duration: 20000, closeButton: true });
+      return;
+    }
     toast.success(!approve ? 'Rejected'
       : kind === 'discount' ? `Approved${res?.invoice_number ? ` · ${res.invoice_number} created` : ''}`
       : `Refunded $${Number(res?.refunded || 0).toFixed(2)} as credit`);

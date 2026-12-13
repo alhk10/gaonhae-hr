@@ -50,8 +50,8 @@
 - Current term: today's, else latest started, else next.
 - /access Summary approvals: `access_*_decide` RPCs; Staff on duty: `access_staff_on_duty`; shared seen-state: `notification_seen`.
 - Invoice deletions only via `_delete_invoice_with_refund`.
-- /access discount/item-refund approvals: `access_invoice_*_decide` RPCs (SQL `_refund_line_item` mirrors `refundLineItem`), no table access needed.
-- Item refunds: `lineRefundGross`=`_line_refund_gross`, capped.
+- /access discount/item-refund approvals: `access_invoice_*_decide` RPCs, no table access needed.
+- Item refunds run only in SQL (`_refund_line_items`); linked Discount rows follow their class line; `lineRefundGross`=`_line_refund_gross` deducts a discount once.
 - Term weeks run 7 days from term start (`_term_teaching_weeks` = `termWeeks`); breaks skip Mon–Fri (Monday terms) or 7 full days (others).
 - `_payments_block_duplicate_autoverify`: same-transfer proofs stay pending.
 - Memberships (SG tiers; Morley Basic per invoice year) use `student_memberships`/`_membership_sync`, GST-included independently of class locks, late ones on own invoice; 2027 extra early $10: `_split_line_discounts`.

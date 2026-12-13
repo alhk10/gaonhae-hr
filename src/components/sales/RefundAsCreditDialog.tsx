@@ -27,6 +27,7 @@ import {
 } from '@/services/invoiceRefundService';
 import { useInvoiceAccess } from '@/hooks/useInvoiceAccess';
 import { useAuth } from '@/contexts/AuthContext';
+import { isLinkedDiscountRow, lineRefundCredit } from '@/utils/lineRefundAmount';
 
 interface RefundAsCreditDialogProps {
   invoiceId: string | null;
@@ -50,6 +51,7 @@ const RefundAsCreditDialog: React.FC<RefundAsCreditDialogProps> = ({
   const [reason, setReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [lastInvoiceId, setLastInvoiceId] = useState<string | null>(null);
+  const [initialChecked, setInitialChecked] = useState(false);
 
   const { data: invoice, isLoading } = useQuery({
     queryKey: ['refund-invoice', invoiceId, publicMode],
@@ -67,6 +69,7 @@ const RefundAsCreditDialog: React.FC<RefundAsCreditDialogProps> = ({
   if (open && lastInvoiceId === null && invoiceId) {
     setLastInvoiceId(invoiceId);
     setSelected(initialItemId ? [initialItemId] : []);
+    setInitialChecked(false);
     setQuantities({});
     setReason('');
   }
@@ -77,7 +80,16 @@ const RefundAsCreditDialog: React.FC<RefundAsCreditDialogProps> = ({
     setReason('');
   }
 
-  const items = useMemo(() => (invoice?.items || []).filter(Boolean), [invoice]);
+  const allItems = useMemo(() => (invoice?.items || []).filter(Boolean), [invoice]);
+  // Discount rows (early payment, sibling) follow their class line: shown under it, never ticked by themselves.
+  const items = useMemo(() => allItems.filter((i: any) => !isLinkedDiscountRow(i)), [allItems]);
+  const discountsOf = (item: any) => allItems.filter((d: any) => d?.metadata?.discount_for_item === item.id);
+  // A preselected discount row (opened from its own line) selects its class line instead.
+  if (open && invoice && !initialChecked) {
+    setInitialChecked(true);
+    const pre = allItems.find((i: any) => i.id === initialItemId);
+    if (pre && isLinkedDiscountRow(pre)) setSelected([String(pre.metadata.discount_for_item)]);
+  }
   const itemQty = (item: any) => Math.max(1, Number(item?.quantity) || 1);
   const refundedQty = (item: any) => Number((item?.metadata as any)?.refunded_quantity) || 0;
   const remainingQty = (item: any) => Math.max(0, itemQty(item) - refundedQty(item));
@@ -90,16 +102,18 @@ const RefundAsCreditDialog: React.FC<RefundAsCreditDialogProps> = ({
   const isCancelled = String(invoice?.status) === 'cancelled';
   const canRefund = isPaidOrVerified && !isCancelled;
 
-  // Prorated credit: (line total + tax) / quantity × chosen refund quantity
+  // Credit as the database issues it: the line less its discounts (once), plus GST, prorated by quantity.
   const lineRefundAmount = (item: any) => {
-    const qty = itemQty(item);
     const chosen = Math.min(quantities[item.id] ?? remainingQty(item), remainingQty(item));
-    return ((Number(item.total_amount || 0) + Number(item.tax_amount || 0)) / qty) * chosen;
+    return lineRefundCredit(item, allItems, chosen);
   };
+  const lineNetAmount = (item: any) => lineRefundCredit(item, allItems, itemQty(item));
 
-  const selectedTotal = items
-    .filter(i => selected.includes(i.id))
-    .reduce((sum, i) => sum + lineRefundAmount(i), 0);
+  // Never more than what is left on the invoice.
+  const selectedTotal = Math.min(
+    items.filter(i => selected.includes(i.id)).reduce((sum, i) => sum + lineRefundAmount(i), 0),
+    Math.max(0, Number(invoice?.total_amount || 0)),
+  );
 
   const toggle = (id: string) => {
     setSelected(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
@@ -115,24 +129,25 @@ const RefundAsCreditDialog: React.FC<RefundAsCreditDialogProps> = ({
     try {
       setIsSubmitting(true);
       const qtyMap: Record<string, number> = {};
-      selected.forEach(id => {
+      const ids = selected.filter(id => items.some((i: any) => i.id === id));
+      ids.forEach(id => {
         const item = items.find((i: any) => i.id === id);
         if (item) qtyMap[id] = Math.min(quantities[id] ?? remainingQty(item), remainingQty(item));
       });
       if (isSuperadmin) {
-        await refundLineItems(selected, reason.trim(), qtyMap);
+        await refundLineItems(ids, reason.trim(), qtyMap);
         toast.success(
-          selected.length > 1
-            ? `${selected.length} items refunded as student credit`
+          ids.length > 1
+            ? `${ids.length} items refunded as student credit`
             : 'Item refunded as student credit'
         );
       } else if (publicMode) {
-        await submitPublicRefundRequest(invoice.id, selected, reason.trim(), user?.email || '', qtyMap);
+        await submitPublicRefundRequest(invoice.id, ids, reason.trim(), user?.email || '', qtyMap);
         toast.success('Refund request submitted for superadmin approval');
       } else {
         await submitRefundRequest(
           invoice.id,
-          selected,
+          ids,
           reason.trim(),
           invoice.invoice_number,
           (invoice as any).student_name || '',
@@ -225,6 +240,11 @@ const RefundAsCreditDialog: React.FC<RefundAsCreditDialogProps> = ({
                       {item.description && item.product_name && (
                         <div className="text-[11px] text-muted-foreground truncate">{item.description}</div>
                       )}
+                      {discountsOf(item).map((d: any) => (
+                        <div key={d.id} className={cn('text-[10px] text-muted-foreground', d.metadata?.refunded === true && 'line-through')}>
+                          {d.product_name || d.description} {formatCurrency(Number(d.total_amount || 0))} — refunded with this line
+                        </div>
+                      ))}
                       {prevQty > 0 && !refunded && (
                         <div className="text-[10px] text-amber-600">{prevQty} of {qty} already refunded</div>
                       )}
@@ -253,7 +273,7 @@ const RefundAsCreditDialog: React.FC<RefundAsCreditDialogProps> = ({
                     </div>
                     <div className="text-right shrink-0">
                       <div className={cn('text-xs font-semibold', refunded && 'line-through')}>
-                        {formatCurrency(Number(item.total_amount || 0) + Number(item.tax_amount || 0))}
+                        {formatCurrency(lineNetAmount(item))}
                       </div>
                       {isSelected && chosenQty < remaining && (
                         <div className="text-[10px] text-green-600 font-medium">

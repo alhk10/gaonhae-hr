@@ -9638,6 +9638,16 @@ export type Database = {
         }
         Returns: number
       }
+      _refund_line_items: {
+        Args: {
+          p_actor: string
+          p_ids: Json
+          p_quantities: Json
+          p_reason: string
+          p_strict: boolean
+        }
+        Returns: number
+      }
       _remember_student_email: {
         Args: { p_email: string; p_student_id: string }
         Returns: undefined
@@ -10893,6 +10903,10 @@ export type Database = {
           p_password: string
         }
         Returns: string
+      }
+      admin_refund_line_items: {
+        Args: { p_item_ids: string[]; p_quantities?: Json; p_reason: string }
+        Returns: number
       }
       admin_reject_accessory_submission: {
         Args: { p_id: string; p_reason: string; p_reviewed_by: string }

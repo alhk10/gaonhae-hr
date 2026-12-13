@@ -57,3 +57,5 @@
 - [x] Approval cards show chosen details, summary and warnings
 - [ ] Owner to note: BAFC7668… student appears twice in the /access Students list (not caused by this work)
 
+
+- [x] Item refund approvals: discount lines follow their class line, discount taken off once, one all-or-nothing refund step (13/12/2026)

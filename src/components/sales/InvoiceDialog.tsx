@@ -2706,7 +2706,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                     const classSlots: string[] = metadata?.selected_class_slots || [];
                     const lineDiscount = metadata?.line_discount;
                     const isRefunded = metadata?.refunded === true;
-                    const canRefund = !isRefunded && !isCancelled && isPaidOrVerified;
+                    const canRefund = !isRefunded && !isCancelled && isPaidOrVerified && !metadata?.discount_for_item; // discounts follow their class line
 
                     return (
                       <div key={item.id} className={cn("border rounded-lg p-2.5 space-y-1.5", isRefunded && "opacity-60")}>
