@@ -41,3 +41,10 @@
 - [x] Part-paid invoice: membership goes on its own invoice, removed if unpaid
 - [x] Carpe Diem, Headquarters and employee students exempt (no prompt, no charge, "Exempt" in Membership tab)
 - [ ] Waiting on owner: INV-202612-0121 (AARI SANJIV) lost its GST through an approved edit (S$637.65 to S$585.00)
+
+## 2027 price-start safeguards (13/12/2026)
+- [x] Hold 2026 prices and GST-on-top for every future term until year-end
+- [x] Make scheduled prices available equally to /hello, /access and signed-in staff
+- [x] Validate normal weekly /hello class prices on save; keep memberships and one-week exceptions unchanged
+- [x] Align Singapore midnight GST defaults and run regression tests and rollback-only checkout checks
+- [x] Check /hello 2027 Term 2 on screen and verify saved invoices stay unchanged

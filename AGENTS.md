@@ -42,11 +42,11 @@
 - Uniforms & Guards / Limited Edition orders are proof-scanned server-side by `scan-payment-proof` (`guards_purchase_ids`) right after submit; `_guards_auto_invoice` trigger invoices verified, matched limited-edition-only carts, so auto-verified orders never wait for staff.
 - Branches with `term_fees_external` (partner/school-billed, e.g. Carpe Diem) count as term-fee-paid for grading via `_branch_fees_external` in `hello_grading_eligibility` and `access_grading_term_fee_status`, so /hello and /access agree without per-child class invoices.
 - Early Payment and Sibling discounts are separate negative `invoice_items` (Discount category products, `metadata.discount_kind`, `discount_for_item` = class line id), split from the class line by the `_split_line_discounts` insert trigger; /hello amounts are re-checked in `_hello_allowed_discounts` (early: full 10/12-week term by start; sibling: 4+ weeks), so every path shows and validates them the same way.
-- Scheduled fee changes live in `product_term_prices` (from year+term, optional branch) and resolve via SQL `_product_term_price`/`get_term_unit_prices`, mirrored by `src/utils/termPrice.ts`; invoice, Pay School Fees and /hello lines use the term price before branch price, so past terms keep old fees.
+- Scheduled fees use `_product_term_price`/public price-only `get_term_unit_prices`, locked for every future term until Singapore year-end; `/hello` saves normal weekly prices from schedule/branch/base, so access methods agree without repricing saved invoices.
 - Class lines store `metadata.coverage_start/end` (insert trigger defaults to next unpaid weeks); `_term_coverage.paid_today` counts them by date (mirrored in `termCoverage`), so paid status follows the weeks paid for.
 - /hello skips paid Foundation; Black Tip: Poom<15, Dan 15+.
 
-- GST-included mode: `taxInclusiveFor` (`src/utils/taxMode.ts`) = SQL `_gst_inclusive` (AU always; SG from 2027 Term 1), so old SG terms keep GST on top.
+- New SG invoice GST stays on top through year-end, even for future terms; `taxInclusiveFor`/`_gst_inclusive` use Singapore today for no-term defaults; staff overrides and saved tax modes stay intact.
 - Current term: today's, else latest started, else next.
 - /access Summary approvals: `access_*_decide` RPCs; Staff on duty: `access_staff_on_duty`; shared seen-state: `notification_seen`.
 - Invoice deletions only via `_delete_invoice_with_refund`.
@@ -54,7 +54,7 @@
 - Item refunds: `lineRefundGross`=`_line_refund_gross`, capped.
 - Term weeks run 7 days from term start (`_term_teaching_weeks` = `termWeeks`); breaks skip Mon–Fri (Monday terms) or 7 full days (others).
 - `_payments_block_duplicate_autoverify`: same-transfer proofs stay pending.
-- Memberships (SG tiers; Morley Basic per invoice year) live in `student_memberships`, via `_membership_sync` from live `membership_tier` lines, GST-included, late ones on own invoice; 2027 extra early $10: `_split_line_discounts`; Term 1 2027 prepay lock `_prepay_2027_locked` = `taxMode.ts`.
+- Memberships (SG tiers; Morley Basic per invoice year) use `student_memberships`/`_membership_sync`, GST-included independently of class locks, late ones on own invoice; 2027 extra early $10: `_split_line_discounts`.
 - /hello Pay on unpaid class invoices calls `hello_apply_prepay_discount` (adds early lines on/before term start, removes them after) with a snapshot in `hello_prepay_adjustments`; leaving without paying calls `hello_revert_prepay_discount`, and stale unpaid snapshots revert after 30 min, so invoices never keep an unpaid discount change.
 - /hello memberships: `_membership_exempt` gates every path; pay-time adds (own invoice if part-paid) undo prepay first.
 - `metadata.manual_early` early rows are never auto-changed.
