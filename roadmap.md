@@ -59,3 +59,10 @@
 
 
 - [x] Item refund approvals: discount lines follow their class line, discount taken off once, one all-or-nothing refund step (13/12/2026)
+
+## Membership GST consistency (14/12/2026)
+- [x] Trace new and outstanding /hello membership payments and staff save paths
+- [x] Protect membership-inclusive prices in staff preview and both save paths
+- [x] Clarify included membership GST in payment breakdowns
+- [x] Report historical overcharges without changing existing invoices or payments
+- [x] Run regression tests, rolled-back saves and browser checks (signed-in staff sessions unavailable on the external Supabase project)

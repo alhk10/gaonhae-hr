@@ -24,7 +24,7 @@ const MembershipChoiceDialog: React.FC<Props> = ({ open, studentName, options, s
         <DialogHeader>
           <DialogTitle>2027 Annual Membership</DialogTitle>
           <DialogDescription>
-            Annual membership is compulsory from 2027 for {studentName}. Pick one to add it to this payment. Prices include GST.
+            Annual membership is compulsory from 2027 for {studentName}. Pick one to add it to this payment. Prices include GST; adding membership to term fees does not add extra GST to its price.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">

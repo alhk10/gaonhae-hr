@@ -168,7 +168,7 @@ const ExternalInvoicesTab: React.FC<Props> = ({ branchFilter, lockedBranchId, ca
 interface ProductOption {
   id: string; name: string; category: string; is_active: boolean; is_physical: boolean;
   base_price: number; branch_price: number | null; available_sizes: string[] | null; stock_on_hand: number | null;
-  available_variants?: { sizes?: string[]; colors?: string[] } | null; variant_stock?: Record<string, number> | null;
+  available_variants?: { sizes?: string[]; colors?: string[] } | null; variant_stock?: Record<string, number> | null; metadata?: any;
 }
 
 export const productVariantKeys = (p: Pick<ProductOption, 'available_sizes' | 'available_variants'>): string[] => {
@@ -247,7 +247,7 @@ const CreateDialog: React.FC<{ lockedBranchId?: string; onClose: () => void; onD
     queryKey: ['ext-inv-products', branchId],
     enabled: !!branchId,
     queryFn: async () => {
-      const { data, error } = await rpc('list_external_invoice_products', { p_password: accessPw(), p_branch_id: branchId });
+      const { data, error } = await rpc('list_external_invoice_products_with_tax', { p_password: accessPw(), p_branch_id: branchId });
       if (error) throw error;
       return (data ?? []) as ProductOption[];
     },
@@ -255,7 +255,7 @@ const CreateDialog: React.FC<{ lockedBranchId?: string; onClose: () => void; onD
   const country = (branches as any[]).find(b => b.id === branchId)?.country;
   const [inclOverride, setInclOverride] = useState<{ branch: string; value: boolean } | null>(null);
   const inclusive = inclOverride?.branch === branchId ? inclOverride.value : defaultTaxInclusive(country);
-  const { total, gst, rate, subtotal, discount } = externalInvoiceBreakdown(lines, country, inclusive);
+  const { total, gst, rate, subtotal, discount } = externalInvoiceBreakdown(lines.map(l => ({ ...l, productMetadata: (products as ProductOption[]).find(p => p.id === l.product_id)?.metadata })), country, inclusive);
 
   const save = useMutation({
     mutationFn: async () => {

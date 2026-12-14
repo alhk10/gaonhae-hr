@@ -57,7 +57,7 @@ const MembershipPopup: React.FC<Props> = ({ enabled, sessionId, studentId, stude
         <DialogHeader>
           <DialogTitle>2027 Annual Membership</DialogTitle>
           <DialogDescription>
-            Thank you for paying 2027 Term 1 fees for {studentName}. Annual membership is compulsory from 2027. Please choose one; it will be issued on its own invoice. Prices include GST.
+            Thank you for paying 2027 Term 1 fees for {studentName}. Annual membership is compulsory from 2027. Please choose one; it will be issued on its own invoice. Prices include GST; adding membership to term fees does not add extra GST to its price.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">

@@ -47,3 +47,23 @@ export const membershipPriceFlag = (charged: number | null, list: number | null)
   const d = r2(Number(charged) - Number(list));
   return d > 0.005 ? 'over' : d < -0.005 ? 'under' : null;
 };
+
+/** Catalogue-owned Singapore 2027 memberships keep their listed gross price. */
+export const sgMembershipIncluded = (metadata: any, country?: string | null): boolean =>
+  country?.toLowerCase() === 'singapore' && !!metadata?.membership_tier && Number(metadata?.membership_year) === 2027;
+
+/** Staff preview and save share per-line tax modes; an invoice-wide override affects non-membership lines only. */
+export function staffInvoiceTotals(lines: { amount: number; productMetadata?: any }[], rate: number, inclusive: boolean, country?: string | null) {
+  const calculated = lines.map(line => {
+    const included = inclusive || sgMembershipIncluded(line.productMetadata, country);
+    const amount = r2(line.amount);
+    const tax = taxRound(included ? amount - amount / (1 + rate) : amount * rate);
+    return { included, tax, subtotal: included ? r2(amount - tax) : amount, total: included ? amount : r2(amount + tax) };
+  });
+  return {
+    lines: calculated,
+    subtotal: r2(calculated.reduce((sum, l) => sum + l.subtotal, 0)),
+    taxAmount: r2(calculated.reduce((sum, l) => sum + l.tax, 0)),
+    total: r2(calculated.reduce((sum, l) => sum + l.total, 0)),
+  };
+}

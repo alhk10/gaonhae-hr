@@ -954,7 +954,8 @@ const PublicHelloChat: React.FC = () => {
       amount: Math.max(0, getDisplayPrice(c.product, branch?.country, c.termId) * c.qty - (c.discount || 0)),
       gstIncluded: !!c.product.metadata?.membership_tier,
     })), GST_RATE, gstInclusive);
-  const gstLabel = `GST (${Math.round(GST_RATE * 100)}%${gstInclusive ? ' incl.' : ''})`;
+  const cartHasMembership = cart.some(c => !!c.product.metadata?.membership_tier);
+  const gstLabel = `GST (${Math.round(GST_RATE * 100)}%${gstInclusive ? ' incl.' : ''})${cartHasMembership && !gstInclusive ? ' on other items only' : ''}`;
   const payableTotal = totalWithTax;
   const creditToUse = Math.max(0, Math.min(Number(availableCredit) || 0, payableTotal));
   const creditRemaining = Math.max(0, (Number(availableCredit) || 0) - creditToUse);
@@ -3082,6 +3083,7 @@ const PublicHelloChat: React.FC = () => {
                         <span className="tabular-nums">${gstAmount.toFixed(2)}</span>
                       </div>
                     )}
+                    {cartHasMembership && <p className="text-[11px] text-muted-foreground">Membership: GST included. No extra GST is added to its price.</p>}
                     {creditToUse > 0 && (
                       <>
                         <div className="flex items-center justify-between text-green-700">

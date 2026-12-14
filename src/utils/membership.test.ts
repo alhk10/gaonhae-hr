@@ -1,4 +1,4 @@
-import { helloCartTotals, membershipPrice, membershipPriceFlag } from './membership';
+import { helloCartTotals, membershipPrice, membershipPriceFlag, staffInvoiceTotals, sgMembershipIncluded } from './membership';
 const ends = ['2027-03-25', '2027-06-25', '2027-09-24', '2027-12-17'];
 const eq = (n: string, a: unknown, b: unknown) => { if (a !== b) throw new Error(`${n}: expected ${b}, got ${a}`); };
 eq('basic before 2027 is $40', membershipPrice('basic', ends, '2026-12-20'), 40);
@@ -21,3 +21,17 @@ eq('40 for basic is fine', membershipPriceFlag(40, 40), null);
 eq('Morley keeps the amount staff entered', membershipPriceFlag(10, null), null);
 eq('zero is waived', membershipPriceFlag(0, null), 'waived');
 console.log('membership tests passed');
+
+const basic = { membership_tier: 'basic', membership_year: 2027 };
+for (const price of [40, 100, 150, 200]) {
+  eq(`staff membership ${price} alone`, staffInvoiceTotals([{ amount: price, productMetadata: basic }], .09, false, 'Singapore').total, price);
+  eq(`staff membership ${price} with class`, staffInvoiceTotals([{ amount: 100 }, { amount: price, productMetadata: basic }], .09, false, 'Singapore').total, 109 + price);
+}
+eq('staff Silver with $160 class', staffInvoiceTotals([{ amount: 160 }, { amount: 100, productMetadata: basic }], .09, false, 'Singapore').total, 274.4);
+eq('staff prorated Basic', staffInvoiceTotals([{ amount: 30, productMetadata: basic }], .09, false, 'Singapore').total, 30);
+eq('class discount does not discount membership', staffInvoiceTotals([{ amount: 100 }, { amount: -20 }, { amount: 40, productMetadata: basic }], .09, false, 'Singapore').total, 127.2);
+eq('nonmembership override preserved', staffInvoiceTotals([{ amount: 100 }, { amount: 40, productMetadata: basic }], .09, true, 'Singapore').total, 140);
+eq('Morley not treated as SG membership', sgMembershipIncluded(basic, 'Australia'), false);
+eq('ordinary product still exclusive', staffInvoiceTotals([{ amount: 40 }], .09, false, 'Singapore').total, 43.6);
+eq('wrong membership year not forced', sgMembershipIncluded({ ...basic, membership_year: 2026 }, 'Singapore'), false);
+console.log('staff membership GST tests passed');

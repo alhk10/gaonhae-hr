@@ -48,6 +48,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
 import { COUNTRY_TAX_RATES, DEFAULT_TAX_RATE } from '@/config/constants';
+import { staffInvoiceTotals, sgMembershipIncluded } from '@/utils/membership';
 import { taxInclusiveFor } from '@/utils/taxMode';
 import type { Term } from '@/services/termCalendarService';
 import { getTerm, getTerms } from '@/services/termCalendarService';
@@ -139,6 +140,7 @@ interface InvoiceItem {
 }
 
 interface ProductWithVariants {
+  metadata?: any;
   id: string;
   name: string;
   sku: string;
@@ -420,7 +422,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   const [products, setProducts] = useState<ProductWithVariants[]>([]);
   // Limited Edition products: product_id -> { name, designs, sizes }
   const [leByProduct, setLeByProduct] = useState<Record<string, { name: string; designs: string[]; sizes: string[] }>>({});
-  const [viewProducts, setViewProducts] = useState<Array<{id: string, name: string, sku: string, base_price: number, category_name?: string, is_lesson?: boolean, is_active?: boolean, tax_rate?: number, available_sizes?: string[], available_variants?: any, allowed_class_types?: string[], lesson_days?: string[], lessons_per_week?: number}>>([]);
+  const [viewProducts, setViewProducts] = useState<Array<{id: string, name: string, sku: string, base_price: number, category_name?: string, is_lesson?: boolean, is_active?: boolean, tax_rate?: number, available_sizes?: string[], available_variants?: any, allowed_class_types?: string[], lesson_days?: string[], lessons_per_week?: number, metadata?: any}>>([]);
   const [branches, setBranches] = useState<Array<{id: string, name: string, country: string | null}>>([]);
   const [categories, setCategories] = useState<Array<{id: string, name: string}>>([]);
   const [hiddenProductIds, setHiddenProductIds] = useState<Set<string>>(new Set());
@@ -757,7 +759,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     try {
       const response = await withPackages(accessMode ? { products: (await getCatalog()).products.map(transformProduct) } : await getProducts(1, 1000));
       setProducts(response.products.map(p => ({
-        id: p.id, name: p.name, sku: p.sku, base_price: p.base_price,
+        id: p.id, name: p.name, sku: p.sku, base_price: p.base_price, metadata: p.metadata,
         category_id: p.category_id, available_variants: p.available_variants,
         available_sizes: p.available_sizes, requires_size: p.requires_size,
         requires_belt_level: p.requires_belt_level, allowed_belt_levels: p.allowed_belt_levels,
@@ -776,7 +778,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
 
   const loadBranches = async () => {
     try {
-      const { data, error } = await supabase.from('branches').select('id, name, country').order('name');
+      const { data, error } = accessMode ? await supabase.rpc('get_public_branches') : await supabase.from('branches').select('id, name, country').order('name');
       if (error) throw error;
       setBranches(data || []);
     } catch { console.error('Error loading branches'); }
@@ -1183,8 +1185,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       // 2027 membership prices include GST; Basic is prorated $10 per remaining term (SQL `_membership_price`).
       const { data: mp } = await (supabase as any).rpc('membership_price', { p_branch_id: formData.branch_id, p_tier: memTier });
       if (mp != null) {
-        const { rate, isInclusive } = getSelectedBranchTaxConfig();
-        unitPrice = isInclusive ? Number(mp) : Math.round((Number(mp) / (1 + rate / 100)) * 100) / 100;
+        unitPrice = Number(mp);
       }
     }
     const lineTotal = calculateLineTotal(newItem.quantity, unitPrice, siblingDiscountType, siblingDiscountValue);
@@ -1380,12 +1381,18 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   };
 
   const calculateTotals = () => {
-    const itemsTotal = items.reduce((sum, item) => sum + item.total, 0) - bundleDiscount.amount - (standaloneEarly || 0);
     const { rate, isInclusive } = getSelectedBranchTaxConfig();
-    const taxRateDecimal = rate / 100;
-    let subtotal: number, taxAmount: number, total: number;
-    if (isInclusive) { total = Math.round(itemsTotal * 100) / 100; taxAmount = taxRound(total - total / (1 + taxRateDecimal)); subtotal = total - taxAmount; }
-    else { subtotal = Math.round(itemsTotal * 100) / 100; taxAmount = taxRound(subtotal * taxRateDecimal); total = Math.round((subtotal + taxAmount) * 100) / 100; }
+    const country = branches.find(br => br.id === formData.branch_id)?.country;
+    const lines = items.map(item => ({ amount: item.total, productMetadata: products.find(p => p.id === item.product_id)?.metadata }));
+    if (!lines.some(line => sgMembershipIncluded(line.productMetadata, country))) {
+      const itemsTotal = items.reduce((sum, item) => sum + item.total, 0) - bundleDiscount.amount - (standaloneEarly || 0);
+      const subtotalBase = Math.round(itemsTotal * 100) / 100;
+      const taxAmount = isInclusive ? taxRound(subtotalBase - subtotalBase / (1 + rate / 100)) : taxRound(subtotalBase * rate / 100);
+      const total = isInclusive ? subtotalBase : Math.round((subtotalBase + taxAmount) * 100) / 100;
+      return { subtotal: isInclusive ? total - taxAmount : subtotalBase, taxAmount, total, taxRate: rate, isInclusive };
+    }
+    if (bundleDiscount.amount || standaloneEarly) lines.push({ amount: -bundleDiscount.amount - (standaloneEarly || 0), productMetadata: undefined });
+    const { subtotal, taxAmount, total } = staffInvoiceTotals(lines, rate / 100, isInclusive, country);
     return { subtotal, taxAmount, total, taxRate: rate, isInclusive };
   };
   const { subtotal, taxAmount, total, taxRate, isInclusive } = calculateTotals();
@@ -1458,7 +1465,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         return {
           product_id: item.product_id, description: item.description, quantity: item.quantity, unit_price: item.unit_price,
           size_variant: item.size_variant || undefined, total_override: item.total,
-          metadata: { ...(item.term_id ? { term_id: item.term_id } : {}), ...(item.term_id && item.coverage_start ? { coverage_start: item.coverage_start } : {}), ...(item.selected_class_slots?.length ? { selected_class_slots: item.selected_class_slots } : {}), ...(item.grading_slot_id ? { grading_slot_id: item.grading_slot_id } : {}), ...(ld ? { line_discount: ld } : {}), ...(item.color_variant ? { color_variant: item.color_variant, ...(leByProduct[item.product_id] ? { design: item.color_variant, limited_edition: true } : {}) } : {}), ...(item.sibling_applied && item.sibling_amount ? { sibling_discount: true, sibling_discount_amount: item.sibling_value ?? item.sibling_amount } : {}), ...(item.early_value && item.discount_type === 'amount' ? { early_payment_discount: true, early_payment_discount_amount: item.early_value, ...(item.early_manual ? { manual_early: true } : {}) } : {}), ...(canShareBranches && sharedBranchIds.length && categories.find(c => c.id === products.find(p => p.id === item.product_id)?.category_id)?.name === 'Classes' ? { valid_branch_ids: Array.from(new Set([formData.branch_id, ...sharedBranchIds])) } : {}) }
+          metadata: { ...(sgMembershipIncluded(products.find(p => p.id === item.product_id)?.metadata, branches.find(b => b.id === formData.branch_id)?.country) ? { gst_included: true, tax_inclusive: true } : {}), ...(item.term_id ? { term_id: item.term_id } : {}), ...(item.term_id && item.coverage_start ? { coverage_start: item.coverage_start } : {}), ...(item.selected_class_slots?.length ? { selected_class_slots: item.selected_class_slots } : {}), ...(item.grading_slot_id ? { grading_slot_id: item.grading_slot_id } : {}), ...(ld ? { line_discount: ld } : {}), ...(item.color_variant ? { color_variant: item.color_variant, ...(leByProduct[item.product_id] ? { design: item.color_variant, limited_edition: true } : {}) } : {}), ...(item.sibling_applied && item.sibling_amount ? { sibling_discount: true, sibling_discount_amount: item.sibling_value ?? item.sibling_amount } : {}), ...(item.early_value && item.discount_type === 'amount' ? { early_payment_discount: true, early_payment_discount_amount: item.early_value, ...(item.early_manual ? { manual_early: true } : {}) } : {}), ...(canShareBranches && sharedBranchIds.length && categories.find(c => c.id === products.find(p => p.id === item.product_id)?.category_id)?.name === 'Classes' ? { valid_branch_ids: Array.from(new Set([formData.branch_id, ...sharedBranchIds])) } : {}) }
         };
       });
 
@@ -1655,7 +1662,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     const taxRate = rawTaxRate > 1 ? rawTaxRate / 100 : rawTaxRate;
     setEditItems(prev => prev.map(item => {
       if (item.id !== itemId) return item;
-      return recalcItem({ ...item, product_id: productId, product_name: product.name, description: product.name, unit_price: product.base_price, tax_rate: taxRate, category_name: product.category_name, is_lesson: product.is_lesson }, prev);
+      return recalcItem({ ...item, product_id: productId, product_name: product.name, description: product.name, unit_price: product.base_price, tax_rate: taxRate, tax_inclusive: sgMembershipIncluded(product.metadata, editCountry) || editIsTaxInclusive, metadata: { ...item.metadata, tax_inclusive: sgMembershipIncluded(product.metadata, editCountry) || editIsTaxInclusive }, category_name: product.category_name, is_lesson: product.is_lesson }, prev);
     }));
     const bId = invoice?.branch_id;
     if (bId) getBranchPrice(productId, bId).then(bp => {
@@ -2439,6 +2446,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                     </div>
                   )}
                   {bundleDiscount.amount > 0 && <div className="flex justify-between text-green-600"><span>Bundle Discount:</span><span>-${bundleDiscount.amount.toFixed(2)}</span></div>}
+                  {items.some(item => sgMembershipIncluded(products.find(p => p.id === item.product_id)?.metadata, branches.find(b => b.id === formData.branch_id)?.country)) && <p className="text-[11px] text-muted-foreground">Membership prices include GST, regardless of the tax mode for other items.</p>}
                   <div className="flex justify-between"><span>Subtotal:</span><span>${subtotal.toFixed(2)}</span></div>
                   <div className="flex justify-between text-muted-foreground"><span>Tax ({taxRate}%{isInclusive ? ' incl.' : ''}):</span><span>${taxAmount.toFixed(2)}</span></div>
                   <div className="flex justify-between font-bold text-sm md:text-lg border-t pt-1 md:pt-2"><span>Total:</span><span>${total.toFixed(2)}</span></div>

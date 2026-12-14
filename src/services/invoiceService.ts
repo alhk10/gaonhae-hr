@@ -4,6 +4,7 @@
  */
 
 import { taxRound } from '@/utils/invoiceTotals';
+import { staffInvoiceTotals, sgMembershipIncluded } from '@/utils/membership';
 import { canCombineGradingItems, combinedFoundationSpan } from '@/utils/foundationGrading';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -256,25 +257,17 @@ export const createInvoice = async (invoiceData: CreateInvoiceData): Promise<Inv
       ? invoiceData.tax_included
       : getIsTaxIncludedForCountry(branchCountry);
     
-    // Calculate totals based on tax inclusion setting
-    let subtotal = 0;
-    let taxAmount = 0;
-    
-    for (const item of invoiceData.items) {
-      const itemPrice = item.total_override != null ? item.total_override : item.quantity * item.unit_price;
-      
-      if (isTaxIncluded) {
-        const itemTax = taxRound(itemPrice - itemPrice / (1 + taxRate));
-        const itemSubtotal = itemPrice - itemTax;
-        subtotal += itemSubtotal;
-        taxAmount += itemTax;
-      } else {
-        subtotal += itemPrice;
-        taxAmount += taxRound(itemPrice * taxRate);
-      }
-    }
-    
-    const totalAmount = subtotal + taxAmount;
+    // Product identity comes from the catalogue, not caller-supplied tax metadata.
+    const productIdsForTax = [...new Set(invoiceData.items.map(item => item.product_id))];
+    const { data: taxProducts, error: taxProductsError } = await supabase.from('products')
+      .select('id, metadata').in('id', productIdsForTax);
+    if (taxProductsError) throw taxProductsError;
+    const metadataByProduct = new Map((taxProducts || []).map(p => [p.id, p.metadata]));
+    const calculated = staffInvoiceTotals(invoiceData.items.map(item => ({
+      amount: item.total_override ?? item.quantity * item.unit_price,
+      productMetadata: metadataByProduct.get(item.product_id),
+    })), taxRate, isTaxIncluded, branchCountry);
+    const { subtotal, taxAmount, total: totalAmount } = calculated;
     const balanceDue = totalAmount;
 
     // Calculate dates — honour superadmin-supplied issue_date if provided
@@ -322,23 +315,9 @@ export const createInvoice = async (invoiceData: CreateInvoiceData): Promise<Inv
     }
 
     // Create invoice items with proper tax calculation
-    const itemsToInsert = invoiceData.items.map(item => {
-      const itemPrice = item.total_override != null ? item.total_override : item.quantity * item.unit_price;
-      
-      let itemSubtotal: number;
-      let itemTaxAmount: number;
-      let itemTotal: number;
-      
-      if (isTaxIncluded) {
-        itemTotal = itemPrice;
-        itemTaxAmount = taxRound(itemPrice - itemPrice / (1 + taxRate));
-        itemSubtotal = itemPrice - itemTaxAmount;
-      } else {
-        itemSubtotal = itemPrice;
-        itemTaxAmount = taxRound(itemPrice * taxRate);
-        itemTotal = itemSubtotal + itemTaxAmount;
-      }
-      
+    const itemsToInsert = invoiceData.items.map((item, index) => {
+      const { tax: itemTaxAmount, total: itemTotal } = calculated.lines[index];
+      const membershipIncluded = sgMembershipIncluded(metadataByProduct.get(item.product_id), branchCountry);
       return {
         invoice_id: invoice.id,
         product_id: item.product_id,
@@ -349,7 +328,7 @@ export const createInvoice = async (invoiceData: CreateInvoiceData): Promise<Inv
         tax_amount: itemTaxAmount,
         total_amount: itemTotal,
         size_variant: item.size_variant,
-        metadata: item.metadata
+        metadata: membershipIncluded ? { ...item.metadata, tax_inclusive: true, gst_included: true } : item.metadata
       };
     });
 

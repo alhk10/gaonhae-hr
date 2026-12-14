@@ -12758,6 +12758,10 @@ export type Database = {
           variant_stock: Json
         }[]
       }
+      list_external_invoice_products_with_tax: {
+        Args: { p_branch_id: string; p_password: string }
+        Returns: Json
+      }
       list_external_invoices: {
         Args: { p_branch_id?: string; p_password: string }
         Returns: {
