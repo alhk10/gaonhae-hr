@@ -528,13 +528,22 @@ export interface PublicGradingSlotByDate {
   start_time: string | null;
   end_time: string | null;
   title: string | null;
+  is_hidden?: boolean;
+  slot_kind?: string;
 }
+
+/** Label for staff slot pickers; hidden slots are marked so they are not picked by mistake. */
+export const staffSlotLabel = (s: PublicGradingSlotByDate, fallback: string): string => {
+  if (!s.is_hidden) return s.title || fallback;
+  const time = s.start_time ? ` · ${s.start_time.slice(0, 5)}` : '';
+  return `${s.title || 'Hidden slot'}${time} · ${s.branch_name} (hidden)`;
+};
 
 export const getPublicGradingSlotsByDate = async (
   date: string,
 ): Promise<PublicGradingSlotByDate[]> => {
   if (!date) return [];
-  const { data, error } = await supabase.rpc('get_public_grading_slots_by_date' as any, {
+  const { data, error } = await supabase.rpc('get_staff_grading_slots_by_date' as any, {
     p_date: date,
   });
   if (error) throw error;

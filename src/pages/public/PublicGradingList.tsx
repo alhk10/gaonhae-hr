@@ -101,6 +101,7 @@ import {
   getPublicGradingList,
   getPublicGradingDates,
   getPublicGradingSlotsByDate,
+  staffSlotLabel,
   getPublicBranches,
   adminUpdateGradingSubmissionSlot,
   adminUpdateGradingSubmissionBranch,
@@ -2129,7 +2130,7 @@ const PublicGradingList: React.FC = () => {
                 const fallback = `${formatDate(s.grading_date)} ${s.start_time?.slice(0, 5) || ''} · ${s.branch_name}`;
                 return (
                   <SelectItem key={s.id} value={s.id}>
-                    {s.title || fallback}
+                    {staffSlotLabel(s, fallback)}
                   </SelectItem>
                 );
               })}
@@ -2483,7 +2484,7 @@ const PublicGradingList: React.FC = () => {
                     {editRowSlots.map((s) => {
                       const fallback = `${formatDate(s.grading_date)} ${s.start_time?.slice(0, 5) || ''} · ${s.branch_name}`;
                       return (
-                        <SelectItem key={s.id} value={s.id}>{s.title || fallback}</SelectItem>
+                        <SelectItem key={s.id} value={s.id}>{staffSlotLabel(s, fallback)}</SelectItem>
                       );
                     })}
                   </SelectContent>
@@ -2543,7 +2544,7 @@ const PublicGradingList: React.FC = () => {
                       massEditSlots.map((s) => {
                         const fallback = `${formatDate(s.grading_date)} ${s.start_time?.slice(0, 5) || ''} · ${s.branch_name}`;
                         return (
-                          <SelectItem key={s.id} value={s.id}>{s.title || fallback}</SelectItem>
+                          <SelectItem key={s.id} value={s.id}>{staffSlotLabel(s, fallback)}</SelectItem>
                         );
                       })
                     ) : (

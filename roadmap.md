@@ -66,3 +66,7 @@
 - [x] Clarify included membership GST in payment breakdowns
 - [x] Report historical overcharges without changing existing invoices or payments
 - [x] Run regression tests, rolled-back saves and browser checks (signed-in staff sessions unavailable on the external Supabase project)
+
+## Hidden grading slots in staff edit (14/12/2026)
+- [x] Staff slot lists include hidden double promotion / video slots, marked "(hidden)"
+- [x] Moving to another day clears the remembered original slot

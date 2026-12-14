@@ -12539,6 +12539,20 @@ export type Database = {
           paid_at: string
         }[]
       }
+      get_staff_grading_slots_by_date: {
+        Args: { p_date: string }
+        Returns: {
+          branch_id: string
+          branch_name: string
+          end_time: string
+          grading_date: string
+          id: string
+          is_hidden: boolean
+          slot_kind: string
+          start_time: string
+          title: string
+        }[]
+      }
       get_student_available_credit: {
         Args: { p_student_id: string }
         Returns: number

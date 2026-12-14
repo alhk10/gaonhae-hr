@@ -30,7 +30,7 @@
 - Branch-scoped settings RPCs (guards/class pricing, grading slots, studio rental) are thin wrappers that call `_settings_guard(p_password, branch, require_all)` before a revoked `_impl_*` function; company-wide limits need the all-branch password or superadmin, so branch passwords can't change other branches.
 - Public catalogue reads use the generated Supabase RPC signature without staff-password arguments, so `/hello` works without an `/access` session.
 - Ticking Ready for grading in /access checks term fees via `access_grading_term_fee_status`; staff may set `grading_registrations.fee_override`, which `hello_grading_eligibility` honours, so fee exceptions are explicit and per term.
-- Grading fee overrides log to `grading_override_log`.
+- Grading fee overrides: `grading_override_log`.
 - Public branch pickers (/hello, /register, /rental) filter by visitor country via `useLocalBranches` (IP lookup, timezone fallback, 'Show all branches' escape).
 - GST/tax is rounded up to the cent via `taxRound` (JS) / `_tax_floor` (SQL, ceil despite name) and payment comparisons use whole cents.
 - Monthly student counts need `_term_coverage` paid weeks over half the month's lesson weeks.
@@ -38,6 +38,7 @@
 - Multi-branch students: `student_branches` (home = `students.branch_id`); an insert trigger moves invoices home (`issued_at_branch` keeps issuer), entitlements copy `valid_branch_ids` to `branch_scopes`.
 - Limited edition items live in `limited_edition_products` (all-branch password via `access_limited_edition_*`), each backed by a `products` row; /hello orders are `guards_purchases` lines keyed `le:<id>:<design>:<size>`, so they share the Uniforms & Guards list, verification and invoicing.
 - Scorecard options: `grading_branch_score_settings` via `access_grading_branch_score_settings_set` only.
+- Staff slot pickers: `get_staff_grading_slots_by_date` (hidden included).
 
 - Uniforms & Guards / Limited Edition orders are proof-scanned server-side by `scan-payment-proof` (`guards_purchase_ids`) right after submit; `_guards_auto_invoice` trigger invoices verified, matched limited-edition-only carts, so auto-verified orders never wait for staff.
 - Branches with `term_fees_external` (partner/school-billed, e.g. Carpe Diem) count as term-fee-paid for grading via `_branch_fees_external` in `hello_grading_eligibility` and `access_grading_term_fee_status`, so /hello and /access agree without per-child class invoices.
@@ -48,13 +49,13 @@
 
 - New SG invoice GST stays on top through year-end, even for future terms; `taxInclusiveFor`/`_gst_inclusive` use Singapore today for no-term defaults; staff overrides and saved tax modes stay intact.
 - Current term: today's, else latest started, else next.
-- /access Summary approvals: `access_*_decide` RPCs; Staff on duty: `access_staff_on_duty`; shared seen-state: `notification_seen`.
+- /access Summary: `access_*_decide` RPCs; `access_staff_on_duty`; seen-state `notification_seen`.
 - Invoice deletions only via `_delete_invoice_with_refund`.
 - /access discount/item-refund approvals: `access_invoice_*_decide` RPCs, no table access needed.
 - Item refunds run only in SQL (`_refund_line_items`); linked Discount rows follow their class line; `lineRefundGross`=`_line_refund_gross` deducts a discount once.
 - Term weeks run 7 days from term start (`_term_teaching_weeks` = `termWeeks`); breaks skip Mon–Fri (Monday terms) or 7 full days (others).
 - `_payments_block_duplicate_autoverify`: same-transfer proofs stay pending.
-- Memberships (SG tiers; Morley Basic per invoice year) use `student_memberships`/`_membership_sync`, GST-included independently of class locks, late ones on own invoice; 2027 extra early $10: `_split_line_discounts`.
+- Memberships (SG tiers; Morley Basic per invoice year): `student_memberships`/`_membership_sync`, GST-included always, late on own invoice; 2027 extra early $10: `_split_line_discounts`.
 - /hello Pay on unpaid class invoices calls `hello_apply_prepay_discount` (adds early lines on/before term start, removes them after) with a snapshot in `hello_prepay_adjustments`; leaving without paying calls `hello_revert_prepay_discount`, and stale unpaid snapshots revert after 30 min, so invoices never keep an unpaid discount change.
 - Membership GST: catalogue-based on all paths; /hello exemptions; part-paid uses own invoice after undoing prepay.
 - `metadata.manual_early` early rows are never auto-changed.
