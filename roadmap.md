@@ -81,3 +81,7 @@
 - [x] Edit window trusts saved totals over a stale discount note; approved edits store the new discount
 - [x] Corrected INV-202611-0203 (S$485.00 + S$43.65 = S$528.65, balance S$18.00), INV-202612-0407 status and five stale notes
 - [ ] Staff: apply LILY ICE NEO's S$18.00 credit to INV-202611-0203 (or collect S$18.00) — waits on staff
+
+## Membership overcharges put right (15/12/2026)
+- [x] Five /hello invoices from 11–12/12/2026 had 9% GST added on top of a GST-included membership (INV-202612-0369, 0370, 0380, 0420, 0439)
+- [x] Membership lines corrected to list price, totals reduced, S$23.40 added to the five students' credit, history recorded
