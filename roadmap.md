@@ -105,3 +105,5 @@
 - [x] Show invoice number and product name, size, colour and quantity on Summary orders
 - [x] Add Collect using the existing verification, variant, date and signature rules
 - [x] Run formatter tests and desktop/mobile browser checks without collecting a real order
+- [x] Highlight uncollected orders amber after one week and red after three weeks with text labels
+- [x] Test exact age boundaries and desktop/mobile presentation without changing orders

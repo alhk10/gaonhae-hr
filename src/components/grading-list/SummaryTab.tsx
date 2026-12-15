@@ -28,6 +28,7 @@ import {
   type GuardsPurchaseRow,
 } from '@/services/guardsPurchaseService';
 import { guardsOrderDisplayLines } from '@/utils/guardsOrderDisplay';
+import { uncollectedOrderAgeLevel } from '@/utils/guardsOrderAge';
 import { useAuth } from '@/contexts/AuthContext';
 import { getSchoolFeesList } from '@/services/schoolFeesSubmissionService';
 import PendingApprovalsSection from '@/components/grading-list/PendingApprovalsSection';
@@ -258,6 +259,7 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
   const shownApprovals = typeFilter === 'all' ? approvals : approvals.filter((a) => a.type === typeFilter);
 
   const uncollected = useMemo(() => {
+    const nowMs = Date.now();
     const rows = (guardsRows as any[])
       .filter((r) => {
         const st = (r.sale_status || '').toLowerCase();
@@ -271,6 +273,7 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
           id: r.id,
           row: r,
           at: r.created_at,
+          ageLevel: uncollectedOrderAgeLevel(r.created_at, nowMs),
           name: rowName(r),
           branch: branchNameById.get(r.branch_id) ?? NO_BRANCH,
           invoiceId: r.invoice_id,
@@ -472,8 +475,27 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
           ) : (
             <ul className="divide-y max-h-[420px] overflow-y-auto">
               {uncollected.rows.map((r) => (
-                <li key={r.id} className="py-2 flex flex-wrap items-start gap-x-3 gap-y-1 text-xs sm:text-sm">
-                  <span className="text-muted-foreground w-[120px] shrink-0 pt-0.5">{r.at ? formatDateTime(r.at) : '—'}</span>
+                <li
+                  key={r.id}
+                  data-age-level={r.ageLevel}
+                  className={`py-2 flex flex-wrap items-start gap-x-3 gap-y-1 text-xs sm:text-sm ${
+                    r.ageLevel === 'over-three-weeks'
+                      ? 'border-l-4 border-red-400 bg-red-50 px-2 -mx-2'
+                      : r.ageLevel === 'over-week'
+                        ? 'border-l-4 border-amber-400 bg-amber-50 px-2 -mx-2'
+                        : ''
+                  }`}
+                >
+                  <div className="w-[120px] shrink-0 pt-0.5">
+                    <div className="text-muted-foreground">{r.at ? formatDateTime(r.at) : '—'}</div>
+                    {r.ageLevel !== 'normal' && (
+                      <div className={`mt-0.5 inline-block rounded px-1 py-0.5 text-[10px] font-medium ${
+                        r.ageLevel === 'over-three-weeks' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'
+                      }`}>
+                        {r.ageLevel === 'over-three-weeks' ? 'Over 3 weeks' : 'Over 1 week'}
+                      </div>
+                    )}
+                  </div>
                   <div className="min-w-[140px] break-words">
                     <div className="font-medium">{r.name}</div>
                     <InvoiceNumberButton
