@@ -2214,6 +2214,7 @@ export type Database = {
         Row: {
           amount: number | null
           amount_net: number | null
+          awaiting_next_slot: boolean
           branch_id: string
           client_ref: string | null
           created_at: string
@@ -2248,6 +2249,7 @@ export type Database = {
         Insert: {
           amount?: number | null
           amount_net?: number | null
+          awaiting_next_slot?: boolean
           branch_id: string
           client_ref?: string | null
           created_at?: string
@@ -2281,6 +2283,7 @@ export type Database = {
         Update: {
           amount?: number | null
           amount_net?: number | null
+          awaiting_next_slot?: boolean
           branch_id?: string
           client_ref?: string | null
           created_at?: string
@@ -2344,6 +2347,7 @@ export type Database = {
       }
       grading_registrations: {
         Row: {
+          awaiting_next_slot: boolean
           branch_id: string | null
           certificate_ii_issued: boolean | null
           certificate_issued: boolean | null
@@ -2359,6 +2363,7 @@ export type Database = {
           invoice_item_id: string | null
           notes: string | null
           original_grading_slot_id: string | null
+          original_term_id: string | null
           ready_for_grading: boolean | null
           remark: string | null
           result: string | null
@@ -2370,6 +2375,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          awaiting_next_slot?: boolean
           branch_id?: string | null
           certificate_ii_issued?: boolean | null
           certificate_issued?: boolean | null
@@ -2385,6 +2391,7 @@ export type Database = {
           invoice_item_id?: string | null
           notes?: string | null
           original_grading_slot_id?: string | null
+          original_term_id?: string | null
           ready_for_grading?: boolean | null
           remark?: string | null
           result?: string | null
@@ -2395,6 +2402,7 @@ export type Database = {
           term_id?: string | null
         }
         Update: {
+          awaiting_next_slot?: boolean
           branch_id?: string | null
           certificate_ii_issued?: boolean | null
           certificate_issued?: boolean | null
@@ -2410,6 +2418,7 @@ export type Database = {
           invoice_item_id?: string | null
           notes?: string | null
           original_grading_slot_id?: string | null
+          original_term_id?: string | null
           ready_for_grading?: boolean | null
           remark?: string | null
           result?: string | null
@@ -9289,12 +9298,18 @@ export type Database = {
         Args: { p_item_id: string }
         Returns: string
       }
+      _grading_medical_route_reg: { Args: { p_id: string }; Returns: string }
+      _grading_medical_route_sub: { Args: { p_id: string }; Returns: string }
       _grading_ready_state: {
         Args: { p_student_id: string; p_term_id: string }
         Returns: Json
       }
       _grading_records: { Args: { p_student_id: string }; Returns: Json }
       _grading_resolve_slot: { Args: { p_item_id: string }; Returns: string }
+      _grading_slot_term: {
+        Args: { p_branch: string; p_slot: string }
+        Returns: string
+      }
       _grading_steps: {
         Args: { p_reg_id: string }
         Returns: {
@@ -9548,6 +9563,15 @@ export type Database = {
         Returns: Json
       }
       _next_belt: { Args: { p: string }; Returns: string }
+      _next_grading_slot: {
+        Args: {
+          p_belt: string
+          p_branch: string
+          p_dob: string
+          p_slot: string
+        }
+        Returns: string
+      }
       _next_invoice_number: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -11692,6 +11716,16 @@ export type Database = {
           resign_date: string
           security_pin: string
           type: string
+        }[]
+      }
+      get_grading_medical_moves: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          awaiting: boolean
+          from_date: string
+          registration_id: string
+          submission_id: string
+          to_date: string
         }[]
       }
       get_guards_products_for_branch_admin: {

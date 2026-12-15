@@ -85,3 +85,7 @@
 ## Membership overcharges put right (15/12/2026)
 - [x] Five /hello invoices from 11–12/12/2026 had 9% GST added on top of a GST-included membership (INV-202612-0369, 0370, 0380, 0420, 0439)
 - [x] Membership lines corrected to list price, totals reduced, S$23.40 added to the five students' credit, history recorded
+
+## Grading remarks and Medical Certificate (15/12/2026)
+- [x] Remark list reduced to AWOL, Medical Certificate, Double Testing, Video Testing; older saved remarks stay visible on their own entries
+- [x] Medical Certificate moves the entry to the next suitable slot, or waits and moves when a slot is created; clearing returns it

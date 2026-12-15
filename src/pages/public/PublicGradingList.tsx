@@ -113,6 +113,7 @@ import {
   adminUpdateGradingResult,
   adminUpdateGradingRemark,
   adminUpdateGradingSubmissionRemark,
+  getGradingMedicalMoves,
   adminUpdateGradingRegistrationSlot,
   adminUpdateGradingRegistrationBranch,
   adminUpdateGradingRegistrationStudent,
@@ -137,7 +138,7 @@ import InvoiceNumberButton from '@/components/grading-list/InvoiceNumberButton';
 import InvoiceDetailDialog from '@/components/grading-list/InvoiceDetailDialog';
 import SubmissionFlagBadges, { useSubmissionFlags } from '@/components/grading-list/SubmissionFlagBadges';
 
-const REMARK_OPTIONS = ['AWOL', 'Medical Certificate', 'Double Testing', 'Video Testing', 'To delete. Duplicate', 'For refund as credits'] as const;
+import { REMARK_OPTIONS, remarkOptionsFor, medicalMoveLabel, medicalMoveToast } from '@/utils/gradingRemarks';
 
 const isWithinResultWindow = (gradingDate: string | null | undefined): boolean => {
   if (!gradingDate) return false;
@@ -303,6 +304,16 @@ const PublicGradingList: React.FC = () => {
     ),
     staleTime: 30 * 1000,
   });
+
+  // Shares the list's key prefix, so every list refresh also refreshes these labels.
+  const { data: medicalMoves = [] } = useQuery({
+    queryKey: ['public-grading-list', 'medical-moves'],
+    queryFn: getGradingMedicalMoves,
+    staleTime: 30 * 1000,
+  });
+  const medicalMoveFor = (r: PublicGradingListRow) => medicalMoves.find((m) => (
+    r.registration_id ? m.registration_id === r.registration_id : !!r.submission_id && m.submission_id === r.submission_id
+  ));
 
   const { data: studentDir = [] } = useQuery({
     queryKey: ['public-student-directory', 'grading-tab'],
@@ -701,9 +712,14 @@ const PublicGradingList: React.FC = () => {
       } else {
         return;
       }
-      toast.success(value === 'Double Testing'
-        ? 'Moved to hidden double promotion slot'
-        : r.remark === 'Double Testing' ? 'Returned to original slot' : 'Remark updated');
+      if (value === 'Medical Certificate') {
+        const moves = await getGradingMedicalMoves().catch(() => []);
+        toast.success(medicalMoveToast(moves.find((m) => (r.registration_id ? m.registration_id === r.registration_id : m.submission_id === r.submission_id))));
+      } else {
+        toast.success(value === 'Double Testing'
+          ? 'Moved to hidden double promotion slot'
+          : r.remark === 'Double Testing' || medicalMoveFor(r)?.to_date ? 'Returned to original slot' : 'Remark updated');
+      }
       qc.invalidateQueries({ queryKey: ['public-grading-list'] });
       qc.invalidateQueries({ queryKey: ['admin-grading-slots'] });
     } catch (e: any) {
@@ -1912,7 +1928,7 @@ const PublicGradingList: React.FC = () => {
                                     <SelectValue placeholder="—" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    {REMARK_OPTIONS.map((o) => (
+                                    {remarkOptionsFor(r.remark).map((o) => (
                                       <SelectItem key={o} value={o}>{o}</SelectItem>
                                     ))}
                                     <SelectItem value="__clear__">—</SelectItem>
@@ -1920,6 +1936,11 @@ const PublicGradingList: React.FC = () => {
                                 </Select>
                               ) : (
                                 <span className="text-muted-foreground text-xs">—</span>
+                              )}
+                              {r.remark === 'Medical Certificate' && medicalMoveLabel(medicalMoveFor(r)) && (
+                                <span className="text-[10px] rounded-full border border-amber-500 bg-amber-50 text-amber-700 px-1.5 py-0.5 whitespace-nowrap">
+                                  {medicalMoveLabel(medicalMoveFor(r))}
+                                </span>
                               )}
                               {r.source === 'submission' && r.paid_status === 'pending verification' && (
                                 <button
@@ -2467,7 +2488,7 @@ const PublicGradingList: React.FC = () => {
                   >
                     <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
                     <SelectContent>
-                      {REMARK_OPTIONS.map((o) => (
+                      {remarkOptionsFor(editRow?.remark).map((o) => (
                         <SelectItem key={o} value={o}>{o}</SelectItem>
                       ))}
                       <SelectItem value="__clear__">—</SelectItem>

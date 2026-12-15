@@ -397,6 +397,22 @@ export const adminUpdateGradingSubmissionRemark = async (
   if (error) throw error;
 };
 
+export interface GradingMedicalMove {
+  registration_id: string | null;
+  submission_id: string | null;
+  /** No later suitable slot exists yet; the entry moves by itself once one is created. */
+  awaiting: boolean;
+  from_date: string | null;
+  to_date: string | null;
+}
+
+/** Medical Certificate entries that were moved to the next grading slot or are waiting for one. */
+export const getGradingMedicalMoves = async (): Promise<GradingMedicalMove[]> => {
+  const { data, error } = await supabase.rpc('get_grading_medical_moves' as any);
+  if (error) throw error;
+  return (data || []) as GradingMedicalMove[];
+};
+
 export const adminDeleteGradingSubmission = async (id: string) => {
   const { error } = await supabase.rpc('admin_delete_grading_submission' as any, { p_id: id });
   if (error) throw error;
