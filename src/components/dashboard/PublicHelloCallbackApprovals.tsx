@@ -9,6 +9,7 @@
  */
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useChatMessages, resolveChatMessage } from '@/components/common/ChatMessagesList';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -77,6 +78,16 @@ const PublicHelloCallbackApprovals: React.FC<Props> = ({ branchId }) => {
 
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ['unmatched-chat-callbacks'] });
+  };
+
+  // Messages still waiting for a reply are shown only here, so they keep their Mark done button.
+  const { data: openMessages = [] } = useChatMessages();
+  const openMessageIds = new Set(openMessages.map((m) => m.id));
+  const markDone = async (row: PublicChatCallbackRow) => {
+    setBusyId(row.id);
+    const ok = await resolveChatMessage(row.id, row.name);
+    setBusyId(null);
+    if (ok) qc.invalidateQueries({ queryKey: ['access-chat-messages'] });
   };
 
   const { data: matches = [], isFetching: matchesLoading } = useQuery({
@@ -267,6 +278,12 @@ const PublicHelloCallbackApprovals: React.FC<Props> = ({ branchId }) => {
                   <UserSearch className="w-3.5 h-3.5 mr-1" />
                   Match Student
                 </Button>
+                {openMessageIds.has(row.id) && (
+                  <Button size="sm" variant="outline" onClick={() => markDone(row)} disabled={busyId === row.id}>
+                    <CheckCircle className="w-3.5 h-3.5 mr-1" />
+                    Mark done
+                  </Button>
+                )}
                 <Button size="sm" variant="outline" onClick={() => setEditingRow(row)} disabled={busyId === row.id}>
                   <Pencil className="w-3.5 h-3.5 mr-1" />
                   Edit details

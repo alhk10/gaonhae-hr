@@ -7,13 +7,31 @@ import { MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDateTime } from '@/utils/dateFormat';
+import { listUnmatchedChatCallbacks } from '@/services/chatCallbackApprovalService';
+import { StudentLink } from './approvals/ApprovalLinks';
 
 interface Row {
   id: string; created_at: string; type: string; message: string; name: string | null; student_id: string | null;
   branch_id: string | null; branch_name: string | null; contact_phone: string | null; contact_email: string | null;
 }
 
-interface Props { lockedBranchName?: string; onOpenStudent?: (id: string) => void; title?: boolean }
+interface Props {
+  lockedBranchName?: string; onOpenStudent?: (id: string) => void; title?: boolean;
+  /** Superadmin dashboard: leave out requests already listed under Public Hello Chat — Unmatched. */
+  hideUnmatched?: boolean;
+}
+
+/** Closes a /hello message; shared with the Unmatched list so both use the same step. */
+export const resolveChatMessage = async (id: string, name?: string | null): Promise<boolean> => {
+  const note = window.prompt(`Mark message from ${name || 'visitor'} as done. Note (optional):`, '');
+  if (note === null) return false;
+  const { error } = await (supabase as any).rpc('access_resolve_chat_message', {
+    p_password: sessionStorage.getItem('access_pw_v1') || '', p_id: id, p_note: note,
+  });
+  if (error) { toast.error(error.message); return false; }
+  toast.success('Marked done');
+  return true;
+};
 
 export const useChatMessages = () => useQuery({
   queryKey: ['access-chat-messages'],
@@ -24,24 +42,25 @@ export const useChatMessages = () => useQuery({
   },
 });
 
-const ChatMessagesList: React.FC<Props> = ({ lockedBranchName, onOpenStudent, title = true }) => {
+const ChatMessagesList: React.FC<Props> = ({ lockedBranchName, onOpenStudent, title = true, hideUnmatched }) => {
   const qc = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const { data: rows = [] } = useChatMessages();
-  const shown = rows.filter((r) => !lockedBranchName || r.branch_name === lockedBranchName);
+  // Same cache as the Unmatched list, so no extra request is made.
+  const { data: unmatched } = useQuery({
+    queryKey: ['unmatched-chat-callbacks', undefined],
+    queryFn: () => listUnmatchedChatCallbacks(),
+    enabled: !!hideUnmatched,
+  });
+  const unmatchedIds = new Set((unmatched || []).map((r) => r.id));
+  const shown = hideUnmatched && !unmatched ? [] : rows.filter((r) => (!lockedBranchName || r.branch_name === lockedBranchName) && !unmatchedIds.has(r.id));
   if (shown.length === 0) return null;
 
   const done = async (r: Row) => {
-    const note = window.prompt(`Mark message from ${r.name || 'visitor'} as done. Note (optional):`, '');
-    if (note === null) return;
     setBusy(r.id);
-    const { error } = await (supabase as any).rpc('access_resolve_chat_message', {
-      p_password: sessionStorage.getItem('access_pw_v1') || '', p_id: r.id, p_note: note,
-    });
+    const ok = await resolveChatMessage(r.id, r.name);
     setBusy(null);
-    if (error) return toast.error(error.message);
-    toast.success('Marked done');
-    qc.invalidateQueries({ queryKey: ['access-chat-messages'] });
+    if (ok) qc.invalidateQueries({ queryKey: ['access-chat-messages'] });
   };
 
   return (
@@ -60,7 +79,7 @@ const ChatMessagesList: React.FC<Props> = ({ lockedBranchName, onOpenStudent, ti
               <Badge variant="outline" className="text-[10px]">Message</Badge>
               {r.student_id && onOpenStudent
                 ? <button type="button" className="font-medium text-primary hover:underline text-left" onClick={() => onOpenStudent(r.student_id!)}>{r.name}</button>
-                : <span className="font-medium">{r.name || 'Unknown visitor'}</span>}
+                : <StudentLink name={r.name || 'Unknown visitor'} studentId={r.student_id} className="font-medium" />}
               <span className="text-muted-foreground">{r.branch_name || '—'}</span>
               <span className="text-muted-foreground">{[r.contact_phone, r.contact_email].filter(Boolean).join(' · ')}</span>
               <Button size="sm" variant="outline" className="h-7 text-xs ml-auto" disabled={busy === r.id} onClick={() => done(r)}>Mark done</Button>

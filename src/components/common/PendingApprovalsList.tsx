@@ -12,7 +12,7 @@ import InvoiceDetailDialog from '@/components/grading-list/InvoiceDetailDialog';
 import DeletionRefundDialog from '@/components/common/DeletionRefundDialog';
 
 /** Pending credit refunds + invoice deletions. Renders only for the all-branch password (RPC refuses others). */
-const PendingApprovalsList: React.FC<{ hideWhenEmpty?: boolean }> = ({ hideWhenEmpty }) => {
+const PendingApprovalsList: React.FC<{ hideWhenEmpty?: boolean; onCount?: (n: number) => void }> = ({ hideWhenEmpty, onCount }) => {
   const qc = useQueryClient();
   const [profileId, setProfileId] = React.useState<string | null>(null);
   const [invoiceView, setInvoiceView] = React.useState<{ id: string; number: string } | null>(null);
@@ -28,6 +28,9 @@ const PendingApprovalsList: React.FC<{ hideWhenEmpty?: boolean }> = ({ hideWhenE
       return data as { refunds: any[]; deletions: any[]; edits?: any[]; item_refunds?: any[]; discounts?: any[] };
     },
   });
+  const waiting = data ? ['refunds', 'deletions', 'edits', 'item_refunds', 'discounts'].reduce((n, k) => n + ((data as any)[k]?.length || 0), 0) : 0;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  React.useEffect(() => { onCount?.(waiting); }, [waiting]);
   if (isError || !data) return null;
   const refunds = data.refunds || [];
   const deletions = data.deletions || [];
@@ -147,7 +150,7 @@ const PendingApprovalsList: React.FC<{ hideWhenEmpty?: boolean }> = ({ hideWhenE
     <Card>
       <CardHeader className="py-3">
         <CardTitle className="text-base flex items-center gap-2">
-          Waiting for approval {total > 0 && <Badge variant="destructive">{total}</Badge>}
+          Invoice requests {total > 0 && <Badge variant="destructive">{total}</Badge>}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">

@@ -135,3 +135,11 @@
 - [x] Summary paid/unpaid and monthly counts in one fast request, figures matched before/after
 - [x] Stopped the staff page reloading itself in a loop (signing proof links counted as a save)
 - [x] Browser check of rapid clicks and Mark all on superadmin dashboard and /access (simulated saves)
+
+## One Approval Requests area (16/12/2026)
+- [x] Dashboard: all approval, verification and notification sections merged into Approval Requests with group filter buttons
+- [x] Repeats removed: /hello requests (Messages / Unmatched / Notifications), short payments (shortages / verification), new students in the /access payment list
+- [x] Student names and invoice numbers clickable in payment deletion, grading deletion, lesson-booking and message rows
+- [x] /access (all-branch password): same area and order, plus Submission Correction Requests and Lesson Bookings Needing Attention
+- [x] Correction requests can only be decided by a superadmin or the all-branch password
+- [ ] /access still lacks: matching unmatched /hello requests, and invoice cancellation / scanned-amount requests (their steps only exist for a signed-in superadmin; waits on the owner's go-ahead)

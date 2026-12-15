@@ -30,7 +30,10 @@ import {
   approveSubmissionEditRequest,
   rejectSubmissionEditRequest,
   getSubmissionEditRequestContext,
+  type SubmissionEditRequest,
+  type SubmissionEditRequestContext,
 } from '@/services/publicDuplicateSubmissionService';
+import { supabase } from '@/integrations/supabase/client';
 import { correctionChanges, isNoteOnly } from '@/utils/correctionChanges';
 
 const fmtVal = (field: string, v: string | number | null) =>
@@ -202,38 +205,64 @@ const SubmissionDeleteApprovalsCard: React.FC = () => {
   );
 };
 
-const SubmissionEditApprovals: React.FC = () => {
-  const qc = useQueryClient();
+const accessPw = () => sessionStorage.getItem('access_pw_v1') || '';
+const accessDecide = async (id: string, approve: boolean) => {
+  const { error } = await (supabase as any).rpc('access_submission_edit_decide', { p_password: accessPw(), p_id: id, p_approve: approve, p_note: null });
+  if (error) throw new Error(error.message);
+};
 
-  const { data: requests = [], isLoading } = useQuery({
+/** mode "access": same card for the all-branch /access password (the database refuses other passwords). */
+export const SubmissionEditApprovals: React.FC<{ mode?: 'superadmin' | 'access' }> = ({ mode = 'superadmin' }) => {
+  const qc = useQueryClient();
+  const access = mode === 'access';
+
+  const { data: adminRequests = [], isLoading: adminLoading } = useQuery({
     queryKey: ['pending-submission-edit-requests'],
     queryFn: getPendingSubmissionEditRequests,
+    enabled: !access,
     staleTime: 30_000,
     refetchInterval: 60_000,
   });
+  // /access gets the requests and their live details in one password-checked request.
+  const { data: accessData } = useQuery({
+    queryKey: ['access-submission-edit-approvals'],
+    enabled: access,
+    retry: false,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).rpc('access_submission_edit_approvals', { p_password: accessPw() });
+      if (error) throw error;
+      return data as { requests: SubmissionEditRequest[]; contexts: SubmissionEditRequestContext[] };
+    },
+  });
+  const requests = access ? accessData?.requests ?? [] : adminRequests;
+  const isLoading = access ? false : adminLoading;
 
   const ids = requests.map((r) => r.id);
-  const { data: contexts = [], isLoading: contextLoading, error: contextError } = useQuery({
+  const { data: adminContexts = [], isLoading: adminContextLoading, error: contextError } = useQuery({
     queryKey: ['pending-submission-edit-requests', 'context', ids],
     queryFn: () => getSubmissionEditRequestContext(ids),
-    enabled: ids.length > 0,
+    enabled: !access && ids.length > 0,
     staleTime: 30_000,
   });
+  const contexts = access ? accessData?.contexts ?? [] : adminContexts;
+  const contextLoading = access ? false : adminContextLoading;
   const ctxById = new Map(contexts.map((c) => [c.request_id, c]));
 
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ['pending-submission-edit-requests'] });
+    qc.invalidateQueries({ queryKey: ['access-submission-edit-approvals'] });
     qc.invalidateQueries({ queryKey: ['submission-flags'] });
   };
 
   const approve = useMutation({
-    mutationFn: approveSubmissionEditRequest,
+    mutationFn: (id: string) => (access ? accessDecide(id, true) : approveSubmissionEditRequest(id)),
     onSuccess: () => { toast.success('Correction applied'); invalidate(); },
     onError: (e: Error) => toast.error(e.message),
   });
 
   const reject = useMutation({
-    mutationFn: (id: string) => rejectSubmissionEditRequest(id),
+    mutationFn: (id: string) => (access ? accessDecide(id, false) : rejectSubmissionEditRequest(id)),
     onSuccess: () => { toast.success('Correction request rejected'); invalidate(); },
     onError: (e: Error) => toast.error(e.message),
   });

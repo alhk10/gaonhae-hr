@@ -47,6 +47,7 @@ import StudentMergeApprovals from './StudentMergeApprovals';
 import LowStockWarnings from './LowStockWarnings';
 import InvoiceActionApprovals from './InvoiceActionApprovals';
 import { ApprovalLinksProvider } from '@/components/common/approvals/ApprovalLinks';
+import ApprovalRequests, { ApprovalSection } from '@/components/common/approvals/ApprovalRequests';
 import OverpaymentRequestsList from '@/components/common/OverpaymentRequestsList';
 import FailedScheduleAlerts from './FailedScheduleAlerts';
 
@@ -225,34 +226,34 @@ const SuperadminDashboard = () => {
 
       <TabsContent value="overview" className="space-y-3 sm:space-y-6 mt-0">
         <ApprovalLinksProvider>
-        <StudentRegistrationApprovals showAll />
-        <StudentWithdrawalApprovals />
-        <StudentMergeApprovals />
-        <ClaimsApprovals />
-        <LeaveApprovals />
-        <InvoiceDiscountApprovals />
-        <InvoiceActionApprovals />
-        <OverpaymentRequestsList mode="superadmin" />
-        <section className="space-y-3 rounded-lg border p-3">
-          <h2 className="text-base font-semibold">For Action</h2>
-          <PaymentShortageList mode="superadmin" />
-          <ChatMessagesList />
-          </section>
-        <TrialRequestsList mode="superadmin" />
-        <GradingOverridesList mode="superadmin" />
-        <DiscountOverridesList mode="superadmin" />
-        <PaymentVerificationApprovals />
-        <FailedScheduleAlerts />
-        <UnifiedSubmissionApprovals />
-        <PublicHelloCallbackApprovals />
-        <NotificationsList mode="superadmin" />
-        {pendingPaymentDeletionsCount > 0 && <PaymentDeletionApprovals />}
-        {pendingInvoiceDeletionsCount > 0 && <InvoiceDeletionApprovals />}
-        {pendingGradingDeletionsCount > 0 && <GradingDeletionApprovals />}
-        <SubmissionDeleteApprovals />
-        <InventoryOrderApprovals />
-        <StockTransferApprovals />
-        <SlotBookingEditApprovals />
+        <ApprovalRequests count={totalPendingCount}>
+          <ApprovalSection group="students"><StudentRegistrationApprovals showAll /></ApprovalSection>
+          <ApprovalSection group="students"><StudentWithdrawalApprovals /></ApprovalSection>
+          <ApprovalSection group="students"><StudentMergeApprovals /></ApprovalSection>
+          <ApprovalSection group="staff"><ClaimsApprovals /></ApprovalSection>
+          <ApprovalSection group="staff"><LeaveApprovals /></ApprovalSection>
+          <ApprovalSection group="invoices"><InvoiceDiscountApprovals /></ApprovalSection>
+          <ApprovalSection group="invoices"><InvoiceActionApprovals /></ApprovalSection>
+          <ApprovalSection group="invoices"><OverpaymentRequestsList mode="superadmin" /></ApprovalSection>
+          <ApprovalSection group="payments"><PaymentShortageList mode="superadmin" /></ApprovalSection>
+          {/* A request still unmatched is shown once, under Public Hello Chat — Unmatched. */}
+          <ApprovalSection group="messages"><ChatMessagesList hideUnmatched /></ApprovalSection>
+          <ApprovalSection group="students"><TrialRequestsList mode="superadmin" hideWhenEmpty /></ApprovalSection>
+          <ApprovalSection group="notifications"><GradingOverridesList mode="superadmin" hideWhenEmpty /></ApprovalSection>
+          <ApprovalSection group="notifications"><DiscountOverridesList mode="superadmin" hideWhenEmpty /></ApprovalSection>
+          <ApprovalSection group="payments"><PaymentVerificationApprovals /></ApprovalSection>
+          <ApprovalSection group="submissions"><FailedScheduleAlerts /></ApprovalSection>
+          <ApprovalSection group="submissions"><UnifiedSubmissionApprovals /></ApprovalSection>
+          <ApprovalSection group="messages"><PublicHelloCallbackApprovals /></ApprovalSection>
+          <ApprovalSection group="notifications"><NotificationsList mode="superadmin" /></ApprovalSection>
+          <ApprovalSection group="payments">{pendingPaymentDeletionsCount > 0 && <PaymentDeletionApprovals />}</ApprovalSection>
+          <ApprovalSection group="invoices">{pendingInvoiceDeletionsCount > 0 && <InvoiceDeletionApprovals />}</ApprovalSection>
+          <ApprovalSection group="submissions">{pendingGradingDeletionsCount > 0 && <GradingDeletionApprovals />}</ApprovalSection>
+          <ApprovalSection group="submissions"><SubmissionDeleteApprovals /></ApprovalSection>
+          <ApprovalSection group="inventory"><InventoryOrderApprovals /></ApprovalSection>
+          <ApprovalSection group="inventory"><StockTransferApprovals /></ApprovalSection>
+          <ApprovalSection group="staff"><SlotBookingEditApprovals /></ApprovalSection>
+        </ApprovalRequests>
         <LowStockWarnings />
         <InvoicesCreatedSection />
         <SlotBookingManagementContent />

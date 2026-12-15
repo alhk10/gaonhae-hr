@@ -21,6 +21,8 @@ export interface PaymentDeletionRequest {
   payment_number?: string;
   payment_amount?: number;
   invoice_number?: string;
+  invoice_id?: string;
+  student_id?: string;
   student_name?: string;
 }
 
@@ -94,8 +96,10 @@ export const getPendingDeletionRequests = async (): Promise<PaymentDeletionReque
         payments(
           payment_number,
           amount,
+          invoice_id,
           invoices(
             invoice_number,
+            student_id,
             students(first_name, last_name)
           )
         )
@@ -113,6 +117,8 @@ export const getPendingDeletionRequests = async (): Promise<PaymentDeletionReque
       payment_number: request.payments?.payment_number,
       payment_amount: request.payments?.amount,
       invoice_number: request.payments?.invoices?.invoice_number,
+      invoice_id: request.payments?.invoice_id,
+      student_id: request.payments?.invoices?.student_id,
       student_name: request.payments?.invoices?.students
         ? `${request.payments.invoices.students.first_name} ${request.payments.invoices.students.last_name}`
         : 'Unknown Student'

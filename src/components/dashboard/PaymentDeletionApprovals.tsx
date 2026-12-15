@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import { StudentLink, InvoiceLink } from '@/components/common/approvals/ApprovalLinks';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -109,7 +110,8 @@ const PaymentDeletionApprovals: React.FC = () => {
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <span className="font-medium text-sm">{request.payment_number || '-'}</span>
-                      <span className="text-xs text-muted-foreground ml-1">({request.invoice_number || '-'})</span>
+                      <InvoiceLink invoiceId={request.invoice_id} invoiceNumber={request.invoice_number || '-'} className="text-xs ml-1" />
+                      <div><StudentLink name={request.student_name} studentId={request.student_id} className="text-xs" /></div>
                     </div>
                     <div className="flex items-center gap-0.5 shrink-0">
                       <Button variant="ghost" size="icon" className="h-7 w-7 text-green-600" onClick={() => handleApprove(request.id)} disabled={approveMutation.isPending || rejectMutation.isPending}>
@@ -135,7 +137,7 @@ const PaymentDeletionApprovals: React.FC = () => {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Payment #</TableHead>
-                    <TableHead>Invoice #</TableHead>
+                    <TableHead>Invoice # / Student</TableHead>
                     <TableHead>Amount</TableHead>
                     <TableHead>Requested By</TableHead>
                     <TableHead>Date</TableHead>
@@ -147,7 +149,10 @@ const PaymentDeletionApprovals: React.FC = () => {
                   {requests.map((request) => (
                     <TableRow key={request.id}>
                       <TableCell className="font-medium">{request.payment_number || '-'}</TableCell>
-                      <TableCell>{request.invoice_number || '-'}</TableCell>
+                      <TableCell>
+                        <InvoiceLink invoiceId={request.invoice_id} invoiceNumber={request.invoice_number || '-'} />
+                        <div><StudentLink name={request.student_name} studentId={request.student_id} className="text-xs" /></div>
+                      </TableCell>
                       <TableCell className="text-green-600 font-medium">{request.payment_amount ? formatCurrency(request.payment_amount) : '-'}</TableCell>
                       <TableCell><div className="text-sm">{request.requested_by_email || 'Unknown'}</div></TableCell>
                       <TableCell><div className="text-sm text-muted-foreground">{formatDate(request.created_at)}</div></TableCell>

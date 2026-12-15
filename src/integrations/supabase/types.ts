@@ -9191,6 +9191,10 @@ export type Database = {
         Args: { p_invoice: string }
         Returns: undefined
       }
+      _approval_actor_ok: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       _auto_invoice_active: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -9255,6 +9259,16 @@ export type Database = {
       }
       _branch_fees_external: {
         Args: { p_student_id: string }
+        Returns: boolean
+      }
+      _callback_listed_for_action: {
+        Args: {
+          c: Omit<
+            Database["public"]["Tables"]["public_chat_callback_requests"]["Row"],
+            Database["public"]["Tables"]["public_chat_callback_requests"]["ComputedFields"]
+          >
+          p_dashboard: boolean
+        }
         Returns: boolean
       }
       _cert_apply: { Args: { p_id: string }; Returns: undefined }
@@ -10119,6 +10133,10 @@ export type Database = {
         }[]
       }
       access_extra_approvals: { Args: { p_password: string }; Returns: Json }
+      access_failed_schedule_alerts: {
+        Args: { p_password: string }
+        Returns: Json
+      }
       access_get_invoice_for_edit: {
         Args: { p_invoice_id: string; p_password: string }
         Returns: Json
@@ -10657,6 +10675,19 @@ export type Database = {
           p_id: string
           p_password: string
           p_reason?: string
+        }
+        Returns: undefined
+      }
+      access_submission_edit_approvals: {
+        Args: { p_password: string }
+        Returns: Json
+      }
+      access_submission_edit_decide: {
+        Args: {
+          p_approve: boolean
+          p_id: string
+          p_note?: string
+          p_password: string
         }
         Returns: undefined
       }

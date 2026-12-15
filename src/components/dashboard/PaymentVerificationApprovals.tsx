@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { ShieldCheck, CheckCircle, Pencil, XCircle, Wallet, FileText, Trash2, ImagePlus } from 'lucide-react';
 import InvoiceDialog from '@/components/sales/InvoiceDialog';
 import { deletePayment } from '@/services/paymentService';
+import { fetchPaymentShortages } from '@/components/common/PaymentShortageList';
 import { scanStoredPayments } from '@/hooks/usePaymentProofScan';
 
 import { toast } from 'sonner';
@@ -39,7 +40,7 @@ const PaymentVerificationApprovals = () => {
   const [isUploadingProof, setIsUploadingProof] = useState(false);
   const [viewingExtras, setViewingExtras] = useState<any>(null);
 
-  const { data: unverifiedPayments = [], isLoading } = useQuery({
+  const { data: allUnverified = [], isLoading } = useQuery({
     queryKey: ['superadmin-unverified-payments'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -57,6 +58,16 @@ const PaymentVerificationApprovals = () => {
     staleTime: 30 * 1000,
     refetchInterval: 60 * 1000,
   });
+
+  // A payment listed under Payment shortages is decided there, so it is not repeated here.
+  const { data: shortages = [] } = useQuery({
+    queryKey: ['payment-shortages', 'superadmin'],
+    queryFn: () => fetchPaymentShortages('superadmin'),
+  });
+  const unverifiedPayments = React.useMemo(() => {
+    const listed = new Set(shortages.map((r) => r.payment_id));
+    return (allUnverified as any[]).filter((p) => !listed.has(p.id));
+  }, [allUnverified, shortages]);
 
   // Catch-up: scan pending proofs that were never read, so matching ones auto-verify.
   const scanAttempted = React.useRef(new Set<string>());

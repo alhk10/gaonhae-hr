@@ -3,6 +3,7 @@
  */
 
 import React from 'react';
+import { StudentLink } from '@/components/common/approvals/ApprovalLinks';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -106,7 +107,7 @@ const GradingDeletionApprovals: React.FC = () => {
               {requests.map((request) => (
                 <div key={request.id} className="p-2.5 border rounded-lg bg-card space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium text-sm truncate">{request.student_name}</span>
+                    <StudentLink name={request.student_name} studentId={request.student_id} className="font-medium text-sm truncate" />
                     <div className="flex items-center gap-0.5 shrink-0">
                       <Button variant="ghost" size="icon" className="h-7 w-7 text-green-600" onClick={() => handleApprove(request.id)} disabled={approveMutation.isPending || rejectMutation.isPending}>
                         <Check className="h-3.5 w-3.5" />
@@ -139,7 +140,7 @@ const GradingDeletionApprovals: React.FC = () => {
                 <TableBody>
                   {requests.map((request) => (
                     <TableRow key={request.id}>
-                      <TableCell className="font-medium">{request.student_name}</TableCell>
+                      <TableCell className="font-medium"><StudentLink name={request.student_name} studentId={request.student_id} /></TableCell>
                       <TableCell><div className="text-sm">{request.requested_by_email || 'Unknown'}</div></TableCell>
                       <TableCell><div className="text-sm text-muted-foreground">{formatDate(request.created_at)}</div></TableCell>
                       <TableCell><div className="text-sm text-muted-foreground max-w-[200px] truncate">{request.reason || '-'}</div></TableCell>

@@ -34,7 +34,10 @@ import { getSchoolFeesList } from '@/services/schoolFeesSubmissionService';
 import PendingApprovalsSection from '@/components/grading-list/PendingApprovalsSection';
 
 import ChatMessagesList from '@/components/common/ChatMessagesList';
-import SummaryApprovalRow from './SummaryApprovalRow';
+import SummaryApprovalRow, { type PaymentApprovalType } from './SummaryApprovalRow';
+import ApprovalRequests, { ApprovalSection } from '@/components/common/approvals/ApprovalRequests';
+import FailedScheduleAlerts from '@/components/dashboard/FailedScheduleAlerts';
+import { SubmissionEditApprovals } from '@/components/dashboard/SubmissionDeleteApprovals';
 import PendingCertificatesCard from '@/components/conversion/PendingCertificatesCard';
 import StudentProfileDialog from './StudentProfileDialog';
 import InvoiceDetailDialog from './InvoiceDetailDialog';
@@ -248,12 +251,17 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
       .sort((a, b) => (a.at || '').localeCompare(b.at || ''));
   }, [studentApprovals, schoolFeesRows, gradingRows, competitionRows, seminarRows, guardsRows, branchNameById, lockedBranchName, gradingMeta]);
 
+  // New students and detail changes are decided in their own section, so they are not repeated in the payment list.
+  const payApprovals = useMemo(() => approvals.filter((a) => a.type !== 'registration' && a.type !== 'update_request'), [approvals]);
   const typeCounts = useMemo(() => {
     const m = new Map<ApprovalType, number>();
-    for (const a of approvals) m.set(a.type, (m.get(a.type) || 0) + 1);
+    for (const a of payApprovals) m.set(a.type, (m.get(a.type) || 0) + 1);
     return m;
-  }, [approvals]);
-  const shownApprovals = typeFilter === 'all' ? approvals : approvals.filter((a) => a.type === typeFilter);
+  }, [payApprovals]);
+  const shownApprovals = typeFilter === 'all' ? payApprovals : payApprovals.filter((a) => a.type === typeFilter);
+  const [waiting, setWaiting] = useState({ staff: 0, invoices: 0, overpayments: 0 });
+  const setWaitingCount = (key: 'staff' | 'invoices' | 'overpayments', n: number) =>
+    setWaiting((prev) => (prev[key] === n ? prev : { ...prev, [key]: n }));
 
   const uncollected = useMemo(() => {
     const nowMs = Date.now();
@@ -308,14 +316,6 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
 
   const chartData = MONTH_LABELS.map((m, i) => ({ month: m, students: studentCountTable.totals[i] }));
 
-  const openApproval = (a: ApprovalItem) => {
-    if (a.type === 'registration' || a.type === 'update_request') {
-      document.getElementById('summary-student-approvals')?.scrollIntoView({ behavior: 'smooth' });
-      return;
-    }
-    onDrill?.(a.type, a.branch, 'pending', a.gradingDate);
-  };
-
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-16 text-muted-foreground">
@@ -334,9 +334,79 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
   return (
     <div className="space-y-4">
       <StaffOnDutyCard branchId={lockedBranchId || null} />
-      <PendingApprovalsList hideWhenEmpty />
-      <OverpaymentRequestsList mode="access" />
-      <AccessExtraApprovals />
+      {/* Same sections, order and wording as the Superadmin dashboard's Approval Requests. */}
+      <ApprovalRequests count={approvals.length + waiting.staff + waiting.invoices + waiting.overpayments}>
+        <ApprovalSection group="students">
+          {studentApprovals.length > 0 && (
+            <PendingApprovalsSection lockedBranchName={lockedBranchName} lockedBranchId={lockedBranchId} canApprove={canApprove} />
+          )}
+        </ApprovalSection>
+        <ApprovalSection group="students">
+          <AccessExtraApprovals kinds={['withdrawals', 'merges']} title="Student withdrawals & merges" onCount={(n) => setWaitingCount('staff', n)} />
+        </ApprovalSection>
+        <ApprovalSection group="staff"><AccessExtraApprovals kinds={['claims', 'leave']} title="Claims & leave" /></ApprovalSection>
+        <ApprovalSection group="invoices"><PendingApprovalsList hideWhenEmpty onCount={(n) => setWaitingCount('invoices', n)} /></ApprovalSection>
+        <ApprovalSection group="invoices"><OverpaymentRequestsList mode="access" onCount={(n) => setWaitingCount('overpayments', n)} /></ApprovalSection>
+        <ApprovalSection group="payments">
+          <PaymentShortageList mode="access" lockedBranchName={lockedBranchName}
+            excludeInvoiceIds={new Set(payApprovals.map((a: any) => a.raw?.invoice_id || a.raw?.matched_invoice_id).filter(Boolean))} />
+        </ApprovalSection>
+        <ApprovalSection group="messages"><ChatMessagesList lockedBranchName={lockedBranchName} onOpenStudent={setProfileId} /></ApprovalSection>
+        <ApprovalSection group="students"><TrialRequestsList mode="access" branchId={lockedBranchId || null} hideWhenEmpty /></ApprovalSection>
+        <ApprovalSection group="notifications"><GradingOverridesList mode="access" hideWhenEmpty /></ApprovalSection>
+        <ApprovalSection group="notifications"><DiscountOverridesList mode="access" hideWhenEmpty /></ApprovalSection>
+        <ApprovalSection group="payments">
+          {payApprovals.length > 0 && (
+            <Card data-testid="payments-to-verify">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <ClipboardList className="h-4 w-4" />
+                  Payments to verify
+                  <Badge variant="destructive" className="text-[10px]">{payApprovals.length}</Badge>
+                </CardTitle>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  <Button size="sm" variant={typeFilter === 'all' ? 'default' : 'outline'} className="h-7 text-xs" onClick={() => setTypeFilter('all')}>
+                    All ({payApprovals.length})
+                  </Button>
+                  {Array.from(typeCounts.entries()).map(([t, n]) => (
+                    <Button key={t} size="sm" variant={typeFilter === t ? 'default' : 'outline'} className="h-7 text-xs" onClick={() => setTypeFilter(t)}>
+                      {TYPE_LABEL[t]} ({n})
+                    </Button>
+                  ))}
+                </div>
+              </CardHeader>
+              <CardContent className="p-3 pt-0">
+                <ul className="divide-y max-h-[480px] overflow-y-auto">
+                  {shownApprovals.map((a) => (
+                    <SummaryApprovalRow
+                      key={a.key}
+                      type={a.type as PaymentApprovalType}
+                      typeLabel={TYPE_LABEL[a.type]}
+                      raw={a.raw}
+                      at={a.at}
+                      name={a.name}
+                      branch={a.branch}
+                      amount={a.amount}
+                      canApprove={canApprove}
+                      shortage={shortageByInvoice.get(a.raw?.invoice_id || a.raw?.matched_invoice_id) || null}
+                      onOpenStudent={setProfileId}
+                      onOpenInvoice={(id, number) => setInvoiceView({ id, number })}
+                    />
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
+        </ApprovalSection>
+        <ApprovalSection group="submissions">{!lockedBranchName && <FailedScheduleAlerts mode="access" />}</ApprovalSection>
+        <ApprovalSection group="notifications">{!lockedBranchName && <NotificationsList mode="access" />}</ApprovalSection>
+        <ApprovalSection group="payments"><AccessExtraApprovals kinds={['payment_deletions']} title="Payment deletion requests" /></ApprovalSection>
+        <ApprovalSection group="submissions"><AccessExtraApprovals kinds={['grading', 'submissions']} title="Grading & transaction delete requests" /></ApprovalSection>
+        <ApprovalSection group="submissions">{!lockedBranchName && <SubmissionEditApprovals mode="access" />}</ApprovalSection>
+        <ApprovalSection group="inventory"><AccessExtraApprovals kinds={['orders', 'transfers']} title="Purchase orders & stock transfers" /></ApprovalSection>
+        <ApprovalSection group="staff"><AccessExtraApprovals kinds={['booking_edits']} title="Slot booking changes" /></ApprovalSection>
+        <ApprovalSection group="students"><PendingCertificatesCard onOpenStudent={setProfileId} /></ApprovalSection>
+      </ApprovalRequests>
       {/* 1. Student snapshot */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {tiles.map((t) => (
@@ -373,84 +443,6 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
       <p className="text-[11px] text-muted-foreground -mt-2">
         Current = active and trial students. Paid / Unpaid / No invoice is based on each student's current-term invoice.
       </p>
-
-      {!lockedBranchName && <NotificationsList mode="access" />}
-      <TrialRequestsList mode="access" branchId={lockedBranchId || null} hideWhenEmpty />
-      <GradingOverridesList mode="access" hideWhenEmpty />
-      <DiscountOverridesList mode="access" hideWhenEmpty />
-      <PendingCertificatesCard onOpenStudent={setProfileId} />
-
-      {/* 2. For Action: approvals, payment shortages, /hello messages */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <ClipboardList className="h-4 w-4" />
-            For Action
-            <Badge variant={approvals.length > 0 ? 'destructive' : 'secondary'} className="text-[10px]">
-              {approvals.length}
-            </Badge>
-          </CardTitle>
-          {approvals.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              <Button size="sm" variant={typeFilter === 'all' ? 'default' : 'outline'} className="h-7 text-xs" onClick={() => setTypeFilter('all')}>
-                All ({approvals.length})
-              </Button>
-              {Array.from(typeCounts.entries()).map(([t, n]) => (
-                <Button key={t} size="sm" variant={typeFilter === t ? 'default' : 'outline'} className="h-7 text-xs" onClick={() => setTypeFilter(t)}>
-                  {TYPE_LABEL[t]} ({n})
-                </Button>
-              ))}
-            </div>
-          )}
-        </CardHeader>
-        <CardContent className="p-3 pt-0">
-          {shownApprovals.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-2 text-center">No approvals or verifications waiting.</p>
-          ) : (
-            <ul className="divide-y max-h-[480px] overflow-y-auto">
-              {shownApprovals.map((a) =>
-                a.type === 'registration' || a.type === 'update_request' ? (
-                <li key={a.key} className="py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm">
-                  <span className="text-muted-foreground w-[120px] shrink-0">{a.at ? formatDateTime(a.at) : '—'}</span>
-                  <Badge variant="outline" className="text-[10px] shrink-0">{TYPE_LABEL[a.type]}</Badge>
-                  <span className="font-medium flex-1 min-w-[140px] break-words">{a.name}</span>
-                  <span className="text-muted-foreground">{a.branch}</span>
-                  <Button size="sm" variant="ghost" className="h-7 text-xs text-primary" onClick={() => openApproval(a)}>
-                    Review
-                  </Button>
-                </li>
-                ) : (
-                <SummaryApprovalRow
-                  key={a.key}
-                  type={a.type}
-                  typeLabel={TYPE_LABEL[a.type]}
-                  raw={a.raw}
-                  at={a.at}
-                  name={a.name}
-                  branch={a.branch}
-                  amount={a.amount}
-                  canApprove={canApprove}
-                  shortage={shortageByInvoice.get(a.raw?.invoice_id || a.raw?.matched_invoice_id) || null}
-                  onOpenStudent={setProfileId}
-                  onOpenInvoice={(id, number) => setInvoiceView({ id, number })}
-                />
-                ),
-              )}
-            </ul>
-          )}
-          <div className="mt-3 space-y-3">
-            <PaymentShortageList mode="access" lockedBranchName={lockedBranchName}
-              excludeInvoiceIds={new Set(approvals.map((a: any) => a.raw?.invoice_id || a.raw?.matched_invoice_id).filter(Boolean))} />
-            <ChatMessagesList lockedBranchName={lockedBranchName} onOpenStudent={setProfileId} />
-          </div>
-        </CardContent>
-      </Card>
-
-      {studentApprovals.length > 0 && (
-        <div id="summary-student-approvals">
-          <PendingApprovalsSection lockedBranchName={lockedBranchName} lockedBranchId={lockedBranchId} canApprove={canApprove} />
-        </div>
-      )}
 
       {/* 3. Uncollected uniforms, guards and accessories */}
       <Card data-testid="uncollected-orders-card">

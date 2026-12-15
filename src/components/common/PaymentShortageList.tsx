@@ -22,6 +22,15 @@ interface Row {
 
 interface Props { mode: 'access' | 'superadmin'; lockedBranchName?: string; excludeInvoiceIds?: Set<string> }
 
+/** Shared by this list and Payment Verification (same cache key), so a shortage is shown once. */
+export const fetchPaymentShortages = async (mode: 'access' | 'superadmin'): Promise<Row[]> => {
+  const { data, error } = mode === 'access'
+    ? await (supabase as any).rpc('access_list_payment_shortages', { p_password: sessionStorage.getItem('access_pw_v1') || '' })
+    : await (supabase as any).rpc('admin_list_payment_shortages');
+  if (error) throw error;
+  return (data || []) as Row[];
+};
+
 const PaymentShortageList: React.FC<Props> = ({ mode, lockedBranchName, excludeInvoiceIds }) => {
   const qc = useQueryClient();
   const [recording, setRecording] = useState<Row | null>(null);
@@ -29,13 +38,7 @@ const PaymentShortageList: React.FC<Props> = ({ mode, lockedBranchName, excludeI
   const key = ['payment-shortages', mode];
   const { data: rows = [] } = useQuery({
     queryKey: key,
-    queryFn: async () => {
-      const { data, error } = mode === 'access'
-        ? await (supabase as any).rpc('access_list_payment_shortages', { p_password: sessionStorage.getItem('access_pw_v1') || '' })
-        : await (supabase as any).rpc('admin_list_payment_shortages');
-      if (error) throw error;
-      return (data || []) as Row[];
-    },
+    queryFn: () => fetchPaymentShortages(mode),
   });
   const shown = rows.filter((r) => (!lockedBranchName || r.branch_name === lockedBranchName) && !excludeInvoiceIds?.has(r.invoice_id));
   if (shown.length === 0) return null;

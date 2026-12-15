@@ -17,7 +17,18 @@ import ApprovalMoney from './ApprovalMoney';
 
 const pw = () => sessionStorage.getItem('access_pw_v1') || '';
 
-const AccessExtraApprovals: React.FC = () => {
+export type AccessApprovalKind =
+  | 'withdrawals' | 'payment_deletions' | 'leave' | 'claims' | 'grading' | 'submissions' | 'transfers' | 'merges' | 'booking_edits' | 'orders';
+
+interface Props {
+  /** Show only these request kinds (one card per group in Approval Requests); all kinds when omitted. */
+  kinds?: AccessApprovalKind[];
+  title?: string;
+  /** Reports every waiting request of every kind, for the Approval Requests total. */
+  onCount?: (n: number) => void;
+}
+
+const AccessExtraApprovals: React.FC<Props> = ({ kinds, title, onCount }) => {
   const qc = useQueryClient();
   const [busy, setBusy] = useState<string | number | null>(null);
   const { data } = useQuery({
@@ -34,9 +45,13 @@ const AccessExtraApprovals: React.FC = () => {
     },
     staleTime: 30_000,
   });
+  const waiting = data ? Object.values(data).reduce((n, list) => n + (Array.isArray(list) ? list.length : 0), 0) : 0;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  React.useEffect(() => { onCount?.(waiting); }, [waiting]);
   if (!data) return null;
-  const w = data.withdrawals || [], d = data.payment_deletions || [], lv = data.leave || [], cl = data.claims || [];
-  const gd = data.grading || [], sd = data.submissions || [], tr = data.transfers || [], mg = data.merges || [], be = data.booking_edits || [], po = data.orders || [];
+  const pick = (kind: AccessApprovalKind) => (!kinds || kinds.includes(kind) ? data[kind] || [] : []);
+  const w = pick('withdrawals'), d = pick('payment_deletions'), lv = pick('leave'), cl = pick('claims');
+  const gd = pick('grading'), sd = pick('submissions'), tr = pick('transfers'), mg = pick('merges'), be = pick('booking_edits'), po = pick('orders');
   const total = w.length + d.length + lv.length + cl.length + gd.length + sd.length + tr.length + mg.length + be.length + po.length;
   if (!total) return null;
 
@@ -67,7 +82,7 @@ const AccessExtraApprovals: React.FC = () => {
       <Card>
         <CardHeader className="py-3">
           <CardTitle className="text-base flex items-center gap-2">
-            Superadmin approvals <Badge variant="destructive">{total}</Badge>
+            {title || 'Superadmin approvals'} <Badge variant="destructive">{total}</Badge>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">

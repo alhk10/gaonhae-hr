@@ -26,7 +26,7 @@ const decideFn = (m: Mode, a: Record<string, unknown>) => m === 'access' ? rpc('
 
 const ORIGIN: Record<string, string> = { auto_scan: 'Auto check', invoice_edit: 'Invoice edit' };
 
-const OverpaymentRequestsList: React.FC<{ mode: Mode }> = ({ mode }) => {
+const OverpaymentRequestsList: React.FC<{ mode: Mode; onCount?: (n: number) => void }> = ({ mode, onCount }) => {
   const qc = useQueryClient();
   const [open, setOpen] = useState<any | null>(null);
   const { data = [], isError } = useQuery({
@@ -34,6 +34,8 @@ const OverpaymentRequestsList: React.FC<{ mode: Mode }> = ({ mode }) => {
     retry: false,
     queryFn: async () => { const { data, error } = await listFn(mode); if (error) throw error; return (data || []) as any[]; },
   });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  React.useEffect(() => { onCount?.(data.length); }, [data.length]);
   if (isError || data.length === 0) return null;
   return (
     <ApprovalLinksProvider><Card>
