@@ -23,6 +23,9 @@ export const ApprovalLinksProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 };
 
+/** Opens the invoice view window; null outside <ApprovalLinksProvider>. */
+export const useOpenInvoice = () => useContext(LinksCtx)?.openInvoice ?? null;
+
 const linkCls = 'text-left text-primary underline-offset-2 hover:underline';
 
 /** Student name; when only the invoice is known, the student is looked up on click. */

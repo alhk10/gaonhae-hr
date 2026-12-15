@@ -1,4 +1,4 @@
-import { StudentLink, InvoiceLink } from '@/components/common/approvals/ApprovalLinks';
+import { StudentLink, InvoiceLink, useOpenInvoice } from '@/components/common/approvals/ApprovalLinks';
 import React, { useState } from 'react';
 import { SignedImage, SignedLink } from '@/components/common/SignedMedia';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -18,6 +18,7 @@ import { scanStoredPayments } from '@/hooks/usePaymentProofScan';
 
 import { toast } from 'sonner';
 import { formatDate } from '@/utils/dateFormat';
+import { duplicatePaymentBadge, type EarlierPayment } from '@/utils/duplicatePaymentBadge';
 
 const PaymentVerificationApprovals = () => {
   const { user } = useAuth();
@@ -77,6 +78,35 @@ const PaymentVerificationApprovals = () => {
       queryClient.invalidateQueries({ queryKey: ['superadmin-unverified-payments'] });
     });
   }, [unverifiedPayments, queryClient]);
+
+  // Earlier payments that "Possible duplicate" badges point at, so the badge can open their invoice.
+  const openInvoice = useOpenInvoice();
+  const duplicateRefs = React.useMemo(
+    () => Array.from(new Set(
+      (unverifiedPayments as any[])
+        .filter((p) => p.proof_scan_status === 'duplicate')
+        .map((p) => String((p.proof_scan_details as any)?.duplicate_of || '').trim())
+        .filter(Boolean)
+    )).sort(),
+    [unverifiedPayments]
+  );
+  const { data: earlierPayments } = useQuery({
+    queryKey: ['duplicate-earlier-payments', duplicateRefs.join(',')],
+    enabled: duplicateRefs.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('payments')
+        .select('payment_number, invoice_id, invoices(invoice_number)')
+        .in('payment_number', duplicateRefs);
+      if (error) throw error;
+      const map = new Map<string, EarlierPayment>();
+      (data || []).forEach((row: any) => {
+        map.set(row.payment_number, { invoiceId: row.invoice_id ?? null, invoiceNumber: row.invoices?.invoice_number ?? null });
+      });
+      return map;
+    },
+    staleTime: 30 * 1000,
+  });
 
   const creditStudentIds = React.useMemo(
     () => Array.from(new Set(
@@ -447,14 +477,30 @@ const PaymentVerificationApprovals = () => {
                 <p className="text-xs text-muted-foreground mt-0.5">
                   {branchMap.get(payment.invoices?.branch_id) || 'Unknown'}
                 </p>
-                {payment.proof_scan_status && (
+                {payment.proof_scan_status === 'duplicate' && (() => {
+                  const ref = String((payment.proof_scan_details as any)?.duplicate_of || '').trim();
+                  const dup = duplicatePaymentBadge(ref, !ref ? null : earlierPayments ? earlierPayments.get(ref) ?? null : undefined);
+                  const cls = `mt-1 text-[10px] ${dup.tone === 'amber'
+                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300'
+                    : 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300'}`;
+                  if (!dup.invoiceId || !openInvoice) return <Badge variant="secondary" className={cls}>{dup.text}</Badge>;
+                  return (
+                    <button
+                      type="button"
+                      className="block text-left"
+                      title={`View ${dup.invoiceNumber || 'the other invoice'}`}
+                      onClick={() => openInvoice(dup.invoiceId as string, dup.invoiceNumber)}
+                    >
+                      <Badge variant="secondary" className={`${cls} cursor-pointer underline underline-offset-2 hover:bg-red-200`}>{dup.text}</Badge>
+                    </button>
+                  );
+                })()}
+                {payment.proof_scan_status && payment.proof_scan_status !== 'duplicate' && (
                   <Badge
                     variant="secondary"
                     className={`mt-1 text-[10px] ${
                       payment.proof_scan_status === 'match'
                         ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300'
-                        : payment.proof_scan_status === 'duplicate'
-                          ? 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300'
                         : payment.proof_scan_status === 'mismatch'
                           ? 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300'
                           : 'bg-muted text-muted-foreground'
@@ -462,8 +508,6 @@ const PaymentVerificationApprovals = () => {
                   >
                     {payment.proof_scan_status === 'match'
                       ? `Screenshot matches $${Number(payment.proof_scan_amount ?? 0).toFixed(2)}`
-                      : payment.proof_scan_status === 'duplicate'
-                        ? `Possible duplicate – same transfer as ${(payment.proof_scan_details as any)?.duplicate_of ?? 'another payment'}`
                       : payment.proof_scan_status === 'mismatch'
                         ? `Screenshot shows $${Number(payment.proof_scan_amount ?? 0).toFixed(2)}`
                         : 'Screenshot could not be read'}
