@@ -1,15 +1,16 @@
-# Uncollected Uniforms & Guards
+# Uncollected Uniforms, Guards & Accessories
 
 ## Summary card
 
-- Rename “Uncollected guards” to “Uncollected Uniforms & Guards” and update the empty message to use the same wording.
+- Rename “Uncollected guards” to “Uncollected Uniforms, Guards & Accessories” and update the empty message to use the same wording.
+- Show the linked invoice number on every order that has one, using the existing invoice number returned with the purchase; show a dash only when no invoice is linked.
 - Keep the existing date, student, branch, amount, count, total and Open action.
 - Replace the generic “Item” text with one readable line per ordered product showing:
   - Product name.
   - Size, when required or selected.
   - Colour, when required or selected; limited-edition `design` values are shown as colour.
   - Quantity, including quantities greater than one.
-- Include regular uniforms and guards, staff-invoice orders and limited-edition products. For packaged guards, show the selected size/colour for each component rather than losing those details at package level.
+- Include uniforms, guards, accessories, staff-invoice orders and limited-edition products. For packaged guards, show the selected size/colour for each component rather than losing those details at package level.
 - Mark missing required variants clearly instead of displaying them as if they were selected.
 
 ## Collect action
