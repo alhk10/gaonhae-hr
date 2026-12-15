@@ -8,3 +8,4 @@
 - Double Testing routes only to an existing eligible same-term double slot within ±10 days of the remembered original date via `_double_testing_slot`; refusal preserves the remark/slot, and edit writes run in order before remark routing, so no auto-created slot or concurrent slot write can override the destination.
 - Summary uncollected orders use `guardsOrderDisplayLines` and the existing `setGuardsCollected`/`isVariantSelectionComplete` flow, so invoice/product details and collection eligibility match the full Uniforms & Guards list.
 - Uncollected-order age comes from `uncollectedOrderAgeLevel(created_at, now)` with strict seven/21-day thresholds, so every Summary row uses the same amber/red warning boundaries without saved age state.
+- Paid-invoice Cancel & no refund keeps the cancelled invoice/payments and calls `cancelInvoice` with `refund: false`, so neither new credit nor held-credit release occurs.

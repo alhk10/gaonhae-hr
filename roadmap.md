@@ -124,3 +124,7 @@
 ## Submission Correction Request details (16/12/2026)
 - [x] Show live transaction, branch and invoice details with clickable student and invoice links
 - [x] Verify every source, fallbacks, desktop/mobile links and unchanged approval behavior
+
+## Cancel invoice without refund (16/12/2026)
+- [x] Add superadmin Cancel & no refund while retaining the cancelled invoice and payment history
+- [x] Verify no credit or held-credit release, unchanged refund behavior, and desktop/mobile actions without changing a real invoice

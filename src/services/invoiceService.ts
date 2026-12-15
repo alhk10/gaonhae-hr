@@ -15,6 +15,7 @@ import { syncInvoiceSlotBookings, removeUnmarkedInvoiceBookings } from './lesson
 import { siblingDiscountForBranch } from '@/utils/schoolFeePlan';
 import { toISODate } from '@/utils/dateFormat';
 import { taxInclusiveFor } from '@/utils/taxMode';
+import { invoiceCancellationRefundDecision } from '@/utils/invoiceCancellation';
 
 // Get tax rate as decimal (e.g., 0.09 for 9%)
 const getTaxRateForCountry = (country: string | null): number => {
@@ -983,10 +984,15 @@ export const getSiblingDiscount = async (studentId: string): Promise<number> => 
 };
 
 /**
- * Cancel an invoice and refund all payments as student credits
+ * Cancel an invoice, optionally returning payments and held credit to the student.
+ * Existing callers default to the original refund-to-credit behavior.
  */
-export const cancelInvoice = async (invoiceId: string): Promise<void> => {
+export const cancelInvoice = async (
+  invoiceId: string,
+  options: { refund?: boolean; reason?: string } = {},
+): Promise<void> => {
   try {
+    const refund = options.refund ?? true;
     // Get invoice details
     const { data: invoice, error: invoiceError } = await supabase
       .from('invoices')
@@ -998,11 +1004,8 @@ export const cancelInvoice = async (invoiceId: string): Promise<void> => {
       throw new Error('Invoice not found');
     }
 
-    // Give back any credit still held against this invoice
-    await supabase.rpc('release_credit_hold', { p_invoice_id: invoiceId, p_actor: 'cancel_invoice' });
-
     // Get all payments for this invoice. Credit that was put on hold is returned
-    // by the release above, so it must not be credited a second time here.
+    // by the release below, so it must not be credited a second time here.
     const { data: payments } = await supabase
       .from('payments')
       .select('id, amount, payment_method, verification_status')
@@ -1011,15 +1014,20 @@ export const cancelInvoice = async (invoiceId: string): Promise<void> => {
     const totalPaid = (payments || [])
       .filter(p => p.payment_method !== 'credit' && p.verification_status !== 'rejected')
       .reduce((sum, p) => sum + Number(p.amount), 0);
+    const refundDecision = invoiceCancellationRefundDecision(refund, totalPaid, !!invoice.student_id);
+
+    if (refundDecision.releaseHeldCredit) {
+      await supabase.rpc('release_credit_hold', { p_invoice_id: invoiceId, p_actor: 'cancel_invoice' });
+    }
 
     // Refund payments as student credits (external customers have no credit
     // account; their refund is recorded on the invoice by the database instead)
-    if (totalPaid > 0 && invoice.student_id) {
+    if (refundDecision.creditAmount > 0 && invoice.student_id) {
       const { error: creditError } = await supabase
         .from('student_credits')
         .insert({
           student_id: invoice.student_id,
-          amount: totalPaid,
+          amount: refundDecision.creditAmount,
           type: 'refund',
           reference_id: invoiceId,
           description: `Refund from cancelled Invoice #${invoice.invoice_number}`,
@@ -1049,7 +1057,7 @@ export const cancelInvoice = async (invoiceId: string): Promise<void> => {
 
     }
 
-    // Update invoice status to cancelled
+    // Update invoice status to cancelled; payments remain attached for both choices.
     const { error: updateError } = await supabase
       .from('invoices')
       .update({
@@ -1069,7 +1077,10 @@ export const cancelInvoice = async (invoiceId: string): Promise<void> => {
       action: 'cancelled',
       changes: {
         invoice_number: invoice.invoice_number,
-        total_refunded: totalPaid,
+        total_refunded: refundDecision.totalRefunded,
+        amount_retained: refundDecision.amountRetained,
+        refund_choice: refund ? 'credit' : 'none',
+        cancellation_reason: options.reason?.trim() || null,
       }
     });
 
