@@ -1,3 +1,4 @@
+import { helloBack, helloForward, finishHelloAdjustment } from '@/lib/helloNavigation';
 import TermWeekStrip from '@/components/shared/TermWeekStrip';
 import { taxInclusiveFor } from '@/utils/taxMode';
 import { helloProgressCards, helloMarkCardViewed, downloadStudentCard, type StudentCard } from '@/services/progressCardService';
@@ -203,30 +204,47 @@ const PublicHelloChat: React.FC = () => {
   const [sessionLinked, setSessionLinked] = useState(false);
   const [certsOpen, setCertsOpen] = useState(false);
 
+  // Refs make browser Back and asynchronous payment callbacks see the latest navigation.
+  const navigationRef = useRef({ stage, history: stageHistory, recognised: !!matched });
+  navigationRef.current.recognised = !!matched;
+  const navigationVersion = useRef(0);
   const goTo = useCallback((next: Stage) => {
-    setStageHistory((h) => [...h, stage]);
+    const cur = navigationRef.current;
+    const history = helloForward(cur.stage, cur.history, next, cur.recognised);
+    navigationVersion.current++;
+    navigationRef.current = { ...cur, stage: next, history };
+    setStageHistory(history);
     setStage(next);
-  }, [stage]);
+  }, []);
 
-  // Every Back (in-page or browser) restarts /hello with all entered data cleared.
   const goBack = useCallback(() => {
-    window.location.replace('/hello');
+    if (submitLockRef.current) return;
+    const cur = navigationRef.current;
+    const decision = helloBack(cur.stage, cur.history, cur.recognised);
+    navigationVersion.current++;
+    if (decision.reset) { window.location.replace('/hello'); return; }
+    navigationRef.current = { ...cur, stage: decision.stage, history: decision.history };
+    setStageHistory(decision.history);
+    setStage(decision.stage);
   }, []);
 
-  // Only trap browser Back once the visitor has entered data or moved past the
-  // identify screen; with nothing entered, Back leaves /hello normally.
   const backGuardArmedRef = useRef(false);
-  useEffect(() => {
-    const onPop = () => window.location.replace('/hello');
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
-
   const armBackGuard = useCallback(() => {
     if (backGuardArmedRef.current) return;
     backGuardArmedRef.current = true;
-    window.history.pushState({ helloGuard: true }, '');
+    window.history.pushState({ ...window.history.state, helloGuard: true }, '');
   }, []);
+  useEffect(() => {
+    const onPop = () => {
+      if (!backGuardArmedRef.current) return;
+      backGuardArmedRef.current = false;
+      // Re-arm the guard for subsequent actions; no personal data enters history.
+      armBackGuard();
+      goBack();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [goBack, armBackGuard]);
 
   // Step 1 - identify
   const [firstName, setFirstName] = useState('');
@@ -1300,13 +1318,19 @@ const PublicHelloChat: React.FC = () => {
     const sid = sessionId; const stu = matched?.id;
     if (!sid || !stu) return;
     const ids = invoices.map((i) => i.id);
-    void (async () => {
+    const version = navigationVersion.current;
+    prepayRef.current = { sessionId: sid, studentId: stu, invoiceIds: ids };
+    const previousAdjustment = prepayPendingRef.current;
+    prepayPendingRef.current = (async () => {
       try {
+        await previousAdjustment;
         const changed = await applyPrepayDiscount(sid, stu, ids);
+        if (version !== navigationVersion.current) return;
         if (membershipAdded) prepayRef.current = { sessionId: sid, studentId: stu, invoiceIds: ids };
         if (changed > 0) {
           prepayRef.current = { sessionId: sid, studentId: stu, invoiceIds: ids };
           const fresh = await getChatInvoices(sid, stu);
+          if (version !== navigationVersion.current) return;
           setPayInvoices((cur) => cur.map((c) => fresh.invoices.find((f) => f.id === c.id) ?? c));
           queryClient.invalidateQueries({ queryKey: ['hello-past-invoices'] });
           toast.info('Early payment discount updated for the payment date.');
@@ -1318,11 +1342,12 @@ const PublicHelloChat: React.FC = () => {
   };
 
   // Early payment discount changes made when opening Pay are undone unless payment completes.
+  const prepayPendingRef = useRef<Promise<void>>(Promise.resolve());
   const prepayRef = useRef<{ sessionId: string; studentId: string; invoiceIds: string[] } | null>(null);
   useEffect(() => {
     if (stage === 'pay_invoice' || !prepayRef.current) return;
     const p = prepayRef.current; prepayRef.current = null;
-    revertPrepayDiscount(p.sessionId, p.studentId, p.invoiceIds)
+    prepayPendingRef.current = finishHelloAdjustment(prepayPendingRef.current, () => revertPrepayDiscount(p.sessionId, p.studentId, p.invoiceIds))
       .catch((e) => console.error('Prepay revert failed', e))
       .finally(() => queryClient.invalidateQueries({ queryKey: ['hello-past-invoices'] }));
   }, [stage, queryClient]);
@@ -1344,6 +1369,7 @@ const PublicHelloChat: React.FC = () => {
     submitLockRef.current = true;
     setSubmitting(true);
     try {
+      await prepayPendingRef.current;
       await payChatInvoices({
         session_id: sessionId,
         student_id: matched.id,
@@ -1604,6 +1630,12 @@ const PublicHelloChat: React.FC = () => {
   };
 
   const feesMembershipRef = useRef<MembershipOption | null>(null);
+  useEffect(() => {
+    if (stage !== 'matched') return;
+    feesMembershipRef.current = null;
+    feesSkipMembershipRef.current = false;
+    setMembershipAsk(null);
+  }, [stage]);
   const openTermFees = () => {
     const cat = CATEGORIES.find(c => c.id === SCHOOL_FEES_CATEGORY_ID);
     if (!cat) return;
@@ -1628,6 +1660,7 @@ const PublicHelloChat: React.FC = () => {
     }
     const target = ask.invoices.find(is2027ClassInvoice);
     if (!target) { setMembershipAsk(null); openPayInvoices(ask.invoices); return; }
+    const version = navigationVersion.current;
     setMembershipSaving(true);
     const { data: added, error } = await (supabase as any).rpc('hello_add_membership_to_invoice', {
       p_session_id: sessionId, p_student_id: matched.id, p_invoice_id: target.id, p_tier: tier,
@@ -1638,6 +1671,11 @@ const PublicHelloChat: React.FC = () => {
     const fresh = await getChatInvoices(sessionId, matched.id);
     queryClient.invalidateQueries({ queryKey: ['hello-past-invoices'] });
     const list = ask.invoices.map(c => fresh.invoices.find(f => f.id === c.id) ?? c);
+    if (version !== navigationVersion.current) {
+      await revertPrepayDiscount(sessionId, matched.id, [...list.map(i => i.id), ...(added?.own_invoice ? [added.invoice_id] : [])]);
+      queryClient.invalidateQueries({ queryKey: ['hello-past-invoices'] });
+      return;
+    }
     // A part-paid invoice keeps its lines: the membership comes on its own invoice, paid together.
     const own = added?.own_invoice ? fresh.invoices.find(f => f.id === added.invoice_id) : undefined;
     toast.success(own ? `Membership invoice ${own.invoice_number} added to this payment` : `Membership added to ${target.invoice_number}`);
@@ -2014,7 +2052,6 @@ const PublicHelloChat: React.FC = () => {
     if (!isTerminalStage) return;
     setProofFile(null);
     setPayInvProofFile(null);
-    setStageHistory([]);
     queryClient.invalidateQueries();
   }, [isTerminalStage, queryClient]);
 
@@ -2024,7 +2061,7 @@ const PublicHelloChat: React.FC = () => {
       <header className="sticky top-0 z-20 bg-card border-b">
         <div className="max-w-md mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
-            {stageHistory.length > 0 && !TERMINAL_STAGES.includes(stage) && (
+            {(stageHistory.length > 0 || stage === 'matched' || (isTerminalStage && !!matched)) && (
               <Button
                 type="button"
                 variant="ghost"
@@ -2321,7 +2358,7 @@ const PublicHelloChat: React.FC = () => {
                   goTo('payment_done');
                 }}
               />}
-              <Button variant="outline" className="w-full" onClick={goBack}>
+              <Button variant="outline" className="w-full" onClick={() => goTo('matched')}>
                 Back to menu
               </Button>
             </>

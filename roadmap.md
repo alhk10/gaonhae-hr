@@ -70,3 +70,8 @@
 ## Hidden grading slots in staff edit (14/12/2026)
 - [x] Staff slot lists include hidden double promotion / video slots, marked "(hidden)"
 - [x] Moving to another day clears the remembered original slot
+
+## /hello Back navigation (15/12/2026)
+- [x] Step back to the recognised student menu; another Back refreshes and clears
+- [x] Share browser and on-screen Back, preserve payment cleanup and discard stale responses
+- [x] Run navigation tests and browser checks, including delayed unpaid adjustment restoration (test student and simulated responses; no real payment submitted)
