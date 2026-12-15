@@ -7,6 +7,11 @@ If a suitable slot exists, save the remark and move the entry there. Keep the pa
 
 If no suitable slot exists, refuse the change and leave the previous remark and slot unchanged. Show: “No suitable double slot found in this term within 10 days of the original grading date. Choose another slot or create one separately.”
 
+## Example: HOANG
+As you described, HOANG ANH NGUYEN moved from **20/12/2026** to the existing double slot on **19/12/2026**. This illustrates the intended cross-date move: the destination is one day before the original grading date, within the ±10-day window and in the same grading term. Use an existing suitable slot rather than creating another slot on 20/12/2026.
+
+Include this journey as an acceptance example. Before testing it, check the available eligible slots and HOANG's current record; if another eligible double slot would take priority under the selection rules below, report that conflict rather than silently changing her destination. Do not move her again merely to demonstrate the example.
+
 ## Slot selection
 - Include hidden double slots; exclude cancelled or inactive slots.
 - Respect the slot's belt and age restrictions and branch availability, including shared slots at another branch.
@@ -30,6 +35,7 @@ Add rollback-only database tests for both entry types:
 - Nearest-slot choice is deterministic; repeated selection retains the original date window.
 - Clearing restores the original slot; invoices, paid fees, results and ready status remain unchanged.
 - Medical Certificate and Video Testing transitions keep working.
+- HOANG's example: a 20/12/2026 original grading date can route to the suitable existing 19/12/2026 double slot without creating a slot, subject to the checked candidate priority. Verify using a rolled-back trial or simulated responses, leaving her real record unchanged.
 
 Check the staff row dropdown, edit window and Mass edit on screen, including a refused change and a destination on another date. Use rolled-back trials or simulated responses rather than moving real students just for verification. Check compilation and the relevant tests.
 
