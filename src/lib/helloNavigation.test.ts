@@ -1,4 +1,4 @@
-import { helloBack, helloForward, finishHelloAdjustment } from './helloNavigation';
+import { helloBack, helloForward, finishHelloAdjustment, helloPayAmountChanged } from './helloNavigation';
 const eq = (label: string, actual: unknown, expected: unknown) => { if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(`${label}: ${JSON.stringify(actual)} != ${JSON.stringify(expected)}`); };
 eq('Back one step keeps flow', helloBack('payment_pay', ['matched', 'payment_products'], true), { reset: false, stage: 'payment_products', history: ['matched'] });
 eq('Back reaches menu not identification', helloBack('payment_products', ['identify', 'matched'], true), { reset: false, stage: 'matched', history: [] });
@@ -20,4 +20,9 @@ await Promise.resolve();
 eq('Back waits for pending adjustment before undo', sequence, []);
 sequence.push('adjusted'); finish(); await cleanup;
 eq('late unpaid adjustment is undone in order', sequence, ['adjusted', 'reverted']);
+eq('membership undone while paying is caught (655.86 shown, 637.65 owed)', helloPayAmountChanged(655.86, 637.65), true);
+eq('same amount goes through', helloPayAmountChanged(655.85, 655.85), false);
+eq('one cent difference is caught', helloPayAmountChanged(655.86, 655.85), true);
+eq('floating point noise is not a change', helloPayAmountChanged(0.1 + 0.2, 0.3), false);
+eq('a removed invoice is a change', helloPayAmountChanged(40, NaN), true);
 console.log('helloNavigation tests passed');

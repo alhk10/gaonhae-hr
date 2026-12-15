@@ -9359,6 +9359,22 @@ export type Database = {
         }
         Returns: Json
       }
+      _impl_pay_public_chat_invoice: {
+        Args: {
+          p_client_ref: string
+          p_invoice_ids: string[]
+          p_payment_method: string
+          p_proof_url: string
+          p_session_id: string
+          p_student_id: string
+        }
+        Returns: {
+          cash_amount: number
+          credit_used: number
+          payment_count: number
+          total_amount: number
+        }[]
+      }
       _impl_resolve_payment_shortage: {
         Args: { p_action: string; p_note?: string; p_payment_id: string }
         Returns: undefined
@@ -12966,6 +12982,7 @@ export type Database = {
       pay_public_chat_invoice: {
         Args: {
           p_client_ref: string
+          p_expected_total?: number
           p_invoice_ids: string[]
           p_payment_method: string
           p_proof_url: string

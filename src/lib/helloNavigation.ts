@@ -23,3 +23,8 @@ export function helloForward<S extends string>(stage: S, history: S[], next: S, 
 export function finishHelloAdjustment(pending: Promise<void>, revert: () => Promise<void>): Promise<void> {
   return pending.then(revert);
 }
+
+/** A proof is only accepted for the amount the pay screen showed, compared in whole cents. */
+export function helloPayAmountChanged(shown: number, owed: number): boolean {
+  return !Number.isFinite(owed) || Math.round(shown * 100) !== Math.round(owed * 100);
+}

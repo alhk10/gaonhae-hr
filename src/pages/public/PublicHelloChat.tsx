@@ -1,4 +1,4 @@
-import { helloBack, helloForward, finishHelloAdjustment } from '@/lib/helloNavigation';
+import { helloBack, helloForward, finishHelloAdjustment, helloPayAmountChanged } from '@/lib/helloNavigation';
 import TermWeekStrip from '@/components/shared/TermWeekStrip';
 import { taxInclusiveFor } from '@/utils/taxMode';
 import { helloProgressCards, helloMarkCardViewed, downloadStudentCard, type StudentCard } from '@/services/progressCardService';
@@ -66,7 +66,6 @@ import {
   getChatInvoices,
   applyPrepayDiscount,
   revertPrepayDiscount,
-  revertPrepayDiscountOnUnload,
   getChatStudentCredit,
   payChatInvoices,
   type ChatInvoice,
@@ -1310,6 +1309,7 @@ const PublicHelloChat: React.FC = () => {
     openPayInvoices(invoices);
   };
   const openPayInvoices = (invoices: ChatInvoice[], membershipAdded = false) => {
+    if (!membershipAdded) payMembershipRef.current = null;
     setPayInvoices(invoices);
     setPayInvProofFile(null);
     payInvClientRef.current = newClientRef();
@@ -1351,14 +1351,9 @@ const PublicHelloChat: React.FC = () => {
       .catch((e) => console.error('Prepay revert failed', e))
       .finally(() => queryClient.invalidateQueries({ queryKey: ['hello-past-invoices'] }));
   }, [stage, queryClient]);
-  useEffect(() => {
-    const onHide = () => {
-      const p = prepayRef.current;
-      if (p) { prepayRef.current = null; revertPrepayDiscountOnUnload(p.sessionId, p.studentId, p.invoiceIds); }
-    };
-    window.addEventListener('pagehide', onHide);
-    return () => window.removeEventListener('pagehide', onHide);
-  }, []);
+  // Switching to the banking app must not undo the membership or discount the family is paying for;
+  // Back undoes them above, and an abandoned visit is undone by the server after 30 minutes.
+  const payMembershipRef = useRef<{ tier: MembershipTier; targetId: string } | null>(null);
 
   const handlePayInvoices = async () => {
     if (!sessionId || !branchId || !matched?.id || payInvoices.length === 0 || (!payInvProofFile && !payInvFullyCovered)) {
@@ -1370,11 +1365,42 @@ const PublicHelloChat: React.FC = () => {
     setSubmitting(true);
     try {
       await prepayPendingRef.current;
+      // The family pays what this screen showed. If the invoices changed meanwhile (an unpaid membership
+      // or early discount undone while they were in the banking app), put the choices back first.
+      const shownTotal = payInvTotal;
+      const owed = (list: ChatInvoice[]) => list.reduce((sum, inv) => sum + Number(inv.balance_due || 0), 0);
+      let paying = payInvoices;
+      let fresh = await getChatInvoices(sessionId, matched.id);
+      const current = paying.map((c) => fresh.invoices.find((f) => f.id === c.id));
+      if (current.some((c) => !c) || helloPayAmountChanged(shownTotal, owed(current as ChatInvoice[]))) {
+        const kept = paying.filter((c) => fresh.invoices.some((f) => f.id === c.id)).map((c) => c.id);
+        const picked = payMembershipRef.current;
+        let ownId: string | null = null;
+        if (picked) {
+          const { data: added, error: addError } = await (supabase as any).rpc('hello_add_membership_to_invoice', {
+            p_session_id: sessionId, p_student_id: matched.id, p_invoice_id: picked.targetId, p_tier: picked.tier,
+          });
+          if (!addError && added?.own_invoice) ownId = added.invoice_id;
+        }
+        if (kept.length) await applyPrepayDiscount(sessionId, matched.id, kept).catch(() => 0);
+        const ids = ownId ? [...kept, ownId] : kept;
+        prepayRef.current = { sessionId, studentId: matched.id, invoiceIds: ids };
+        fresh = await getChatInvoices(sessionId, matched.id);
+        paying = ids.map((id) => fresh.invoices.find((f) => f.id === id)).filter(Boolean) as ChatInvoice[];
+        setPayInvoices(paying);
+        queryClient.invalidateQueries({ queryKey: ['hello-past-invoices'] });
+        if (!paying.length || helloPayAmountChanged(shownTotal, owed(paying))) {
+          setPayInvProofFile(null);
+          toast.error(`The amount to pay has changed to ${owed(paying).toFixed(2)}. Please check the amount, then upload your proof again.`, { duration: 15000 });
+          return;
+        }
+      }
       await payChatInvoices({
         session_id: sessionId,
         student_id: matched.id,
         branch_id: branchId,
-        invoice_ids: payInvoices.map((i) => i.id),
+        invoice_ids: paying.map((i) => i.id),
+        expected_total: shownTotal,
         payment_method: payMethod,
         proof_file: payInvProofFile,
         client_ref: payInvClientRef.current,
@@ -1382,11 +1408,12 @@ const PublicHelloChat: React.FC = () => {
         contact_last_name: lastName,
       });
       prepayRef.current = null;
+      payMembershipRef.current = null;
       void refetchMembershipOffer();
-      if (payInvProofFile) void scanStoredPayments({ invoiceIds: payInvoices.map((i) => i.id) });
+      if (payInvProofFile) void scanStoredPayments({ invoiceIds: paying.map((i) => i.id) });
       toast.success('Thank you for your payment. Your payment will be verified by our staff.');
       setLastTxn({
-        reference: payInvoices.map((i: any) => i.invoice_number).filter(Boolean).join(', '),
+        reference: paying.map((i: any) => i.invoice_number).filter(Boolean).join(', '),
         amount: payInvAmountDue,
         label: 'Invoice payment',
       });
@@ -1679,6 +1706,7 @@ const PublicHelloChat: React.FC = () => {
     // A part-paid invoice keeps its lines: the membership comes on its own invoice, paid together.
     const own = added?.own_invoice ? fresh.invoices.find(f => f.id === added.invoice_id) : undefined;
     toast.success(own ? `Membership invoice ${own.invoice_number} added to this payment` : `Membership added to ${target.invoice_number}`);
+    payMembershipRef.current = { tier, targetId: target.id };
     openPayInvoices(own ? [...list, own] : list, true);
   };
   const handleMembershipLater = () => {

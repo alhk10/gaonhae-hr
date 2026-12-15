@@ -352,6 +352,8 @@ export interface PayChatInvoicesInput {
   payment_method: 'paynow' | 'bank_transfer';
   proof_file: File | null;
   client_ref: string;
+  /** Total the pay screen showed; the server refuses when the invoices no longer add up to it. */
+  expected_total?: number;
   contact_first_name?: string;
   contact_last_name?: string;
 }
@@ -394,6 +396,7 @@ export const payChatInvoices = async (input: PayChatInvoicesInput): Promise<PayC
     p_payment_method: input.payment_method,
     p_proof_url: proofUrl,
     p_client_ref: input.client_ref,
+    p_expected_total: input.expected_total ?? null,
   });
   if (error) throw error;
 
@@ -805,15 +808,3 @@ export const revertPrepayDiscount = async (sessionId: string, studentId: string,
   if (error) throw error;
 };
 
-/** Fire-and-forget revert that survives page unload (Back reloads /hello). */
-export const revertPrepayDiscountOnUnload = (sessionId: string, studentId: string, invoiceIds: string[]) => {
-  const url = `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/rpc/hello_revert_prepay_discount`;
-  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
-  try {
-    void fetch(url, {
-      method: 'POST', keepalive: true,
-      headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ p_session_id: sessionId, p_student_id: studentId, p_invoice_ids: invoiceIds }),
-    });
-  } catch { /* server cleanup restores stale changes */ }
-};

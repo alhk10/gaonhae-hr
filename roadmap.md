@@ -89,3 +89,9 @@
 ## Grading remarks and Medical Certificate (15/12/2026)
 - [x] Remark list reduced to AWOL, Medical Certificate, Double Testing, Video Testing; older saved remarks stay visible on their own entries
 - [x] Medical Certificate moves the entry to the next suitable slot, or waits and moves when a slot is created; clearing returns it
+
+## Membership lost at /hello payment (15/12/2026)
+- [x] Leaving the pay screen for the banking app no longer removes the membership and early discounts
+- [x] Submitting proof compares the amount shown with the invoice; choices are put back or the payment is refused
+- [x] RILEY GOH INV-202612-0145 corrected: Basic membership and early discounts restored, S$655.85, paid S$655.86, S$0.01 credit
+- [ ] KILIAN TAN INV-202612-0150 overpaid S$10.90 on 08/12/2026 with no credit raised — waits on the owner's decision
