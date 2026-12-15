@@ -9866,6 +9866,20 @@ export type Database = {
         Args: { p_student_id: string; p_term_id: string }
         Returns: string
       }
+      _term_coverage_set: {
+        Args: { p_student_ids: string[]; p_term_ids: string[] }
+        Returns: {
+          covered_from: string
+          covered_until: string
+          has_line: boolean
+          paid_today: boolean
+          paid_weeks: number
+          required_weeks: number
+          student_id: string
+          term_id: string
+          term_weeks: number
+        }[]
+      }
       _term_key: {
         Args: { p_name: string; p_term_number: number; p_year: number }
         Returns: number
@@ -10082,6 +10096,10 @@ export type Database = {
         Args: { p_id: string; p_password: string }
         Returns: undefined
       }
+      access_discount_override_mark_seen_many: {
+        Args: { p_ids: string[]; p_password: string }
+        Returns: number
+      }
       access_discount_overrides: {
         Args: { p_password: string }
         Returns: {
@@ -10122,6 +10140,10 @@ export type Database = {
       access_grading_override_mark_seen: {
         Args: { p_id: string; p_password: string }
         Returns: undefined
+      }
+      access_grading_override_mark_seen_many: {
+        Args: { p_ids: string[]; p_password: string }
+        Returns: number
       }
       access_grading_overrides: {
         Args: { p_password: string }

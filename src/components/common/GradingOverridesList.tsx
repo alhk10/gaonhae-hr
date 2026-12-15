@@ -16,6 +16,7 @@ const GradingOverridesList: React.FC<Props> = ({ mode, hideWhenEmpty }) => {
   const qc = useQueryClient();
   const [profileId, setProfileId] = React.useState<string | null>(null);
   const [invoiceView, setInvoiceView] = React.useState<{ id: string; number: string } | null>(null);
+  const [busyAll, setBusyAll] = React.useState(false);
   const pw = () => sessionStorage.getItem('access_pw_v1') || '';
   const { data: allRows, isError } = useQuery({
     queryKey: ['grading-overrides', mode],
@@ -64,11 +65,31 @@ const GradingOverridesList: React.FC<Props> = ({ mode, hideWhenEmpty }) => {
     return allRows.filter((r) => { if (r.seen_at) return false;
       const k = `${r.student_id}|${r.term_id}`; if (seen.has(k)) return false; seen.add(k); return true; }); })();
 
+  // Hide the row at once; only this list changes, so nothing else on the page reloads.
+  const hide = (ids: string[]) => {
+    const prev = qc.getQueryData<any[]>(['grading-overrides', mode]);
+    const at = new Date().toISOString();
+    qc.setQueryData<any[]>(['grading-overrides', mode], (old) => (old || []).map((r) => (ids.includes(String(r.id)) ? { ...r, seen_at: at } : r)));
+    return () => qc.setQueryData(['grading-overrides', mode], prev);
+  };
   const markSeen = async (id: string) => {
+    const undo = hide([String(id)]);
     const { error } = mode === 'access'
       ? await (supabase as any).rpc('access_grading_override_mark_seen', { p_password: pw(), p_id: id })
       : await (supabase as any).from('grading_override_log').update({ seen_at: new Date().toISOString(), seen_by: 'superadmin' }).eq('id', id);
-    if (error) { toast.error(error.message); return; }
+    if (error) { undo(); toast.error(error.message); }
+  };
+  const markAllSeen = async () => {
+    // Includes older entries hidden behind the newest one per student and term.
+    const ids = allRows.filter((r: any) => !r.seen_at).map((r: any) => String(r.id));
+    if (!ids.length || !window.confirm(`Mark all ${rows.length} grading fee overrides as seen?`)) return;
+    setBusyAll(true);
+    const undo = hide(ids);
+    const { error } = mode === 'access'
+      ? await (supabase as any).rpc('access_grading_override_mark_seen_many', { p_password: pw(), p_ids: ids })
+      : await (supabase as any).from('grading_override_log').update({ seen_at: new Date().toISOString(), seen_by: 'superadmin' }).in('id', ids);
+    setBusyAll(false);
+    if (error) { undo(); toast.error(error.message); return; }
     qc.invalidateQueries({ queryKey: ['grading-overrides'] });
   };
 
@@ -80,6 +101,7 @@ const GradingOverridesList: React.FC<Props> = ({ mode, hideWhenEmpty }) => {
       <CardHeader className="py-3">
         <CardTitle className="text-base flex items-center gap-2">
           Grading fee overrides {unseen > 0 && <Badge variant="destructive">{unseen} new</Badge>}
+          {rows.length > 1 && <Button size="sm" variant="ghost" className="ml-auto h-7 text-xs" disabled={busyAll} onClick={markAllSeen}>Mark all as seen</Button>}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">

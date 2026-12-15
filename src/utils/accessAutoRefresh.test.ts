@@ -1,4 +1,4 @@
-import { isSupabaseWrite } from './accessAutoRefresh';
+import { isSupabaseWrite, refreshScope } from './accessAutoRefresh';
 const B = 'https://x.supabase.co/rest/v1/';
 let fail = 0;
 const t = (name: string, got: boolean, want: boolean) => { if (got !== want) { fail++; console.error('FAIL', name); } };
@@ -8,5 +8,22 @@ t('loading grading list does not', isSupabaseWrite(B + 'rpc/get_public_grading_l
 t('loading attendance week does not', isSupabaseWrite(B + 'rpc/access_attendance_week', 'POST'), false);
 t('table edits refresh', isSupabaseWrite(B + 'invoices?id=eq.1', 'PATCH'), true);
 t('table reads do not', isSupabaseWrite(B + 'invoices?select=*', 'GET'), false);
+const F = 'https://x.supabase.co/functions/v1/';
+t('signing proof links is not a save (no reload loop)', isSupabaseWrite(F + 'sign-payment-proof', 'POST'), false);
+t('sending an email is not a save', isSupabaseWrite(F + 'send-invoice-email', 'POST'), false);
+t('scanning a proof is a save', isSupabaseWrite(F + 'scan-payment-proof', 'POST'), true);
+t('loading an invoice for editing is not a save', isSupabaseWrite(B + 'rpc/access_get_invoice_for_edit', 'POST'), false);
+t('loading delete details is not a save', isSupabaseWrite(B + 'rpc/admin_school_fees_delete_context', 'POST'), false);
+t('deleting is a save', isSupabaseWrite(B + 'rpc/admin_delete_school_fees_submission', 'POST'), true);
+const ts = (name: string, got: string, want: string) => { if (got !== want) { fail++; console.error('FAIL', name, got); } };
+ts('mark as seen refreshes nothing else', refreshScope(B + 'rpc/access_discount_override_mark_seen', 'POST'), 'none');
+ts('mark all as seen refreshes nothing else', refreshScope(B + 'rpc/access_grading_override_mark_seen_many', 'POST'), 'none');
+ts('notification seen refreshes nothing else', refreshScope(B + 'rpc/notifications_mark_seen', 'POST'), 'none');
+ts('reads refresh nothing', refreshScope(B + 'rpc/get_access_student_payment_summary', 'POST'), 'none');
+ts('attendance skips slow fee figures', refreshScope(B + 'rpc/access_attendance_mark', 'POST'), 'lists');
+ts('notice save skips slow fee figures', refreshScope(B + 'rpc/access_notice_save', 'POST'), 'lists');
+ts('payment match reloads fee figures', refreshScope(B + 'rpc/access_bank_match', 'POST'), 'all');
+ts('invoice edit reloads fee figures', refreshScope(B + 'invoices?id=eq.1', 'PATCH'), 'all');
+ts('student update reloads fee figures', refreshScope(B + 'rpc/access_update_student', 'POST'), 'all');
 if (fail) throw new Error(`${fail} failed`);
 console.log('all passed');

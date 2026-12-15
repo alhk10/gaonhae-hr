@@ -128,3 +128,10 @@
 ## Cancel invoice without refund (16/12/2026)
 - [x] Add superadmin Cancel & no refund while retaining the cancelled invoice and payment history
 - [x] Verify no credit or held-credit release, unchanged refund behavior, and desktop/mobile actions without changing a real invoice
+
+## Mark as seen error (16/12/2026)
+- [x] Mark as seen hides its row at once and no longer reloads the whole page
+- [x] Mark all as seen for discount and grading fee overrides
+- [x] Summary paid/unpaid and monthly counts in one fast request, figures matched before/after
+- [x] Stopped the staff page reloading itself in a loop (signing proof links counted as a save)
+- [x] Browser check of rapid clicks and Mark all on superadmin dashboard and /access (simulated saves)

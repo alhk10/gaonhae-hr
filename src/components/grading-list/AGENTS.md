@@ -9,3 +9,6 @@
 - Summary uncollected orders use `guardsOrderDisplayLines` and the existing `setGuardsCollected`/`isVariantSelectionComplete` flow, so invoice/product details and collection eligibility match the full Uniforms & Guards list.
 - Uncollected-order age comes from `uncollectedOrderAgeLevel(created_at, now)` with strict seven/21-day thresholds, so every Summary row uses the same amber/red warning boundaries without saved age state.
 - Paid-invoice Cancel & no refund keeps the cancelled invoice/payments and calls `cancelInvoice` with `refund: false`, so neither new credit nor held-credit release occurs.
+- Bulk term-fee status uses SQL `_term_coverage_set(student_ids[], term_ids[])` (set-based mirror of `_term_coverage`/`_term_payment_status`; change both together), so Summary figures need one request and never a per-student call.
+- `refreshScope` in `accessAutoRefresh.ts` decides the /access reload after a save: "mark as seen" updates only its own list optimistically, and `SLOW_FIGURE_KEYS` reload only after fee-related saves, so clicks never flood the database.
+- A request made while loading a list (e.g. `sign-payment-proof`) must never count as a save in `isSupabaseWrite`; edge functions refresh /access only when named in `WRITE_FUNCTIONS`, so a list load cannot retrigger itself in a loop.

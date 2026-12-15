@@ -36,11 +36,13 @@ const NotificationsList: React.FC<Props> = ({ mode }) => {
   if (!pays.length && !cbs.length) return null;
 
   const seen = async (kind: string, id: string) => {
-    setBusy(id);
+    // Hide the row at once; only this list changes, so nothing else on the page reloads.
+    const key = ['notifications-list', mode];
+    const prev = qc.getQueryData<any>(key);
+    const field = kind === 'callback' ? 'callbacks' : 'auto_payments';
+    qc.setQueryData<any>(key, (old: any) => (old ? { ...old, [field]: (old[field] || []).filter((r: any) => String(r.id) !== String(id)) } : old));
     const { error } = await (supabase as any).rpc('notifications_mark_seen', { p_kind: kind, p_ref_id: String(id), p_password: pw() });
-    setBusy(null);
-    if (error) { toast.error(error.message); return; }
-    qc.invalidateQueries({ queryKey: ['notifications-list'] });
+    if (error) { qc.setQueryData(key, prev); toast.error(error.message); }
   };
   const seenAll = async () => {
     if (!window.confirm(`Mark all ${pays.length + cbs.length} notifications as seen?`)) return;

@@ -186,13 +186,10 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
     queryKey: ['access-student-payment-summary', lockedBranchId || 'all', branches.length],
     enabled: !!lockedBranchId || branches.length > 0,
     queryFn: async () => {
-      // One call per branch, in parallel: an all-branch call is too slow for the request time limit.
-      const ids: string[] = lockedBranchId ? [lockedBranchId] : (branches as any[]).map((b) => b.id);
-      const parts = await Promise.all(ids.map(async (id) => {
-        const { data, error } = await (supabase as any).rpc('get_access_student_payment_summary', { p_branch_id: id });
-        if (error) throw error;
-        return (data || []) as any[];
-      }));
+      // One request for every branch; the database works it out in a single pass.
+      const { data, error } = await (supabase as any).rpc('get_access_student_payment_summary', { p_branch_id: lockedBranchId || null });
+      if (error) throw error;
+      const parts = [((data || []) as any[]).filter((r) => r.branch_id)];
       return parts.flat().sort((a, b) => String(a.branch_name || '').localeCompare(String(b.branch_name || ''))) as Array<{ branch_id: string | null; branch_name: string | null; current_count: number; paid_count: number; unpaid_count: number; no_invoice_count: number }>;
     },
     staleTime: 30 * 1000,
