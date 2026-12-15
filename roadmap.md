@@ -116,3 +116,7 @@
 - [x] Show Pay Membership Fees under Pay Term Fees for unpaid 2027 memberships, including before Term 1
 - [x] Reopen existing unpaid/partial invoices and prevent duplicate membership invoices
 - [x] Run membership-state tests, rollback database checks and desktop/mobile browser checks without real payments
+
+## Hide tallied auto-verified payments (16/12/2026)
+- [x] Notifications leave out auto-verified payments that fully tally and are not duplicates
+- [x] Run rollback test and compare the live list (3 exceptions remain)

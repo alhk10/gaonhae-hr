@@ -4869,9 +4869,10 @@ export type Database = {
           verification_status: string | null
           verified_at: string | null
           verified_by: string | null
+          _auto_payment_tallies: boolean | null
           _payment_counted_amount: number | null
         }
-        ComputedFields: "_payment_counted_amount"
+        ComputedFields: "_auto_payment_tallies" | "_payment_counted_amount"
         Insert: {
           amount: number
           client_ref?: string | null
@@ -9192,6 +9193,15 @@ export type Database = {
       }
       _auto_invoice_active: {
         Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      _auto_payment_tallies: {
+        Args: {
+          p: Omit<
+            Database["public"]["Tables"]["payments"]["Row"],
+            Database["public"]["Tables"]["payments"]["ComputedFields"]
+          >
+        }
         Returns: boolean
       }
       _auto_verify_invoice_payments: {

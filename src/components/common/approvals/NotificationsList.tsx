@@ -1,5 +1,6 @@
 /**
- * Auto-verified payments and /hello callback requests as notifications.
+ * Auto-verified payments that need a look and /hello callback requests as notifications.
+ * Payments that fully tally are left out by SQL `_auto_payment_tallies` (invoice paid, scan = paid, no duplicate).
  * Same list for superadmin and the all-branch /access password; "Mark as seen" hides an item for both.
  */
 import React, { useState } from 'react';
