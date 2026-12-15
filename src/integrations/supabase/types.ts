@@ -12727,17 +12727,21 @@ export type Database = {
       get_submission_edit_request_context: {
         Args: { p_ids: string[] }
         Returns: {
+          branch_name: string
           cur_amount: number
           cur_email: string
           cur_payment_method: string
           cur_phone: string
+          details: Json
           invoice_balance: number
+          invoice_id: string
           invoice_number: string
           invoice_paid: number
           invoice_status: string
           invoice_total: number
           payment_count: number
           request_id: string
+          student_id: string
         }[]
       }
       get_submission_match_event_detail: {

@@ -163,6 +163,10 @@ export interface SubmissionEditRequestContext {
   invoice_paid: number | null;
   invoice_balance: number | null;
   payment_count: number | null;
+  student_id: string | null;
+  invoice_id: string | null;
+  branch_name: string | null;
+  details: Record<string, any> | null;
 }
 
 /** Superadmin: current values + linked invoice status for each request. */

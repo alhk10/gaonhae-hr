@@ -18,6 +18,7 @@ import { formatCurrency } from '@/utils/currencyUtils';
 import {
   getPendingSubmissionDeletionRequests,
   getSubmissionDeletionRequestContext,
+  type SubmissionDeleteSource,
   approveSubmissionDeletionRequest,
   rejectSubmissionDeletionRequest,
   SOURCE_LABELS,
@@ -212,7 +213,7 @@ const SubmissionEditApprovals: React.FC = () => {
   });
 
   const ids = requests.map((r) => r.id);
-  const { data: contexts = [] } = useQuery({
+  const { data: contexts = [], isLoading: contextLoading, error: contextError } = useQuery({
     queryKey: ['pending-submission-edit-requests', 'context', ids],
     queryFn: () => getSubmissionEditRequestContext(ids),
     enabled: ids.length > 0,
@@ -255,10 +256,20 @@ const SubmissionEditApprovals: React.FC = () => {
           <Skeleton className="h-20 w-full" />
         ) : (
           requests.map((r) => (
-            <div key={r.id} className="rounded border p-2 space-y-1 text-xs">
+            <div key={r.id} className="rounded border p-2 space-y-1 text-xs" data-testid={`correction-request-${r.id}`}>
               <div className="flex flex-wrap items-center gap-1">
                 <Badge variant="outline" className="text-[10px]">{SOURCE_LABELS[r.source] ?? r.source}</Badge>
-                <span className="font-medium">{r.student_name || 'Unnamed'}</span>
+                {(() => {
+                  const ctx = ctxById.get(r.id);
+                  return (
+                    <StudentLink
+                      name={r.student_name || 'Unnamed'}
+                      studentId={ctx?.student_id}
+                      invoiceId={ctx?.invoice_id}
+                      className="font-medium"
+                    />
+                  );
+                })()}
                 {r.reference_number && (
                   <span className="font-mono text-muted-foreground">{r.reference_number}</span>
                 )}
@@ -269,6 +280,8 @@ const SubmissionEditApprovals: React.FC = () => {
                 const changes = correctionChanges(r.proposed_changes, ctx);
                 const noteOnly = isNoteOnly(changes);
                 const b = ctx?.invoice_number ? invoiceBadge(ctx.invoice_status, ctx.invoice_balance) : null;
+                const detailSource = (r.source === 'school_fees_hello' ? 'school_fees' : r.source) as SubmissionDeleteSource;
+                const detailLines = submissionDeletionDetailLines(detailSource, ctx?.details);
                 return (
                   <>
                     <div className="space-y-0.5">
@@ -283,20 +296,35 @@ const SubmissionEditApprovals: React.FC = () => {
                         ))
                       )}
                     </div>
-                    {ctx && (
-                      <div className="flex flex-wrap items-center gap-1 text-muted-foreground">
-                        {b ? (
-                          <>
-                            <span className="font-mono">{ctx.invoice_number}</span>
-                            <Badge variant="outline" className={`text-[10px] ${b.cls}`}>{b.label}</Badge>
-                            <span>
-                              Total {formatCurrency(Number(ctx.invoice_total ?? 0))} · Paid {formatCurrency(Number(ctx.invoice_paid ?? 0))} · Due {formatCurrency(Number(ctx.invoice_balance ?? 0))} · {ctx.payment_count ?? 0} payment{ctx.payment_count === 1 ? '' : 's'}
-                            </span>
-                          </>
-                        ) : (
-                          <Badge variant="outline" className="text-[10px]">No invoice yet</Badge>
+                    {contextLoading ? (
+                      <div className="text-muted-foreground">Loading transaction details…</div>
+                    ) : contextError ? (
+                      <div className="text-amber-700">Transaction details could not be loaded. Approval is still available.</div>
+                    ) : !ctx ? (
+                      <div className="text-amber-700">Current transaction details are unavailable. Approval is still available.</div>
+                    ) : (
+                      <>
+                        <div className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
+                          <span>Invoice:</span>
+                          {ctx.invoice_id && ctx.invoice_number ? (
+                            <>
+                              <InvoiceLink invoiceId={ctx.invoice_id} invoiceNumber={ctx.invoice_number} />
+                              {b && <Badge variant="outline" className={`text-[10px] ${b.cls}`}>{b.label}</Badge>}
+                            </>
+                          ) : (
+                            <Badge variant="outline" className="text-[10px]">No invoice yet</Badge>
+                          )}
+                        </div>
+                        {ctx.invoice_id && ctx.invoice_number && (
+                          <div className="text-muted-foreground">
+                            Total {formatCurrency(Number(ctx.invoice_total ?? 0))} · Paid {formatCurrency(Number(ctx.invoice_paid ?? 0))} · Due {formatCurrency(Number(ctx.invoice_balance ?? 0))} · {ctx.payment_count ?? 0} payment{ctx.payment_count === 1 ? '' : 's'}
+                          </div>
                         )}
-                      </div>
+                        {ctx.branch_name && <div className="text-muted-foreground">Branch: {ctx.branch_name}</div>}
+                        {detailLines.map((line, index) => (
+                          <div key={`${index}-${line}`} className="text-muted-foreground break-words">{line}</div>
+                        ))}
+                      </>
                     )}
                   </>
                 );

@@ -120,3 +120,7 @@
 ## Hide tallied auto-verified payments (16/12/2026)
 - [x] Notifications leave out auto-verified payments that fully tally and are not duplicates
 - [x] Run rollback test and compare the live list (3 exceptions remain)
+
+## Submission Correction Request details (16/12/2026)
+- [x] Show live transaction, branch and invoice details with clickable student and invoice links
+- [x] Verify every source, fallbacks, desktop/mobile links and unchanged approval behavior
