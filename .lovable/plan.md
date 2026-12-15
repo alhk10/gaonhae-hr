@@ -33,7 +33,7 @@
 ## Verification
 
 - Run the formatter tests and the project checks.
-- In the running app, check the Summary card with real uncollected limited-edition and uniform/guard orders: product names, sizes, colours and quantities must be visible instead of “Item”.
+- In the running app, check the Summary card with real uncollected limited-edition, uniform, guard and accessory orders: invoice numbers, product names, sizes, colours and quantities must be visible instead of “Item”.
 - Check desktop and mobile layouts, including multiple products and long product names.
 - Open Collect from the summary and verify the date/signature window; confirm ineligible orders explain what is missing.
 - Exercise a successful collection without altering an existing real order by using a controlled test/stubbed response, then confirm the row, badge count and total refresh correctly.
