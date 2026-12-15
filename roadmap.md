@@ -95,3 +95,8 @@
 - [x] Submitting proof compares the amount shown with the invoice; choices are put back or the payment is refused
 - [x] RILEY GOH INV-202612-0145 corrected: Basic membership and early discounts restored, S$655.85, paid S$655.86, S$0.01 credit
 - [ ] KILIAN TAN INV-202612-0150 overpaid S$10.90 on 08/12/2026 with no credit raised — waits on the owner's decision
+
+## Double Testing uses existing slots (15/12/2026)
+- [x] Replace automatic slot creation with same-term ±10-day eligible selection and refusal when none exists
+- [x] Sequence edit saves and show actual destinations and Mass edit failures
+- [x] Run rollback regression tests and staff screen checks without moving real students (screen checks used simulated responses)

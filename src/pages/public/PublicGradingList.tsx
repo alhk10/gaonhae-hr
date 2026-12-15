@@ -702,6 +702,16 @@ const PublicGradingList: React.FC = () => {
     }
   };
 
+  const doubleTestingDestination = async (r: PublicGradingListRow) => {
+    const rows = await getPublicGradingList({});
+    const moved = rows.find((row) => r.registration_id
+      ? row.registration_id === r.registration_id
+      : row.submission_id === r.submission_id);
+    return moved?.grading_date
+      ? `Double Testing slot – ${formatDate(moved.grading_date)} · ${moved.slot_title || 'Double promotion'}${moved.branch_name ? ` · ${moved.branch_name}` : ''}`
+      : 'Double Testing saved – refresh the list to see the destination';
+  };
+
   const handleRemarkChange = async (r: PublicGradingListRow, next: string) => {
     const value = next === '__clear__' ? null : next;
     try {
@@ -717,7 +727,7 @@ const PublicGradingList: React.FC = () => {
         toast.success(medicalMoveToast(moves.find((m) => (r.registration_id ? m.registration_id === r.registration_id : m.submission_id === r.submission_id))));
       } else {
         toast.success(value === 'Double Testing'
-          ? 'Moved to hidden double promotion slot'
+          ? await doubleTestingDestination(r)
           : r.remark === 'Double Testing' || medicalMoveFor(r)?.to_date ? 'Returned to original slot' : 'Remark updated');
       }
       qc.invalidateQueries({ queryKey: ['public-grading-list'] });
@@ -790,7 +800,7 @@ const PublicGradingList: React.FC = () => {
     if (!editRow) return;
     setSavingEdit(true);
     try {
-      const ops: Promise<unknown>[] = [];
+      const ops: (() => Promise<unknown>)[] = [];
       const notes: string[] = [];
       const currentName = editRow.student_name || '';
       const currentResult = editRow.result || '';
@@ -803,47 +813,48 @@ const PublicGradingList: React.FC = () => {
           notes.push(`Moved to ${pickedStudent.label}`);
         }
         if (currentName !== editForm.display_name) {
-          ops.push(adminUpdateGradingRegistrationDisplayName(editRow.registration_id, editForm.display_name));
+          ops.push(() => adminUpdateGradingRegistrationDisplayName(editRow.registration_id, editForm.display_name));
         }
         if (editForm.branch_id && editForm.branch_id !== editRow.branch_id) {
           const moved = await adminUpdateGradingRegistrationBranch(editRow.registration_id, editForm.branch_id);
           notes.push(moved ? 'Branch saved and slot moved' : 'Branch saved — no slot at that branch on this date, slot kept');
         }
         if (editForm.slot_id && editForm.slot_id !== editRow.slot_id) {
-          ops.push(adminUpdateGradingRegistrationSlot(editRow.registration_id, editForm.slot_id));
+          ops.push(() => adminUpdateGradingRegistrationSlot(editRow.registration_id, editForm.slot_id));
         }
         if (resultEditable && editForm.result !== currentResult) {
-          ops.push(adminUpdateGradingResult(editRow.registration_id, editForm.result || null));
+          ops.push(() => adminUpdateGradingResult(editRow.registration_id, editForm.result || null));
         }
         if (editForm.remark !== currentRemark) {
-          ops.push(adminUpdateGradingRemark(editRow.registration_id, editForm.remark || null));
+          ops.push(() => adminUpdateGradingRemark(editRow.registration_id, editForm.remark || null));
         }
       } else if (editRow.source === 'submission' && editRow.submission_id) {
         if (currentName !== editForm.display_name) {
-          ops.push(adminUpdateGradingSubmissionDisplayName(editRow.submission_id, editForm.display_name));
+          ops.push(() => adminUpdateGradingSubmissionDisplayName(editRow.submission_id, editForm.display_name));
         }
         if (editForm.branch_id && editForm.branch_id !== editRow.branch_id) {
-          ops.push(adminUpdateGradingSubmissionBranch(editRow.submission_id, editForm.branch_id));
+          ops.push(() => adminUpdateGradingSubmissionBranch(editRow.submission_id, editForm.branch_id));
         }
         if (editForm.slot_id && editForm.slot_id !== editRow.slot_id) {
-          ops.push(adminUpdateGradingSubmissionSlot(editRow.submission_id, editForm.slot_id));
+          ops.push(() => adminUpdateGradingSubmissionSlot(editRow.submission_id, editForm.slot_id));
         }
         if (resultEditable && editForm.result !== currentResult) {
-          ops.push(adminUpdateGradingSubmissionResult(editRow.submission_id, editForm.result || null));
+          ops.push(() => adminUpdateGradingSubmissionResult(editRow.submission_id, editForm.result || null));
         }
         if (editForm.remark !== currentRemark) {
-          ops.push(adminUpdateGradingSubmissionRemark(editRow.submission_id, editForm.remark || null));
+          ops.push(() => adminUpdateGradingSubmissionRemark(editRow.submission_id, editForm.remark || null));
         }
       }
 
       if (editRow.student_id && (editRow.certificate_name || '') !== editForm.certificate_name) {
-        ops.push(adminUpdateStudentCertificateName(editRow.student_id, editForm.certificate_name));
+        ops.push(() => adminUpdateStudentCertificateName(editRow.student_id, editForm.certificate_name));
       }
 
       if (ops.length === 0 && notes.length === 0) {
         toast.info('Nothing to update');
       } else {
-        if (ops.length) await Promise.all(ops);
+        if (ops.length) for (const op of ops) await op();
+        if (editForm.remark === 'Double Testing' && editForm.remark !== currentRemark) notes.push(await doubleTestingDestination(editRow));
         toast.success(notes.length ? notes.join(' · ') : 'Updated');
         qc.invalidateQueries({ queryKey: ['public-grading-list'] });
       }
@@ -851,6 +862,8 @@ const PublicGradingList: React.FC = () => {
     } catch (e: any) {
       toast.error(e?.message || 'Failed to update');
     } finally {
+      qc.invalidateQueries({ queryKey: ['public-grading-list'] });
+      qc.invalidateQueries({ queryKey: ['admin-grading-slots'] });
       setSavingEdit(false);
     }
   };
@@ -863,47 +876,60 @@ const PublicGradingList: React.FC = () => {
   const handleMassEditApply = async () => {
     setSavingMass(true);
     let updated = 0; let skipped = 0;
+    const failures: string[] = [];
+    const destinations: string[] = [];
     try {
       for (const r of selectedRows) {
-        const ops: Promise<unknown>[] = [];
+        const ops: (() => Promise<unknown>)[] = [];
         if (massForm.changeResult) {
           const resultEditable = resultEditableFor(r.grading_date);
           if (resultEditable) {
             if (r.source === 'registration' && r.registration_id) {
-              ops.push(adminUpdateGradingResult(r.registration_id, massForm.result || null));
+              ops.push(() => adminUpdateGradingResult(r.registration_id, massForm.result || null));
             } else if (r.source === 'submission' && r.submission_id) {
-              ops.push(adminUpdateGradingSubmissionResult(r.submission_id, massForm.result || null));
+              ops.push(() => adminUpdateGradingSubmissionResult(r.submission_id, massForm.result || null));
             }
-          }
-        }
-        if (massForm.changeSlot && massForm.slot_id) {
-          if (r.source === 'registration' && r.registration_id) {
-            ops.push(adminUpdateGradingRegistrationSlot(r.registration_id, massForm.slot_id));
-          } else if (r.source === 'submission' && r.submission_id) {
-            ops.push(adminUpdateGradingSubmissionSlot(r.submission_id, massForm.slot_id));
           }
         }
         if (massForm.changeBranch && massForm.branch_id) {
           if (r.source === 'registration' && r.registration_id) {
-            ops.push(adminUpdateGradingRegistrationBranch(r.registration_id, massForm.branch_id));
+            ops.push(() => adminUpdateGradingRegistrationBranch(r.registration_id, massForm.branch_id));
           } else if (r.source === 'submission' && r.submission_id) {
-            ops.push(adminUpdateGradingSubmissionBranch(r.submission_id, massForm.branch_id));
+            ops.push(() => adminUpdateGradingSubmissionBranch(r.submission_id, massForm.branch_id));
+          }
+        }
+        if (massForm.changeSlot && massForm.slot_id) {
+          if (r.source === 'registration' && r.registration_id) {
+            ops.push(() => adminUpdateGradingRegistrationSlot(r.registration_id, massForm.slot_id));
+          } else if (r.source === 'submission' && r.submission_id) {
+            ops.push(() => adminUpdateGradingSubmissionSlot(r.submission_id, massForm.slot_id));
           }
         }
         if (massForm.changeRemark) {
           if (r.source === 'registration' && r.registration_id) {
-            ops.push(adminUpdateGradingRemark(r.registration_id, massForm.remark || null));
+            ops.push(() => adminUpdateGradingRemark(r.registration_id, massForm.remark || null));
           } else if (r.source === 'submission' && r.submission_id) {
-            ops.push(adminUpdateGradingSubmissionRemark(r.submission_id, massForm.remark || null));
+            ops.push(() => adminUpdateGradingSubmissionRemark(r.submission_id, massForm.remark || null));
           }
         }
         if (ops.length === 0) { skipped++; continue; }
-        try { await Promise.all(ops); updated++; } catch { skipped++; }
+        try {
+          for (const op of ops) await op();
+          updated++;
+          if (massForm.changeRemark && massForm.remark === 'Double Testing') destinations.push(`${r.student_name}: ${await doubleTestingDestination(r)}`);
+        } catch (e: any) {
+          skipped++;
+          failures.push(`${r.student_name}: ${e?.message || 'Failed to update'}`);
+        }
       }
       qc.invalidateQueries({ queryKey: ['public-grading-list'] });
       toast.success(`Updated ${updated}${skipped ? ` · Skipped ${skipped}` : ''}`);
+      if (destinations.length) toast.info(destinations.join('\n'), { duration: 15000 });
+      if (failures.length) toast.error(failures.join('\n'), { duration: 20000 });
       setMassEditOpen(false);
     } finally {
+      qc.invalidateQueries({ queryKey: ['public-grading-list'] });
+      qc.invalidateQueries({ queryKey: ['admin-grading-slots'] });
       setSavingMass(false);
     }
   };

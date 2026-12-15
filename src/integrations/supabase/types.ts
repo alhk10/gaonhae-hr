@@ -9282,6 +9282,15 @@ export type Database = {
         Returns: number
       }
       _double_promotion_slot: { Args: { p_slot_id: string }; Returns: string }
+      _double_testing_slot: {
+        Args: {
+          p_belt: string
+          p_branch: string
+          p_dob: string
+          p_slot: string
+        }
+        Returns: string
+      }
       _early_base: { Args: { p_branch_id: string }; Returns: number }
       _edit_item_metadata: { Args: { it: Json }; Returns: Json }
       _external_stock_move: {
