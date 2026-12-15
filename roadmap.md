@@ -100,3 +100,8 @@
 - [x] Replace automatic slot creation with same-term ±10-day eligible selection and refusal when none exists
 - [x] Sequence edit saves and show actual destinations and Mass edit failures
 - [x] Run rollback regression tests and staff screen checks without moving real students (screen checks used simulated responses)
+
+## Uncollected Uniforms, Guards & Accessories (15/12/2026)
+- [x] Show invoice number and product name, size, colour and quantity on Summary orders
+- [x] Add Collect using the existing verification, variant, date and signature rules
+- [x] Run formatter tests and desktop/mobile browser checks without collecting a real order

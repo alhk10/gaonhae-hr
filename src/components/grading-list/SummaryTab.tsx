@@ -8,7 +8,7 @@ import GradingOverridesList from '@/components/common/GradingOverridesList';
 import DiscountOverridesList from '@/components/common/DiscountOverridesList';
 import PaymentShortageList from '@/components/common/PaymentShortageList';
 import React, { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -21,7 +21,14 @@ import { formatDateTime } from '@/utils/dateFormat';
 import { getPublicGradingList, getPendingGradingSubmissionMeta, getPublicBranches, getPublicStudentCountsByMonth } from '@/services/gradingPaymentSubmissionService';
 import { getPublicCompetitionList } from '@/services/competitionPaymentSubmissionService';
 import { getPublicSeminarList } from '@/services/seminarPaymentSubmissionService';
-import { listGuardsPurchases } from '@/services/guardsPurchaseService';
+import {
+  isVariantSelectionComplete,
+  listGuardsPurchases,
+  setGuardsCollected,
+  type GuardsPurchaseRow,
+} from '@/services/guardsPurchaseService';
+import { guardsOrderDisplayLines } from '@/utils/guardsOrderDisplay';
+import { useAuth } from '@/contexts/AuthContext';
 import { getSchoolFeesList } from '@/services/schoolFeesSubmissionService';
 import PendingApprovalsSection from '@/components/grading-list/PendingApprovalsSection';
 
@@ -30,6 +37,8 @@ import SummaryApprovalRow from './SummaryApprovalRow';
 import PendingCertificatesCard from '@/components/conversion/PendingCertificatesCard';
 import StudentProfileDialog from './StudentProfileDialog';
 import InvoiceDetailDialog from './InvoiceDetailDialog';
+import InvoiceNumberButton from './InvoiceNumberButton';
+import GuardsCollectDialog from './GuardsCollectDialog';
 
 const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -113,6 +122,8 @@ const DrillCell: React.FC<{
 };
 
 const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchId, canApprove, onDrill, onStudentDrill }) => {
+  const qc = useQueryClient();
+  const { user } = useAuth();
   const { data: shortageRows = [] } = useQuery({
     queryKey: ['payment-shortages', 'access'],
     queryFn: async () => {
@@ -188,6 +199,7 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
 
   const [profileId, setProfileId] = useState<string | null>(null);
   const [invoiceView, setInvoiceView] = useState<{ id: string; number?: string | null } | null>(null);
+  const [collectRow, setCollectRow] = useState<GuardsPurchaseRow | null>(null);
   const [typeFilter, setTypeFilter] = useState<ApprovalType | 'all'>('all');
 
   const studentCountTable = useMemo(() => {
@@ -251,16 +263,30 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
         const st = (r.sale_status || '').toLowerCase();
         return !r.collected && st !== 'rejected' && st !== 'cancelled';
       })
-      .map((r) => ({
-        id: r.id,
-        at: r.created_at,
-        name: rowName(r),
-        branch: branchNameById.get(r.branch_id) ?? NO_BRANCH,
-        items: (Array.isArray(r.items) ? r.items : [])
-          .map((it: any) => `${it.name || it.product_name || 'Item'}${it.qty > 1 ? ` ×${it.qty}` : ''}`)
-          .join(', '),
-        amount: Number(r.total || 0),
-      }))
+      .map((r) => {
+        const items = Array.isArray(r.items) ? r.items : [];
+        const variantsComplete = isVariantSelectionComplete(items, r.gender, r.variant_selections);
+        const verified = (r.sale_status || '').toLowerCase() === 'verified';
+        return {
+          id: r.id,
+          row: r,
+          at: r.created_at,
+          name: rowName(r),
+          branch: branchNameById.get(r.branch_id) ?? NO_BRANCH,
+          invoiceId: r.invoice_id,
+          invoiceNumber: r.invoice_number,
+          lines: guardsOrderDisplayLines(items, r.gender, r.variant_selections),
+          amount: Number(r.total || 0),
+          canCollect: verified && variantsComplete,
+          collectionHint: !verified && !variantsComplete
+            ? 'Verify and select variants first'
+            : !verified
+              ? 'Verify first'
+              : !variantsComplete
+                ? 'Select variants first'
+                : null,
+        };
+      })
       .filter((r) => !lockedBranchName || r.branch === lockedBranchName)
       .sort((a, b) => (a.at || '').localeCompare(b.at || ''));
     return { rows, amount: rows.reduce((s, r) => s + r.amount, 0) };
@@ -426,12 +452,12 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
         </div>
       )}
 
-      {/* 3. Uncollected guards */}
-      <Card>
+      {/* 3. Uncollected uniforms, guards and accessories */}
+      <Card data-testid="uncollected-orders-card">
         <CardHeader className="pb-2">
           <CardTitle className="text-base flex items-center gap-2 flex-wrap">
             <PackageOpen className="h-4 w-4" />
-            Uncollected guards
+            Uncollected Uniforms, Guards &amp; Accessories
             <Badge variant={uncollected.rows.length > 0 ? 'destructive' : 'secondary'} className="text-[10px]">
               {uncollected.rows.length}
             </Badge>
@@ -442,19 +468,59 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
         </CardHeader>
         <CardContent className="p-3 pt-0">
           {uncollected.rows.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-4 text-center">All guards orders collected.</p>
+            <p className="text-sm text-muted-foreground py-4 text-center">All uniform, guard and accessory orders have been collected.</p>
           ) : (
             <ul className="divide-y max-h-[420px] overflow-y-auto">
               {uncollected.rows.map((r) => (
-                <li key={r.id} className="py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm">
-                  <span className="text-muted-foreground w-[120px] shrink-0">{r.at ? formatDateTime(r.at) : '—'}</span>
-                  <span className="font-medium min-w-[140px] break-words">{r.name}</span>
-                  <span className="text-muted-foreground">{r.branch}</span>
-                  <span className="flex-1 min-w-[160px] text-muted-foreground break-words">{r.items}</span>
-                  <span className="w-[72px] text-right">{money(r.amount)}</span>
-                  <Button size="sm" variant="ghost" className="h-7 text-xs text-primary" onClick={() => onDrill?.('guards', r.branch, 'uncollected')}>
-                    Open
-                  </Button>
+                <li key={r.id} className="py-2 flex flex-wrap items-start gap-x-3 gap-y-1 text-xs sm:text-sm">
+                  <span className="text-muted-foreground w-[120px] shrink-0 pt-0.5">{r.at ? formatDateTime(r.at) : '—'}</span>
+                  <div className="min-w-[140px] break-words">
+                    <div className="font-medium">{r.name}</div>
+                    <InvoiceNumberButton
+                      invoiceId={r.invoiceId}
+                      invoiceNumber={r.invoiceNumber}
+                      onOpen={(id, number) => setInvoiceView({ id, number })}
+                      className="mt-0.5 block text-[10px]"
+                    />
+                  </div>
+                  <span className="text-muted-foreground pt-0.5">{r.branch}</span>
+                  <div className="flex-1 min-w-[220px] space-y-1.5">
+                    {r.lines.map((line) => (
+                      <div key={line.key} className="break-words">
+                        <div className="font-medium text-foreground">{line.name}</div>
+                        <div className="text-[11px] text-muted-foreground">
+                          {[
+                            line.size ? `Size ${line.size}` : null,
+                            line.color ? `Colour ${line.color}` : null,
+                            line.gender ? `Gender ${line.gender}` : null,
+                            `Qty ${line.quantity}`,
+                          ].filter(Boolean).join(' · ')}
+                        </div>
+                        {line.missing.length > 0 && (
+                          <div className="text-[10px] text-amber-700">{line.missing.join(' and ')} needed</div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <span className="w-[72px] text-right pt-0.5">{money(r.amount)}</span>
+                  <div className="ml-auto flex flex-col items-end gap-0.5">
+                    <div className="flex items-center gap-1">
+                      <Button size="sm" variant="ghost" className="h-7 text-xs text-primary" onClick={() => onDrill?.('guards', r.branch, 'uncollected')}>
+                        Open
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs"
+                        disabled={!r.canCollect}
+                        title={r.collectionHint || 'Mark order as collected'}
+                        onClick={() => setCollectRow(r.row)}
+                      >
+                        Collect
+                      </Button>
+                    </div>
+                    {r.collectionHint && <span className="text-[10px] text-amber-700">{r.collectionHint}</span>}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -546,6 +612,16 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
         invoiceNumber={invoiceView?.number ?? null}
         open={!!invoiceView}
         onOpenChange={(o) => !o && setInvoiceView(null)}
+      />
+      <GuardsCollectDialog
+        row={collectRow}
+        onOpenChange={(o) => !o && setCollectRow(null)}
+        onSave={async (collectedAt, signature) => {
+          if (!collectRow) return;
+          await setGuardsCollected(collectRow.id, true, user?.email || 'staff', { collectedAt, signatureUrl: signature });
+          setCollectRow(null);
+          await qc.invalidateQueries({ queryKey: ['guards-purchases'] });
+        }}
       />
     </div>
   );
