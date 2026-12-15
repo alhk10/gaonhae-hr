@@ -1,0 +1,1 @@
+ALTER FUNCTION public.get_submission_deletion_request_context(uuid[]) SECURITY INVOKER;

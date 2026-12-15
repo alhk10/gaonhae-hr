@@ -108,6 +108,27 @@ export const getPendingSubmissionDeletionRequests = async (): Promise<Submission
   return (data || []) as SubmissionDeletionRequest[];
 };
 
+export interface SubmissionDeletionRequestContext {
+  request_id: string;
+  student_id: string | null;
+  invoice_id: string | null;
+  invoice_number: string | null;
+  invoice_status: string | null;
+  invoice_total: number | null;
+  invoice_paid: number | null;
+  invoice_balance: number | null;
+  branch_name: string | null;
+  details: Record<string, any> | null;
+}
+
+/** Superadmin: live student, invoice and source details for deletion requests. */
+export const getSubmissionDeletionRequestContext = async (ids: string[]): Promise<SubmissionDeletionRequestContext[]> => {
+  if (ids.length === 0) return [];
+  const { data, error } = await db.rpc('get_submission_deletion_request_context', { p_ids: ids });
+  if (error) throw new Error(error.message);
+  return (data || []) as SubmissionDeletionRequestContext[];
+};
+
 export const getPendingSubmissionDeletionRequestsCount = async (): Promise<number> => {
   const { count, error } = await db
     .from('submission_deletion_requests')

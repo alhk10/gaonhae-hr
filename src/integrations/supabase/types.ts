@@ -12699,6 +12699,21 @@ export type Database = {
           monthly_threshold_hours: number
         }[]
       }
+      get_submission_deletion_request_context: {
+        Args: { p_ids: string[] }
+        Returns: {
+          branch_name: string
+          details: Json
+          invoice_balance: number
+          invoice_id: string
+          invoice_number: string
+          invoice_paid: number
+          invoice_status: string
+          invoice_total: number
+          request_id: string
+          student_id: string
+        }[]
+      }
       get_submission_edit_request_context: {
         Args: { p_ids: string[] }
         Returns: {

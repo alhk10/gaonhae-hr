@@ -107,3 +107,7 @@
 - [x] Run formatter tests and desktop/mobile browser checks without collecting a real order
 - [x] Highlight uncollected orders amber after one week and red after three weeks with text labels
 - [x] Test exact age boundaries and desktop/mobile presentation without changing orders
+
+## Transaction Delete Request details (15/12/2026)
+- [x] Show live transaction, branch and invoice totals with clickable student and invoice links
+- [x] Verify every source type, fallbacks, desktop/mobile links and unchanged approval behaviour

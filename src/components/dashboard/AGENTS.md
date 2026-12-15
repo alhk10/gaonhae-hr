@@ -1,1 +1,2 @@
 - Correction cards: `correctionChanges` mirrors `approve_submission_edit_request`; current values come from `get_submission_edit_request_context`.
+- Transaction deletion cards read live student/invoice/source facts through `get_submission_deletion_request_context` and open records through `ApprovalLinks`; never copy those facts onto requests or change the approval deletion paths for display work.

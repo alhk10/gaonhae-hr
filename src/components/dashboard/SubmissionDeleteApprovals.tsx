@@ -17,10 +17,13 @@ import { formatDateTime } from '@/utils/dateFormat';
 import { formatCurrency } from '@/utils/currencyUtils';
 import {
   getPendingSubmissionDeletionRequests,
+  getSubmissionDeletionRequestContext,
   approveSubmissionDeletionRequest,
   rejectSubmissionDeletionRequest,
   SOURCE_LABELS,
 } from '@/services/submissionDeletionRequestService';
+import { StudentLink, InvoiceLink } from '@/components/common/approvals/ApprovalLinks';
+import { submissionDeletionDetailLines } from '@/utils/submissionDeletionDetails';
 import {
   getPendingSubmissionEditRequests,
   approveSubmissionEditRequest,
@@ -51,6 +54,15 @@ const SubmissionDeleteApprovalsCard: React.FC = () => {
     staleTime: 30_000,
     refetchInterval: 60_000,
   });
+
+  const requestIds = requests.map((r) => r.id);
+  const { data: contexts = [], isLoading: contextLoading, error: contextError } = useQuery({
+    queryKey: ['pending-submission-deletion-requests', 'context', requestIds],
+    queryFn: () => getSubmissionDeletionRequestContext(requestIds),
+    enabled: requestIds.length > 0,
+    staleTime: 30_000,
+  });
+  const contextById = new Map(contexts.map((c) => [c.request_id, c]));
 
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ['pending-submission-deletion-requests'] });
@@ -104,47 +116,85 @@ const SubmissionDeleteApprovalsCard: React.FC = () => {
         {isLoading ? (
           <Skeleton className="h-20 w-full" />
         ) : (
-          requests.map((r) => (
-            <div key={r.id} className="rounded border p-2 space-y-1 text-xs">
-              <div className="flex flex-wrap items-center gap-1">
-                <Badge variant="outline" className="text-[10px]">{SOURCE_LABELS[r.source]}</Badge>
-                <span className="font-medium">{r.student_name || 'Unnamed'}</span>
-                {r.reference_number && (
-                  <span className="font-mono text-muted-foreground">{r.reference_number}</span>
+          requests.map((r) => {
+            const ctx = contextById.get(r.id);
+            const badge = ctx?.invoice_id ? invoiceBadge(ctx.invoice_status, ctx.invoice_balance) : null;
+            const detailLines = submissionDeletionDetailLines(r.source, ctx?.details);
+            return (
+              <div key={r.id} className="rounded border p-2 space-y-1 text-xs" data-testid={`deletion-request-${r.id}`}>
+                <div className="flex flex-wrap items-center gap-1">
+                  <Badge variant="outline" className="text-[10px]">{SOURCE_LABELS[r.source]}</Badge>
+                  <StudentLink
+                    name={r.student_name || 'Unnamed'}
+                    studentId={ctx?.student_id}
+                    invoiceId={ctx?.invoice_id}
+                    className="font-medium"
+                  />
+                  {r.reference_number && (
+                    <span className="font-mono text-muted-foreground">{r.reference_number}</span>
+                  )}
+                  {r.amount != null && <span className="text-muted-foreground">{formatCurrency(r.amount)}</span>}
+                </div>
+                {contextLoading ? (
+                  <div className="text-muted-foreground">Loading transaction details…</div>
+                ) : contextError ? (
+                  <div className="text-amber-700">Transaction details could not be loaded.</div>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
+                      <span>Invoice:</span>
+                      {ctx?.invoice_id ? (
+                        <InvoiceLink invoiceId={ctx.invoice_id} invoiceNumber={ctx.invoice_number} />
+                      ) : (
+                        <span>No linked invoice</span>
+                      )}
+                      {badge && <Badge variant="outline" className={`text-[10px] ${badge.cls}`}>{badge.label}</Badge>}
+                    </div>
+                    {ctx?.invoice_id && (
+                      <div className="text-muted-foreground">
+                        Invoice total {formatCurrency(Number(ctx.invoice_total || 0))}
+                        {' · '}Paid {formatCurrency(Number(ctx.invoice_paid || 0))}
+                        {' · '}Balance {formatCurrency(Number(ctx.invoice_balance || 0))}
+                      </div>
+                    )}
+                    {ctx?.branch_name && <div className="text-muted-foreground">Branch: {ctx.branch_name}</div>}
+                    {detailLines.map((line, index) => (
+                      <div key={`${index}-${line}`} className="text-muted-foreground break-words">{line}</div>
+                    ))}
+                  </>
                 )}
-                {r.amount != null && <span className="text-muted-foreground">{formatCurrency(r.amount)}</span>}
+                <div className="text-muted-foreground">
+                  Reason: {r.reason || '—'}
+                </div>
+                <div className="text-[11px] text-muted-foreground">
+                  Requested {formatDateTime(r.created_at)}
+                  {r.requested_by ? ` by ${r.requested_by}` : ''}
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    className="h-7 text-xs"
+                    disabled={approve.isPending}
+                    onClick={() => {
+                      if (confirm('Approve and permanently delete this record?')) approve.mutate(r.id);
+                    }}
+                  >
+                    <Check className="w-3 h-3 mr-1" /> Approve
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs"
+                    disabled={reject.isPending}
+                    onClick={() => reject.mutate(r.id)}
+                  >
+                    <X className="w-3 h-3 mr-1" /> Reject
+                  </Button>
+                </div>
               </div>
-              <div className="text-muted-foreground">
-                Reason: {r.reason || '—'}
-              </div>
-              <div className="text-[11px] text-muted-foreground">
-                Requested {formatDateTime(r.created_at)}
-                {r.requested_by ? ` by ${r.requested_by}` : ''}
-              </div>
-              <div className="flex gap-2 pt-1">
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  className="h-7 text-xs"
-                  disabled={approve.isPending}
-                  onClick={() => {
-                    if (confirm('Approve and permanently delete this record?')) approve.mutate(r.id);
-                  }}
-                >
-                  <Check className="w-3 h-3 mr-1" /> Approve
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 text-xs"
-                  disabled={reject.isPending}
-                  onClick={() => reject.mutate(r.id)}
-                >
-                  <X className="w-3 h-3 mr-1" /> Reject
-                </Button>
-              </div>
-            </div>
-          ))
+            );
+          })
         )}
       </CardContent>
     </Card>
