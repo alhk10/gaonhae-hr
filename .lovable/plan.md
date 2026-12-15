@@ -1,15 +1,16 @@
-# Uncollected Uniforms & Guards
+# Uncollected Uniforms, Guards & Accessories
 
 ## Summary card
 
-- Rename “Uncollected guards” to “Uncollected Uniforms & Guards” and update the empty message to use the same wording.
+- Rename “Uncollected guards” to “Uncollected Uniforms, Guards & Accessories” and update the empty message to use the same wording.
+- Show the linked invoice number on every order that has one, using the existing invoice number returned with the purchase; show a dash only when no invoice is linked.
 - Keep the existing date, student, branch, amount, count, total and Open action.
 - Replace the generic “Item” text with one readable line per ordered product showing:
   - Product name.
   - Size, when required or selected.
   - Colour, when required or selected; limited-edition `design` values are shown as colour.
   - Quantity, including quantities greater than one.
-- Include regular uniforms and guards, staff-invoice orders and limited-edition products. For packaged guards, show the selected size/colour for each component rather than losing those details at package level.
+- Include uniforms, guards, accessories, staff-invoice orders and limited-edition products. For packaged guards, show the selected size/colour for each component rather than losing those details at package level.
 - Mark missing required variants clearly instead of displaying them as if they were selected.
 
 ## Collect action
@@ -32,7 +33,7 @@
 ## Verification
 
 - Run the formatter tests and the project checks.
-- In the running app, check the Summary card with real uncollected limited-edition and uniform/guard orders: product names, sizes, colours and quantities must be visible instead of “Item”.
+- In the running app, check the Summary card with real uncollected limited-edition, uniform, guard and accessory orders: invoice numbers, product names, sizes, colours and quantities must be visible instead of “Item”.
 - Check desktop and mobile layouts, including multiple products and long product names.
 - Open Collect from the summary and verify the date/signature window; confirm ineligible orders explain what is missing.
 - Exercise a successful collection without altering an existing real order by using a controlled test/stubbed response, then confirm the row, badge count and total refresh correctly.
