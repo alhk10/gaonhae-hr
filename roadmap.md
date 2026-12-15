@@ -111,3 +111,8 @@
 ## Transaction Delete Request details (15/12/2026)
 - [x] Show live transaction, branch and invoice totals with clickable student and invoice links
 - [x] Verify every source type, fallbacks, desktop/mobile links and unchanged approval behaviour
+
+## Pay Membership Fees in /hello (15/12/2026)
+- [x] Show Pay Membership Fees under Pay Term Fees for unpaid 2027 memberships, including before Term 1
+- [x] Reopen existing unpaid/partial invoices and prevent duplicate membership invoices
+- [x] Run membership-state tests, rollback database checks and desktop/mobile browser checks without real payments

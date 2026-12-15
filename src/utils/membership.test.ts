@@ -1,4 +1,4 @@
-import { helloCartTotals, membershipPrice, membershipPriceFlag, staffInvoiceTotals, sgMembershipIncluded } from './membership';
+import { helloCartTotals, membershipPrice, membershipPriceFlag, membershipPaymentAction, staffInvoiceTotals, sgMembershipIncluded } from './membership';
 const ends = ['2027-03-25', '2027-06-25', '2027-09-24', '2027-12-17'];
 const eq = (n: string, a: unknown, b: unknown) => { if (a !== b) throw new Error(`${n}: expected ${b}, got ${a}`); };
 eq('basic before 2027 is $40', membershipPrice('basic', ends, '2026-12-20'), 40);
@@ -35,3 +35,13 @@ eq('Morley not treated as SG membership', sgMembershipIncluded(basic, 'Australia
 eq('ordinary product still exclusive', staffInvoiceTotals([{ amount: 40 }], .09, false, 'Singapore').total, 43.6);
 eq('wrong membership year not forced', sgMembershipIncluded({ ...basic, membership_year: 2026 }, 'Singapore'), false);
 console.log('staff membership GST tests passed');
+
+const membershipOptions = [{ tier: 'basic' as const, price: 40, product_id: 'membership-basic' }];
+eq('no membership state hides the button', membershipPaymentAction().kind, 'hidden');
+eq('paid membership hides the button', membershipPaymentAction({ eligible: false, needs_payment: true, paid: true, options: membershipOptions }).kind, 'hidden');
+eq('exempt student hides the button', membershipPaymentAction({ eligible: false, needs_payment: true, exempt: true, options: membershipOptions }).kind, 'hidden');
+eq('prompt eligibility alone does not show the button', membershipPaymentAction({ eligible: true, needs_payment: false, options: membershipOptions }).kind, 'hidden');
+eq('new membership offers tier choices', membershipPaymentAction({ eligible: true, needs_payment: true, options: membershipOptions }).kind, 'choose');
+eq('unpaid membership reopens its invoice', JSON.stringify(membershipPaymentAction({ eligible: false, needs_payment: true, open_invoice_id: 'invoice-1' })), JSON.stringify({ kind: 'open', invoiceId: 'invoice-1' }));
+eq('missing tiers do not open an empty choice', membershipPaymentAction({ eligible: true, needs_payment: true, options: [] }).kind, 'hidden');
+console.log('membership payment action tests passed');

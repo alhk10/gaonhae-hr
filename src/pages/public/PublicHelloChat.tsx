@@ -91,7 +91,7 @@ import HelloNoticesPopup from '@/components/hello/HelloNoticesPopup';
 import LimitedEditionPopup from '@/components/hello/LimitedEditionPopup';
 import MembershipPopup from '@/components/hello/MembershipPopup';
 import MembershipChoiceDialog, { type MembershipOption } from '@/components/hello/MembershipChoiceDialog';
-import { helloCartTotals, type MembershipTier } from '@/utils/membership';
+import { helloCartTotals, membershipPaymentAction, type HelloMembershipOffer, type MembershipTier } from '@/utils/membership';
 import { getPublicLimitedEditions } from '@/services/limitedEditionService';
 import { HelloHomeScreenPrompt, HelloNotificationButton } from '@/components/hello/HelloAppExtras';
 
@@ -509,7 +509,7 @@ const PublicHelloChat: React.FC = () => {
     queryFn: async () => {
       const { data, error } = await (supabase as any).rpc('hello_membership_offer', { p_session_id: sessionId, p_student_id: matched!.id });
       if (error) throw error;
-      return data as { eligible: boolean; options?: MembershipOption[] };
+      return data as HelloMembershipOffer;
     },
     // Wait until the visit is tied to the student; asking earlier is refused and the prompt would be skipped.
     enabled: !!sessionId && !!matched?.id && sessionLinked,
@@ -524,9 +524,10 @@ const PublicHelloChat: React.FC = () => {
       return !!(r.data ?? membershipOffer)?.eligible;
     } catch { return !!membershipOffer?.eligible; }
   };
-  const [membershipAsk, setMembershipAsk] = useState<null | { kind: 'invoices'; invoices: ChatInvoice[] } | { kind: 'fees'; withSchedule: boolean }>(null);
+  const [membershipAsk, setMembershipAsk] = useState<null | { kind: 'standalone' } | { kind: 'invoices'; invoices: ChatInvoice[] } | { kind: 'fees'; withSchedule: boolean }>(null);
   const [membershipSaving, setMembershipSaving] = useState(false);
   const membershipPromptAllowed = !!membershipOffer?.eligible && !!matched?.id;
+  const membershipAction = membershipPaymentAction(membershipOffer);
   const { data: pastInvoices, isLoading: pastInvoicesLoading, refetch: refetchPastInvoices } = useQuery({
     queryKey: ['hello-past-invoices', sessionId, matched?.id],
     queryFn: () => getChatInvoices(sessionId!, matched!.id),
@@ -1410,6 +1411,7 @@ const PublicHelloChat: React.FC = () => {
       prepayRef.current = null;
       payMembershipRef.current = null;
       void refetchMembershipOffer();
+      void queryClient.invalidateQueries({ queryKey: ['hello-membership'] });
       if (payInvProofFile) void scanStoredPayments({ invoiceIds: paying.map((i) => i.id) });
       toast.success('Thank you for your payment. Your payment will be verified by our staff.');
       setLastTxn({
@@ -1675,6 +1677,35 @@ const PublicHelloChat: React.FC = () => {
     void refetchMembershipOffer();
     openTermFees();
   };
+  const startPayMembership = async () => {
+    if (!sessionId || !matched?.id || membershipSaving) return;
+    setMembershipSaving(true);
+    try {
+      const refreshed = await refetchMembershipOffer();
+      const action = membershipPaymentAction(refreshed.data ?? membershipOffer);
+      if (action.kind === 'hidden') {
+        toast.info('Annual membership is not currently available for this student.');
+        return;
+      }
+      if (action.kind === 'choose') {
+        setMembershipAsk({ kind: 'standalone' });
+        return;
+      }
+      const fresh = await getChatInvoices(sessionId, matched.id);
+      const invoice = fresh.invoices.find(i => i.id === action.invoiceId);
+      if (!invoice || Number(invoice.balance_due) <= 0.009) {
+        await refetchMembershipOffer();
+        queryClient.invalidateQueries({ queryKey: ['hello-past-invoices'] });
+        toast.info('This membership has already been paid.');
+        return;
+      }
+      openPayInvoices([invoice]);
+    } catch (e: any) {
+      toast.error(e?.message || 'Could not open membership payment');
+    } finally {
+      setMembershipSaving(false);
+    }
+  };
   const handleMembershipPick = async (tier: MembershipTier) => {
     const ask = membershipAsk; if (!ask || !sessionId || !matched?.id) return;
     if (ask.kind === 'fees') {
@@ -1685,9 +1716,36 @@ const PublicHelloChat: React.FC = () => {
       handleFeesContinue(ask.withSchedule, true);
       return;
     }
+    const version = navigationVersion.current;
+    if (ask.kind === 'standalone') {
+      setMembershipSaving(true);
+      try {
+        const { data: added, error } = await (supabase as any).rpc('hello_add_membership', {
+          p_session_id: sessionId, p_student_id: matched.id, p_tier: tier,
+        });
+        if (error) { toast.error(error.message || 'Could not add membership'); return; }
+        const [fresh] = await Promise.all([
+          getChatInvoices(sessionId, matched.id),
+          refetchMembershipOffer(),
+        ]);
+        queryClient.invalidateQueries({ queryKey: ['hello-past-invoices'] });
+        queryClient.invalidateQueries({ queryKey: ['hello-membership'] });
+        setMembershipAsk(null);
+        if (version !== navigationVersion.current) return;
+        const invoice = fresh.invoices.find(i => i.id === added?.invoice_id);
+        if (!invoice) { toast.error('Membership invoice was created but could not be opened'); return; }
+        toast.success(`Membership invoice ${invoice.invoice_number} ${added?.existing ? 'reopened' : 'created'}`);
+        openPayInvoices([invoice]);
+      } catch (e: any) {
+        toast.error(e?.message || 'Could not add membership');
+      } finally {
+        setMembershipSaving(false);
+      }
+      return;
+    }
+    if (ask.kind !== 'invoices') return;
     const target = ask.invoices.find(is2027ClassInvoice);
     if (!target) { setMembershipAsk(null); openPayInvoices(ask.invoices); return; }
-    const version = navigationVersion.current;
     setMembershipSaving(true);
     const { data: added, error } = await (supabase as any).rpc('hello_add_membership_to_invoice', {
       p_session_id: sessionId, p_student_id: matched.id, p_invoice_id: target.id, p_tier: tier,
@@ -1712,6 +1770,7 @@ const PublicHelloChat: React.FC = () => {
   const handleMembershipLater = () => {
     const ask = membershipAsk; if (!ask) return;
     setMembershipAsk(null);
+    if (ask.kind === 'standalone') return;
     if (ask.kind === 'fees') handleFeesContinue(ask.withSchedule, true);
     else openPayInvoices(ask.invoices);
   };
@@ -1964,6 +2023,16 @@ const PublicHelloChat: React.FC = () => {
                       </Button>
                     );
                   })()}
+                  {membershipAction.kind !== 'hidden' && (
+                    <Button
+                      onClick={startPayMembership}
+                      disabled={membershipSaving}
+                      variant="outline"
+                      className="w-full h-11 justify-between"
+                    >
+                      Pay Membership Fees <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  )}
                   {limitedEditions.length > 0 && (
                     <Button onClick={() => setLeOpenSignal((n) => n + 1)} variant="outline" className="w-full h-11 justify-between">
                       Order Limited Edition Products <ArrowRight className="h-4 w-4" />

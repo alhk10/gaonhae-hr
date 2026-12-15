@@ -9,6 +9,29 @@ export const MEMBERSHIP_TIERS: { tier: MembershipTier; label: string; price: num
   { tier: 'platinum', label: 'Platinum', price: 200, lessons: 4, perk: 'Basic + 4 private lessons within the year' },
 ];
 
+export interface HelloMembershipOffer {
+  eligible: boolean;
+  needs_payment?: boolean;
+  paid?: boolean;
+  exempt?: boolean;
+  open_invoice_id?: string;
+  open_invoice_number?: string;
+  open_balance_due?: number;
+  options?: { tier: MembershipTier; price: number; product_id?: string; product_name?: string }[];
+}
+
+export type MembershipPaymentAction =
+  | { kind: 'hidden' }
+  | { kind: 'choose' }
+  | { kind: 'open'; invoiceId: string };
+
+/** The menu's payment action is separate from `eligible`, which controls the checkout prompt. */
+export const membershipPaymentAction = (offer?: HelloMembershipOffer | null): MembershipPaymentAction => {
+  if (!offer || offer.paid || offer.exempt || offer.needs_payment !== true) return { kind: 'hidden' };
+  if (offer.open_invoice_id) return { kind: 'open', invoiceId: offer.open_invoice_id };
+  return offer.options?.length ? { kind: 'choose' } : { kind: 'hidden' };
+};
+
 /** Basic is $10 per 2027 term not yet ended (max $40); other tiers are full price. */
 export const membershipPrice = (tier: MembershipTier, termEnds: string[], todayIso: string): number => {
   const t = MEMBERSHIP_TIERS.find((x) => x.tier === tier);
