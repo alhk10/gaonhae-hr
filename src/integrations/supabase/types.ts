@@ -9274,6 +9274,7 @@ export type Database = {
       }
       _double_promotion_slot: { Args: { p_slot_id: string }; Returns: string }
       _early_base: { Args: { p_branch_id: string }; Returns: number }
+      _edit_item_metadata: { Args: { it: Json }; Returns: Json }
       _external_stock_move: {
         Args: { p_by: string; p_invoice: string; p_sign: number }
         Returns: undefined
@@ -10903,6 +10904,10 @@ export type Database = {
           p_password: string
         }
         Returns: string
+      }
+      admin_recalc_invoice: {
+        Args: { p_invoice_id: string }
+        Returns: undefined
       }
       admin_refund_line_items: {
         Args: { p_item_ids: string[]; p_quantities?: Json; p_reason: string }

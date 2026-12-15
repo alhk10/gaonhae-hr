@@ -6,6 +6,7 @@ import {
   recalcInvoiceEditLine,
   savedLineTaxInclusive,
   staffExclusiveLineAfterDiscounts,
+  editItemMetadata,
 } from './invoiceEditLine';
 
 // INV-202612-0380: prepaid Term 1 class, membership and two linked discounts.
@@ -111,3 +112,21 @@ const netPriced = { quantity: 12, unit_price: 46.25, tax_amount: 49.95, total_am
 assert.deepEqual(inferInvoiceEditDiscount(netPriced, false), { discount_type: 'percentage', discount_value: 0 }, 'a note that was never applied is not taken off again');
 
 console.log('invoiceEditLine tests passed');
+
+// INV-202611-0203: an approved edit changed the discount to 26.52 but the note still said 10.
+const staleNote = { quantity: 12, unit_price: 41.25, tax_amount: 42.17, total_amount: 510.65, metadata: { line_discount: { type: 'amount', value: 10 }, term_id: 't4' } };
+const staleDiscount = inferInvoiceEditDiscount(staleNote, false);
+assert.deepEqual(staleDiscount, { discount_type: 'amount', discount_value: 26.52 }, 'a stale note yields the discount actually charged');
+const staleTotals = invoiceEditTotals([{ ...staleNote, tax_inclusive: false, ...staleDiscount }], false);
+assert.equal(Math.round(staleTotals.total * 100) / 100, 510.65, 'opening and saving an untouched stale line keeps its total');
+assert.equal(staleTotals.tax, 42.17);
+// The corrected invoice: 12 x 41.25 less 10 = 485, GST on top 43.65, total 528.65.
+const corrected = recalcInvoiceEditLine({ quantity: 12, unit_price: 41.25, tax_amount: 0, total_amount: 0, discount_type: 'amount' as const, discount_value: 10, metadata: {} }, 9, false);
+assert.equal(corrected.tax_amount, 43.65);
+assert.equal(corrected.total_amount, 528.65);
+// INV-202610-0201: note said 150.80, charged discount is 20.
+assert.deepEqual(inferInvoiceEditDiscount({ quantity: 12, unit_price: 41.25, tax_amount: 42.75, total_amount: 517.75, metadata: { line_discount: { discount_type: 'amount', discount_value: 150.8 } } }, false), { discount_type: 'amount', discount_value: 20 });
+// A matching note is still used as saved.
+assert.deepEqual(inferInvoiceEditDiscount({ quantity: 12, unit_price: 41.25, tax_amount: 43.65, total_amount: 528.65, metadata: { line_discount: { type: 'amount', value: 10 } } }, false), { discount_type: 'amount', discount_value: 10 });
+assert.deepEqual(editItemMetadata({ metadata: { term_id: 't', line_discount: { type: 'amount', value: 10 } }, discount_type: 'amount', discount_value: 26.52 }), { term_id: 't', line_discount: { type: 'amount', value: 26.52 } });
+assert.equal(editItemMetadata({ metadata: { line_discount: { type: 'amount', value: 10 } }, discount_type: 'amount', discount_value: 0 }), null);

@@ -1,3 +1,4 @@
+import { editItemMetadata } from '@/utils/invoiceEditLine';
 import { StudentLink, InvoiceLink } from '@/components/common/approvals/ApprovalLinks';
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -195,7 +196,7 @@ const InvoiceActionApprovals: React.FC = () => {
             tax_amount: item.tax_amount,
             total_amount: item.total_amount,
             size_variant: item.size_variant || null,
-            metadata: item.metadata || null,
+            metadata: editItemMetadata(item),
             updated_at: new Date().toISOString(),
           }).eq('id', item.id).eq('invoice_id', request.invoice_id);
           if (error) throw error;
@@ -211,7 +212,7 @@ const InvoiceActionApprovals: React.FC = () => {
           tax_amount: item.tax_amount,
           total_amount: item.total_amount,
           size_variant: item.size_variant || null,
-          metadata: item.metadata || null,
+          metadata: editItemMetadata(item),
         }));
         if (newItems.length > 0) {
           const { error } = await supabase.from('invoice_items').insert(newItems);
@@ -226,6 +227,8 @@ const InvoiceActionApprovals: React.FC = () => {
           updated_at: new Date().toISOString(),
         }).eq('id', request.invoice_id);
         if (invoiceError) throw invoiceError;
+        // Status always follows the balance after an approved edit.
+        { const { error } = await (supabase as any).rpc('admin_recalc_invoice', { p_invoice_id: request.invoice_id }); if (error) throw error; }
 
         if (requestData?.convertOverpaymentToCredit) {
           const { data: { user } } = await supabase.auth.getUser();

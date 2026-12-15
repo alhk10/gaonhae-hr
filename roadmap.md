@@ -75,3 +75,9 @@
 - [x] Step back to the recognised student menu; another Back refreshes and clears
 - [x] Share browser and on-screen Back, preserve payment cleanup and discard stale responses
 - [x] Run navigation tests and browser checks, including delayed unpaid adjustment restoration (test student and simulated responses; no real payment submitted)
+
+## Invoice status follows the balance (15/12/2026)
+- [x] Database rule: never Paid / Paid & Verified while payments are short; School Fees Verify and edits recalculate
+- [x] Edit window trusts saved totals over a stale discount note; approved edits store the new discount
+- [x] Corrected INV-202611-0203 (S$485.00 + S$43.65 = S$528.65, balance S$18.00), INV-202612-0407 status and five stale notes
+- [ ] Staff: apply LILY ICE NEO's S$18.00 credit to INV-202611-0203 (or collect S$18.00) — waits on staff

@@ -65,7 +65,16 @@ export function inferInvoiceEditDiscount(line: InvoiceEditLineLike, inclusive: b
     const fullTotal = inclusive || line.metadata?.source === 'public_hello_chat' ? full : full + Number(line.tax_amount || 0);
     if ((hasLinkedDiscountRows || noted > 0.02) && closeMoney(Number(line.total_amount), fullTotal)) return { discount_type: 'percentage' as const, discount_value: 0 };
   }
-  if (saved) return { discount_type: saved.type, discount_value: saved.value };
+  // A note that no longer reproduces the saved amounts is stale (an approved edit
+  // changed the discount): trust the saved total so opening Edit never reprices.
+  const stale = !!saved && !line.metadata?.discount_kind && line.metadata?.source !== 'public_hello_chat' && (() => {
+    const full = Number(line.quantity) * Number(line.unit_price);
+    const noted = saved.type === 'percentage' ? full * (saved.value / 100) : saved.value;
+    const net = Math.max(0, full - noted);
+    const total = Number(line.total_amount);
+    return !closeMoney(total, net) && !closeMoney(total, net + Number(line.tax_amount || 0));
+  })();
+  if (saved && !stale) return { discount_type: saved.type, discount_value: saved.value };
   if (line.metadata?.discount_kind) return { discount_type: 'percentage' as const, discount_value: 0 };
   // /hello keeps plan discounts on linked Discount rows and total_amount before
   // exclusive GST. Inferring total - tax here would invent a GST-sized discount.
@@ -75,7 +84,7 @@ export function inferInvoiceEditDiscount(line: InvoiceEditLineLike, inclusive: b
   const net = inclusive ? Number(line.total_amount) : Number(line.total_amount) - Number(line.tax_amount || 0);
   if (!(gross > 0) || net >= gross - 0.005) return { discount_type: 'percentage' as const, discount_value: 0 };
   const pct = Math.round((1 - net / gross) * 10000) / 100;
-  if (Math.abs(gross * (1 - pct / 100) - net) < 0.01) return { discount_type: 'percentage' as const, discount_value: pct };
+  if (!stale && Math.abs(gross * (1 - pct / 100) - net) < 0.01) return { discount_type: 'percentage' as const, discount_value: pct };
   return { discount_type: 'amount' as const, discount_value: Math.round((gross - net) * 100) / 100 };
 }
 
@@ -139,4 +148,13 @@ export function invoiceEditTotals(lines: InvoiceEditLineLike[], fallbackInclusiv
   // This works for both modes: inclusive subtotal is total - tax; exclusive
   // subtotal is the net before tax. It also supports a mixture on one invoice.
   return { subtotal, tax, total: subtotal + tax };
+}
+
+/** Metadata to save for an edited line: its discount note always matches the edit. */
+export function editItemMetadata(item: { metadata?: any; discount_type?: string; discount_value?: number | null }) {
+  if (!('discount_value' in item)) return item.metadata || null;
+  const md: any = { ...(item.metadata || {}) };
+  delete md.line_discount;
+  if (Number(item.discount_value || 0) > 0) md.line_discount = { type: item.discount_type || 'amount', value: Number(item.discount_value) };
+  return Object.keys(md).length ? md : null;
 }

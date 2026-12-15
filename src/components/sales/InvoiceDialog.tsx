@@ -6,7 +6,7 @@ import { listStudentBranches } from '@/services/studentBranchesService';
  */
 
 import { taxRound } from '@/utils/invoiceTotals';
-import { inferInvoiceEditDiscount, invoiceEditTotals, linkedDiscountBase, recalcInvoiceEditLine, savedLineTaxInclusive } from '@/utils/invoiceEditLine';
+import { editItemMetadata, inferInvoiceEditDiscount, invoiceEditTotals, linkedDiscountBase, recalcInvoiceEditLine, savedLineTaxInclusive } from '@/utils/invoiceEditLine';
 import { invoiceDetailChanges } from '@/utils/invoiceDetailsEdit';
 import { scanStoredPayments } from '@/hooks/usePaymentProofScan';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -1834,6 +1834,8 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         dateChanged = true;
       }
       await supabase.from('invoices').update(invoiceUpdate).eq('id', invoice.id);
+      // Status always follows the balance after an edit (never Paid with money outstanding).
+      { const { error } = await (supabase as any).rpc('admin_recalc_invoice', { p_invoice_id: invoice.id }); if (error) throw new Error(error.message); }
       let creditedAmount = 0;
       if (convertOverpaymentToCredit) {
         const { data, error } = await supabase.rpc('convert_invoice_edit_overpayment_to_credit', {
@@ -1971,7 +1973,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       try {
         setSaving(true);
         await submitActionRequest(invoice.id, 'adjustment', {
-          editItems,
+          editItems: editItems.map((e: any) => ({ ...e, metadata: editItemMetadata(e) })),
           originalItems: invoice.items.map(i => ({ id: i.id, product_id: i.product_id, description: i.description, quantity: i.quantity, unit_price: i.unit_price, total_amount: i.total_amount, size_variant: i.size_variant })),
           originalTotal: invoice.total_amount,
           editTotals: {
