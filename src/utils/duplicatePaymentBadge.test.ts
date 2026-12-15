@@ -1,32 +1,30 @@
-import { describe, expect, it } from 'vitest';
+import { strict as assert } from 'node:assert';
 import { duplicatePaymentBadge } from './duplicatePaymentBadge';
 
-describe('duplicatePaymentBadge', () => {
-  it('names and links the invoice of the earlier payment', () => {
-    const b = duplicatePaymentBadge('PAY-202612-0055', { invoiceId: 'inv-1', invoiceNumber: 'INV-202612-0212' });
-    expect(b).toEqual({
-      text: 'Possible duplicate – same transfer as PAY-202612-0055 on INV-202612-0212',
-      tone: 'red', invoiceId: 'inv-1', invoiceNumber: 'INV-202612-0212',
-    });
-  });
+// Earlier payment still on record: names and links its invoice.
+assert.deepEqual(
+  duplicatePaymentBadge('PAY-202612-0055', { invoiceId: 'inv-1', invoiceNumber: 'INV-202612-0212' }),
+  {
+    text: 'Possible duplicate – same transfer as PAY-202612-0055 on INV-202612-0212',
+    tone: 'red', invoiceId: 'inv-1', invoiceNumber: 'INV-202612-0212',
+  },
+);
 
-  it('says the earlier payment was removed and links nothing', () => {
-    const b = duplicatePaymentBadge('PAY-202612-0190', null);
-    expect(b.text).toBe('Earlier payment PAY-202612-0190 was removed – no other payment uses this transfer');
-    expect(b.tone).toBe('amber');
-    expect(b.invoiceId).toBeNull();
-  });
+// Earlier payment removed: amber wording, nothing to open.
+const removed = duplicatePaymentBadge('PAY-202612-0190', null);
+assert.equal(removed.text, 'Earlier payment PAY-202612-0190 was removed – no other payment uses this transfer');
+assert.equal(removed.tone, 'amber');
+assert.equal(removed.invoiceId, null);
 
-  it('stays a plain red badge while the earlier payment is being looked up', () => {
-    const b = duplicatePaymentBadge('PAY-202612-0055', undefined);
-    expect(b.text).toBe('Possible duplicate – same transfer as PAY-202612-0055');
-    expect(b.tone).toBe('red');
-    expect(b.invoiceId).toBeNull();
-  });
+// Still being looked up: plain red badge.
+const loading = duplicatePaymentBadge('PAY-202612-0055', undefined);
+assert.equal(loading.text, 'Possible duplicate – same transfer as PAY-202612-0055');
+assert.equal(loading.tone, 'red');
+assert.equal(loading.invoiceId, null);
 
-  it('links nothing when no payment number was recorded', () => {
-    const b = duplicatePaymentBadge(null, null);
-    expect(b.text).toBe('Possible duplicate – same transfer as another payment');
-    expect(b.invoiceId).toBeNull();
-  });
-});
+// No payment number recorded.
+const none = duplicatePaymentBadge(null, null);
+assert.equal(none.text, 'Possible duplicate – same transfer as another payment');
+assert.equal(none.invoiceId, null);
+
+console.log('duplicatePaymentBadge tests passed');
