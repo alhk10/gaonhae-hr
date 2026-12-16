@@ -43,6 +43,7 @@ import StudentProfileDialog from './StudentProfileDialog';
 import InvoiceDetailDialog from './InvoiceDetailDialog';
 import InvoiceNumberButton from './InvoiceNumberButton';
 import GuardsCollectDialog from './GuardsCollectDialog';
+import { orderNeedsVerification } from '@/utils/guardsOrderPayment';
 
 const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -245,7 +246,7 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
     }
     for (const r of competitionRows as any[]) if (isPending(r.paid_status)) push('competitions', r, r.branch_name);
     for (const r of seminarRows as any[]) if (isPending(r.paid_status)) push('seminars', r, r.branch_name);
-    for (const r of guardsRows as any[]) if (isPending(r.sale_status)) push('guards', r, branchNameById.get(r.branch_id));
+    for (const r of guardsRows as any[]) if (orderNeedsVerification(r)) push('guards', r, branchNameById.get(r.branch_id));
     return items
       .filter((i) => !lockedBranchName || i.branch === lockedBranchName)
       .sort((a, b) => (a.at || '').localeCompare(b.at || ''));

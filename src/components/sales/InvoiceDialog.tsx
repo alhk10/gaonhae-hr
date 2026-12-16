@@ -1644,7 +1644,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
           if (recordPayment && payMethod === 'credit') creditToApply = Math.min(creditToApply, parseFloat(payAmount) || 0);
           if (creditToApply > 0) {
             await applyCredit(formData.student_id, createdInvoice.id, createdInvoice.invoice_number || '', creditToApply, user?.email || undefined);
-            await createPayment({ invoice_id: createdInvoice.id, amount: creditToApply, payment_date: toISODate(new Date()), payment_method: 'bank_transfer', notes: 'Auto-applied from student credit balance' });
+            await createPayment({ invoice_id: createdInvoice.id, amount: creditToApply, payment_date: toISODate(new Date()), payment_method: 'credit', notes: 'Auto-applied from student credit balance', verified_by: 'auto_credit' });
             creditApplied = creditToApply;
             toast.success(`Student credit of $${creditToApply.toFixed(2)} automatically applied`);
           }

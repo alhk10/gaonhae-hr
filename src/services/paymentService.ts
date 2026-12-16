@@ -15,7 +15,7 @@ export interface Payment {
   payment_number: string;
   amount: number;
   payment_date: string;
-  payment_method: 'cash' | 'bank_transfer' | 'credit_card' | 'cheque' | 'digital_wallet' | 'paynow';
+  payment_method: 'cash' | 'bank_transfer' | 'credit_card' | 'cheque' | 'digital_wallet' | 'paynow' | 'credit';
   reference_number?: string;
   proof_of_payment_url?: string;
   notes?: string;
@@ -43,6 +43,8 @@ export interface CreatePaymentData {
   reference_number?: string;
   proof_of_payment_url?: string;
   notes?: string;
+  /** Set for payments that need no proof check (student credit): saved as verified by this name. */
+  verified_by?: string;
 }
 
 export interface PaymentStats {
@@ -214,7 +216,8 @@ export const createPayment = async (paymentData: CreatePaymentData): Promise<Pay
         payment_method: paymentData.payment_method,
         reference_number: paymentData.reference_number,
         proof_of_payment_url: paymentData.proof_of_payment_url,
-        notes: paymentData.notes
+        notes: paymentData.notes,
+        ...(paymentData.verified_by ? { is_verified: true, verification_status: 'verified', verified_by: paymentData.verified_by, verified_at: new Date().toISOString() } : {}),
       }])
       .select(`
         *,

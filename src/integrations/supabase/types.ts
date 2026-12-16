@@ -9507,6 +9507,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      _invoice_paid_and_verified: {
+        Args: { p_invoice: string }
+        Returns: boolean
+      }
       _is_2027_t1: { Args: { p_start: string }; Returns: boolean }
       _journal_require_all: { Args: { p_password: string }; Returns: undefined }
       _le_sold: { Args: { p_id: string }; Returns: number }
@@ -12345,6 +12349,7 @@ export type Database = {
           id: string
           invoice_id: string
           invoice_number: string
+          invoice_payment_pending: boolean
           invoice_status: string
           items: Json
           last_name: string

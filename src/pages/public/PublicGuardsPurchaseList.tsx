@@ -42,6 +42,7 @@ import {
   adminReplaceGuardsProof,
   invoiceVariantLines,
 } from '@/services/guardsPurchaseService';
+import { orderAwaitingPayment, orderNeedsVerification } from '@/utils/guardsOrderPayment';
 import GuardsCollectDialog from '@/components/grading-list/GuardsCollectDialog';
 import GuardsInvoiceVariantDialog from '@/components/grading-list/GuardsInvoiceVariantDialog';
 
@@ -486,7 +487,10 @@ const PublicGuardsPurchaseList: React.FC<PublicGuardsPurchaseListProps> = ({ emb
                           )}
                         </TableCell>
                         <TableCell data-label="Actions" data-field="actions" onClick={(e) => e.stopPropagation()}>
-                          {r.sale_status === 'pending_verification' && (
+                          {orderAwaitingPayment(r) && (
+                            <span className="text-[10px] text-amber-700 whitespace-nowrap" title="No payment has been received for this invoice">Awaiting payment</span>
+                          )}
+                          {orderNeedsVerification(r) && (
                             <div className="flex gap-1">
                               <Button size="sm" variant="outline" className="h-6 w-6 p-0" onClick={() => handleVerify(r)} disabled={busyId === r.id}>
                                 <CheckCircle className="h-3 w-3" />

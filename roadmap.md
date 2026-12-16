@@ -163,3 +163,9 @@
 - [x] Preserve both products' lesson bookings on create and edit
 - [x] Apply full-term early and sibling discounts once across combined class lines; /hello unchanged
 - [x] Run focused tests and desktop/mobile browser checks without changing real invoices
+
+## Automatic payment verification and unpaid invoices (17/12/2026)
+- [x] Student credit on staff invoices saved as verified Credit; fix 5 existing payments
+- [x] Unpaid staff-invoice orders leave "Payments to verify"; order follows its invoice
+- [x] Verify refused when no payment covers the invoice
+- [x] Tests and browser checks

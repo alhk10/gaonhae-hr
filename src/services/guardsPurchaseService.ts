@@ -249,6 +249,8 @@ export interface GuardsPurchaseRow {
   invoice_status?: string | null;
   invoice_number?: string | null;
   collected_signature_url?: string | null;
+  /** The linked invoice has a payment waiting to be checked. */
+  invoice_payment_pending?: boolean | null;
 }
 
 export interface PurchaseComponentSpec {
