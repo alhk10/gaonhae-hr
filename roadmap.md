@@ -143,3 +143,9 @@
 - [x] /access (all-branch password): same area and order, plus Submission Correction Requests and Lesson Bookings Needing Attention
 - [x] Correction requests can only be decided by a superadmin or the all-branch password
 - [ ] /access still lacks: matching unmatched /hello requests, and invoice cancellation / scanned-amount requests (their steps only exist for a signed-in superadmin; waits on the owner's go-ahead)
+
+## Copy Uniforms & Guards branch settings (16/12/2026)
+- [x] Add destination selection and availability / prices / both choices with confirmation and unsaved-change guard
+- [x] Transactional server copy validates source and every destination, preserves unselected settings and blocks cross-currency prices
+- [x] Unit tests and rollback-only database tests for copy rules and password permissions
+- [x] Desktop/mobile browser checks of selection, validation, retry and targeted refresh (simulated writes; real branch settings unchanged)

@@ -82,7 +82,8 @@ const CopyGuardsBranchSettingsDialog: React.FC<Props> = ({
         copyPrices,
         actor,
       );
-      const count = res.branches_updated || selectedIds.length;
+      const count = res.branches_updated;
+      if (count === 0) throw new Error('No saved products were available to copy. Refresh the settings and try again.');
       toast.success(`Copied ${summary.toLowerCase()} to ${count} ${count === 1 ? 'branch' : 'branches'}`);
       onCopied();
       onOpenChange(false);
