@@ -30,9 +30,11 @@ const putArt = (doc: jsPDF, key: string, x: number, y: number, h: number, ratio:
 };
 const logo = (doc: jsPDF, M: number) => { if (!logoData) return; try { doc.addImage(logoData, 'PNG', M, 6, 27, 16, undefined, 'FAST'); } catch { /* logo optional */ } };
 
-/** Summary list name cell: the name followed by the student's belt today. */
+/** Summary list keeps the name and today's belt in separate cells. */
 export const summaryName = (r: Pick<ProgressReportRow, 'name' | 'current_belt'>) =>
-  r.current_belt === undefined ? r.name : `${r.name} · ${(r.current_belt || '').trim() || 'No belt'}`;
+  r.name;
+export const summaryBelt = (r: Pick<ProgressReportRow, 'current_belt'>) =>
+  (r.current_belt || '').trim() || 'No belt';
 
 export async function buildProgressReportPdf(rows: ProgressReportRow[], branchName: string, termLabel: string, opts: { cardOnly?: boolean; fileName?: string } = {}) {
   await loadLogo();
@@ -46,7 +48,7 @@ export async function buildProgressReportPdf(rows: ProgressReportRow[], branchNa
   doc.text('PROGRESS REPORT SUMMARY', W / 2 + 12, 18, { align: 'center' });
   doc.setFontSize(10); doc.setTextColor(60); doc.setFont('helvetica', 'normal');
   doc.text(doc.splitTextToSize(`${branchName} · ${termLabel}`, 120), W / 2 + 12, 25, { align: 'center' });
-  const cols = [{ t: '#', w: 9 }, { t: 'Name', w: 57 }, { t: 'Birth Date', w: 24 }, { t: 'Progress Card', w: 30 }, { t: 'Ready for Grading Test', w: 30 }, { t: 'Paid Date / Amount', w: 32 }];
+  const cols = [{ t: '#', w: 8 }, { t: 'Name', w: 43 }, { t: 'Belt', w: 25 }, { t: 'Birth Date', w: 24 }, { t: 'Progress Card', w: 26 }, { t: 'Ready for Grading Test', w: 28 }, { t: 'Paid Date / Amount', w: 28 }];
   const LH = 4.2, PAD = 2;
   let y = 40;
   const header = () => {
@@ -60,7 +62,7 @@ export async function buildProgressReportPdf(rows: ProgressReportRow[], branchNa
   header();
   rows.forEach((r, i) => {
     doc.setFontSize(9);
-    const vals = [String(i + 1), summaryName(r), r.dob ? formatDate(r.dob) : '—', r.has_card === false || !r.report_date ? '-' : formatDate(r.report_date), r.grading_readiness ? READINESS_LABELS[r.grading_readiness] : '—', r.paid_date ? `${formatDate(r.paid_date)}${r.paid_amount != null ? `\n${formatBranchCurrency(Number(r.paid_amount), branchName)}` : ''}` : '—']
+    const vals = [String(i + 1), summaryName(r), summaryBelt(r), r.dob ? formatDate(r.dob) : '—', r.has_card === false || !r.report_date ? '-' : formatDate(r.report_date), r.grading_readiness ? READINESS_LABELS[r.grading_readiness] : '—', r.paid_date ? `${formatDate(r.paid_date)}${r.paid_amount != null ? `\n${formatBranchCurrency(Number(r.paid_amount), branchName)}` : ''}` : '—']
       .map((v, k) => doc.splitTextToSize(v, cols[k].w - 2 * PAD) as string[]);
     const h = Math.max(...vals.map((l) => l.length)) * LH + 3;
     if (y + h > 280) { doc.addPage(); y = 16; header(); }
