@@ -96,7 +96,7 @@ const CopyGuardsBranchSettingsDialog: React.FC<Props> = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!copying) onOpenChange(next); }}>
-      <DialogContent className="max-w-md max-w-[95vw] max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-[95vw] sm:max-w-md max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-base">
             {confirming ? 'Confirm copy settings' : 'Copy to other branch'}
