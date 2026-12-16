@@ -9366,6 +9366,19 @@ export type Database = {
       }
       _hello_items_fingerprint: { Args: { p_items: Json }; Returns: string }
       _hello_link_grading_item: { Args: { p_item_id: string }; Returns: string }
+      _impl_copy_guards_product_branch_settings: {
+        Args: {
+          p_actor?: string
+          p_copy_availability: boolean
+          p_copy_prices: boolean
+          p_source_branch_id: string
+          p_target_branch_ids: string[]
+        }
+        Returns: {
+          branches_updated: number
+          items_copied: number
+        }[]
+      }
       _impl_delete_grading_slot: { Args: { p_id: string }; Returns: undefined }
       _impl_guards_products_for_branch_admin: {
         Args: { p_branch_id: string }
@@ -10783,6 +10796,20 @@ export type Database = {
       admin_convert_duplicate_grading_to_credit: {
         Args: { p_actor: string; p_id: string }
         Returns: number
+      }
+      admin_copy_guards_product_branch_settings: {
+        Args: {
+          p_actor?: string
+          p_copy_availability: boolean
+          p_copy_prices: boolean
+          p_password?: string
+          p_source_branch_id: string
+          p_target_branch_ids: string[]
+        }
+        Returns: {
+          branches_updated: number
+          items_copied: number
+        }[]
       }
       admin_correct_submission_match: {
         Args: {

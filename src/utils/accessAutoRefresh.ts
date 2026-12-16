@@ -1,7 +1,7 @@
 /** Refreshes /access data (react-query) automatically after any successful Supabase write. */
 import type { QueryClient } from '@tanstack/react-query';
 
-const WRITE_RPC = /(^|_)(set|save|upsert|update|delete|add|remove|mark|create|insert|verify|approve|reject|refund|match|unmatch|convert|move|toggle|resolve|submit|edit|record|apply|cancel|assign|issue|link|unlink|log)(_|$)/;
+const WRITE_RPC = /(^|_)(set|save|upsert|update|delete|add|remove|mark|create|insert|verify|approve|reject|refund|match|unmatch|convert|move|toggle|resolve|submit|edit|record|apply|cancel|assign|issue|link|unlink|log|copy)(_|$)/;
 const READ_RPC = /^(get|list|search|check|_)|(_|^)(status|statuses|list|search|lookup|week|students|settings|dues)$/;
 
 const WRITE_FUNCTIONS = ['scan-payment-proof', 'student-certificate', 'anext-email-sync', 'hello-student-photo', 'documents-ai-match', 'auth-admin'];
@@ -13,7 +13,7 @@ export function isSupabaseWrite(url: string, method: string): boolean {
   if (rpc) {
     const name = rpc[1].toLowerCase();
     if (/^get_|^list_|^search_|_context$|(^|_)get(_|$)|^match_student_by_identity$/.test(name)) return false;
-    return WRITE_RPC.test(name) && !(READ_RPC.test(name) && !/(^|_)(set|save|upsert|delete|mark|add|remove|update)(_|$)/.test(name));
+    return WRITE_RPC.test(name) && !(READ_RPC.test(name) && !/(^|_)(set|save|upsert|delete|mark|add|remove|update|copy)(_|$)/.test(name));
   }
   if (/\/rest\/v1\//.test(url)) return m === 'POST' || m === 'PATCH' || m === 'DELETE' || m === 'PUT';
   // Background services: only those that change what the lists show. Signing proof links, emails and
@@ -34,7 +34,7 @@ const UNRELATED_TO_FEES = /seen|notice|note|attendance|lesson|score|certificate|
 export function refreshScope(url: string, method: string): 'none' | 'lists' | 'all' {
   if (!isSupabaseWrite(url, method)) return 'none';
   const target = (url.match(/\/(?:rest|functions)\/v1\/(?:rpc\/)?([a-z0-9_-]+)/i)?.[1] || '').toLowerCase();
-  if (/mark_seen|seen_many|^log_(booking|security)|password_to_history|email_sent|email_portal/.test(target)) return 'none';
+  if (/mark_seen|seen_many|guards_product_branch_setting|^log_(booking|security)|password_to_history|email_sent|email_portal/.test(target)) return 'none';
   return UNRELATED_TO_FEES.test(target) ? 'lists' : 'all';
 }
 

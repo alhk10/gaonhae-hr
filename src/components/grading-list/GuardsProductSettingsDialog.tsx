@@ -6,7 +6,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Save } from 'lucide-react';
+import { Copy, Loader2, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -44,6 +44,12 @@ import {
   type GuardsBranchAdminItem,
 } from '@/services/guardsPurchaseService';
 import { BELT_LEVELS_ARRAY } from '@/constants/beltLevels';
+import CopyGuardsBranchSettingsDialog from './CopyGuardsBranchSettingsDialog';
+import {
+  canCopyGuardsSettings,
+  eligibleCopyDestinations,
+  normalizeCopyBranch,
+} from '@/utils/guardsBranchCopy';
 
 interface Props {
   open: boolean;
@@ -103,6 +109,7 @@ const GuardsProductSettingsDialog: React.FC<Props> = ({ open, onOpenChange, acto
   const [branchId, setBranchId] = useState<string>('');
   const [draft, setDraft] = useState<Record<string, DraftRow>>({});
   const [saving, setSaving] = useState(false);
+  const [copyOpen, setCopyOpen] = useState(false);
 
   const { data: allBranches = [] } = useQuery({
     queryKey: ['public-branches'],
@@ -111,6 +118,14 @@ const GuardsProductSettingsDialog: React.FC<Props> = ({ open, onOpenChange, acto
     enabled: open,
   });
   const branches = useMemo(() => filterSettingsBranches(allBranches as any[]), [allBranches]);
+  const sourceBranch = useMemo(
+    () => normalizeCopyBranch((branches as any[]).find((b) => (b.branch_id || b.id) === branchId)),
+    [branches, branchId],
+  );
+  const copyDestinations = useMemo(
+    () => eligibleCopyDestinations(branches as any[], branchId),
+    [branches, branchId],
+  );
 
   useEffect(() => {
     if (open && branches.length > 0 && (!branchId || !(branches as any[]).some((b) => (b.branch_id || b.id) === branchId))) {
@@ -140,6 +155,15 @@ const GuardsProductSettingsDialog: React.FC<Props> = ({ open, onOpenChange, acto
       })
       .map((p) => p.item_key);
   }, [items, draft]);
+
+  const copyGuard = canCopyGuardsSettings({
+    branchId,
+    loading: isLoading,
+    saving,
+    itemCount: items.length,
+    dirtyCount: dirtyKeys.length,
+    eligibleTargetCount: copyDestinations.length,
+  });
 
   const handleSave = async () => {
     if (!branchId || dirtyKeys.length === 0) return;
@@ -237,23 +261,39 @@ const GuardsProductSettingsDialog: React.FC<Props> = ({ open, onOpenChange, acto
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">Branch</span>
-          <Select value={branchId} onValueChange={setBranchId}>
-            <SelectTrigger className="h-8 w-[220px] text-xs">
-              <SelectValue placeholder="Select branch" />
-            </SelectTrigger>
-            <SelectContent>
-              {(branches as any[]).map((b) => {
-                const id = b.branch_id || b.id;
-                return (
-                  <SelectItem key={id} value={id} className="text-xs">
-                    {b.branch_name || b.name || id}
-                  </SelectItem>
-                );
-              })}
-            </SelectContent>
-          </Select>
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">Branch</span>
+            <Select value={branchId} onValueChange={setBranchId}>
+              <SelectTrigger className="h-8 w-[220px] text-xs">
+                <SelectValue placeholder="Select branch" />
+              </SelectTrigger>
+              <SelectContent>
+                {(branches as any[]).map((b) => {
+                  const id = b.branch_id || b.id;
+                  return (
+                    <SelectItem key={id} value={id} className="text-xs">
+                      {b.branch_name || b.name || id}
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-8 text-xs"
+              disabled={!copyGuard.allowed}
+              title={copyGuard.reason || undefined}
+              onClick={() => setCopyOpen(true)}
+            >
+              <Copy className="h-3.5 w-3.5 mr-1" />
+              Copy to other branch
+            </Button>
+          </div>
+          {dirtyKeys.length > 0 && (
+            <p className="text-[11px] text-muted-foreground">Save your changes before copying.</p>
+          )}
         </div>
 
         {isLoading ? (
@@ -350,6 +390,17 @@ const GuardsProductSettingsDialog: React.FC<Props> = ({ open, onOpenChange, acto
           </Button>
         </DialogFooter>
       </DialogContent>
+      <CopyGuardsBranchSettingsDialog
+        open={copyOpen}
+        onOpenChange={setCopyOpen}
+        sourceBranch={sourceBranch}
+        destinations={copyDestinations}
+        actor={actor}
+        onCopied={() => {
+          qc.invalidateQueries({ queryKey: ['guards-branch-products'] });
+          qc.invalidateQueries({ queryKey: ['public-guards-products'] });
+        }}
+      />
     </Dialog>
   );
 };

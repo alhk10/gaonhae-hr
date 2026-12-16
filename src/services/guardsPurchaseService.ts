@@ -142,6 +142,35 @@ export const setGuardsProductBranchSetting = async (
   if (error) throw error;
 };
 
+export interface CopyGuardsBranchSettingsResult {
+  branches_updated: number;
+  items_copied: number;
+}
+
+/** Copies saved availability, price overrides, or both from one branch to other authorised branches. */
+export const copyGuardsProductBranchSettings = async (
+  sourceBranchId: string,
+  targetBranchIds: string[],
+  copyAvailability: boolean,
+  copyPrices: boolean,
+  actor?: string | null,
+): Promise<CopyGuardsBranchSettingsResult> => {
+  const { data, error } = await supabase.rpc('admin_copy_guards_product_branch_settings' as any, {
+    p_source_branch_id: sourceBranchId,
+    p_target_branch_ids: targetBranchIds,
+    p_copy_availability: copyAvailability,
+    p_copy_prices: copyPrices,
+    p_actor: actor || null,
+    p_password: accessPassword(),
+  });
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  return {
+    branches_updated: Number(row?.branches_updated ?? 0),
+    items_copied: Number(row?.items_copied ?? 0),
+  };
+};
+
 /** Product-wide age + belt limits (apply at every branch). Empty belts = all belts. */
 export const setGuardsProductRestrictions = async (
   productId: string,
