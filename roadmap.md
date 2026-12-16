@@ -149,3 +149,11 @@
 - [x] Transactional server copy validates source and every destination, preserves unselected settings and blocks cross-currency prices
 - [x] Unit tests and rollback-only database tests for copy rules and password permissions
 - [x] Desktop/mobile browser checks of selection, validation, retry and targeted refresh (simulated writes; real branch settings unchanged)
+
+## Term 3 grading shown under Term 4 (16/12/2026)
+- [x] Progress report PDF: grading payment counts only for the grading's own term; 13 Carpe Diem rows corrected (5 wrongly paid, 8 inflated)
+- [x] Current belt after each name in the PDF list
+- [x] XINYI TAN, KADEN HAO EN KOH, ARRISSA SHI EN TAN entries relabelled Term 3; Ready for grading now works for Term 4
+- [x] Term numbers filled for Carpe Diem and Perth terms, auto-filled on save; joined grading lines labelled by the slot's term
+- [ ] Waiting on owner: HAILEY (INV-202610-0177) and ACEDEN (INV-202610-0179, 0180) paid extra Foundation steps on 24/10/2026 with no grading entry or result
+- [ ] Waiting on owner: Yishun GARY JIN WEI WONG (INV-202610-0150) and EDGAR RAEBEN GEORGE (INV-202610-0153) paid Term 4 grading but Attendance shows no "Grading paid" badge (entries carry no term label)

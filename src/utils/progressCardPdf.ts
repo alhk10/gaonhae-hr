@@ -30,6 +30,10 @@ const putArt = (doc: jsPDF, key: string, x: number, y: number, h: number, ratio:
 };
 const logo = (doc: jsPDF, M: number) => { if (!logoData) return; try { doc.addImage(logoData, 'PNG', M, 6, 27, 16, undefined, 'FAST'); } catch { /* logo optional */ } };
 
+/** Summary list name cell: the name followed by the student's belt today. */
+export const summaryName = (r: Pick<ProgressReportRow, 'name' | 'current_belt'>) =>
+  r.current_belt === undefined ? r.name : `${r.name} · ${(r.current_belt || '').trim() || 'No belt'}`;
+
 export async function buildProgressReportPdf(rows: ProgressReportRow[], branchName: string, termLabel: string, opts: { cardOnly?: boolean; fileName?: string } = {}) {
   await loadLogo();
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
@@ -56,7 +60,7 @@ export async function buildProgressReportPdf(rows: ProgressReportRow[], branchNa
   header();
   rows.forEach((r, i) => {
     doc.setFontSize(9);
-    const vals = [String(i + 1), r.name, r.dob ? formatDate(r.dob) : '—', r.has_card === false || !r.report_date ? '-' : formatDate(r.report_date), r.grading_readiness ? READINESS_LABELS[r.grading_readiness] : '—', r.paid_date ? `${formatDate(r.paid_date)}${r.paid_amount != null ? `\n${formatBranchCurrency(Number(r.paid_amount), branchName)}` : ''}` : '—']
+    const vals = [String(i + 1), summaryName(r), r.dob ? formatDate(r.dob) : '—', r.has_card === false || !r.report_date ? '-' : formatDate(r.report_date), r.grading_readiness ? READINESS_LABELS[r.grading_readiness] : '—', r.paid_date ? `${formatDate(r.paid_date)}${r.paid_amount != null ? `\n${formatBranchCurrency(Number(r.paid_amount), branchName)}` : ''}` : '—']
       .map((v, k) => doc.splitTextToSize(v, cols[k].w - 2 * PAD) as string[]);
     const h = Math.max(...vals.map((l) => l.length)) * LH + 3;
     if (y + h > 280) { doc.addPage(); y = 16; header(); }
