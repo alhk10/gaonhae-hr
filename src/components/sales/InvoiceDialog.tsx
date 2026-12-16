@@ -54,7 +54,8 @@ import type { Term } from '@/services/termCalendarService';
 import { getTerm, getTerms } from '@/services/termCalendarService';
 import ClassScheduleSelector from '@/components/dashboard/ClassScheduleSelector';
 import TermWeekStrip from '@/components/shared/TermWeekStrip';
-import { formatCoverage } from '@/utils/coverageWeeks';
+import { formatCoverage, type StripWeek } from '@/utils/coverageWeeks';
+import { resolveSplitCoverage, splitTermDiscounts, type SplitCoverageLine } from '@/utils/splitClassTerm';
 import CreatePaymentDialog from './CreatePaymentDialog';
 import InvoiceChangeLogDialog from './InvoiceChangeLogDialog';
 import { differenceInYears, differenceInMonths, format, parseISO } from 'date-fns';
@@ -136,6 +137,8 @@ interface InvoiceItem {
   price_override_logged?: boolean;
   /** Staff-picked first week this line pays for (yyyy-mm-dd); unset = next unpaid weeks. */
   coverage_start?: string;
+  /** UI-only marker: this line's automatic discounts were calculated with another class line. */
+  split_discount?: boolean;
   total: number;
 }
 
@@ -457,6 +460,19 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   const canShareBranches = isSuperadmin || (() => { try { return sessionStorage.getItem('guards_list_all_branch_v1') === '1'; } catch { return false; } })();
   const [items, setItems] = useState<InvoiceItem[]>([]);
   const [newItem, setNewItem] = useState({ product_id: '', category_id: '', quantity: 1, unit_price: 0, size_variant: '', color_variant: '', term_id: '', grading_slot_id: '' });
+  const { data: newTermStrip = [] } = useQuery<StripWeek[]>({
+    queryKey: ['term-week-strip', formData.student_id, newItem.term_id, null],
+    enabled: isCreateMode && dialogOpen && !!formData.student_id && !!newItem.term_id,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).rpc('term_week_strip', {
+        p_student_id: formData.student_id,
+        p_term_id: newItem.term_id,
+        p_exclude_invoice: null,
+      });
+      if (error) throw error;
+      return (data || []) as StripWeek[];
+    },
+  });
 
   // ─── View/Edit Mode State ──────────────────────────────────────
   const [invoice, setInvoice] = useState<(Invoice & { items: ServiceInvoiceItem[] }) | null>(null);
@@ -1140,25 +1156,33 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     }
 
     const term = branchTerms.find(t => t.id === newItem.term_id);
+    const splittingExistingTerm = !!term && items.some((item) => item.term_id === term.id);
     const gradingSlot = gradingSlots.find(s => s.id === newItem.grading_slot_id);
 
     let siblingDiscountType: 'amount' | undefined;
     let siblingDiscountValue: number | undefined;
     let siblingAmount: number | undefined;
+    let siblingBlocked = false;
     if (term && formData.student_id) {
       const accessStudent = accessMode ? (await getCatalog()).students.find((s: any) => s.id === formData.student_id) : null;
       const discount = accessMode ? (accessStudent && Number(accessStudent.sibling_count) >= 2 ? siblingDiscountForBranch(accessStudent.branch_id) : 0) : await getSiblingDiscount(formData.student_id);
       if (discount > 0) {
         const tw = Number((term as any).total_weeks) || null;
         const partial = !!tw && newItem.quantity < tw;
+        const combinedWeeks = items.filter((item) => item.term_id === term.id).reduce((sum, item) => sum + item.quantity, 0) + newItem.quantity;
+        const completesTerm = !!tw && combinedWeeks >= tw && items.some((item) => item.term_id === term.id);
         const usedOnLine = items.some(i => i.term_id === term.id && i.sibling_applied);
-        const usedBefore = usedOnLine || (!partial && await siblingDiscountUsed(formData.student_id, term.id));
-        if (usedBefore) toast.info('Sibling discount already used for this term');
-        else {
+        const usedBefore = usedOnLine || ((!partial || completesTerm) && await siblingDiscountUsed(formData.student_id, term.id));
+        siblingBlocked = usedBefore && !usedOnLine;
+        if (usedBefore) {
+          if (!splittingExistingTerm) toast.info('Sibling discount already used for this term');
+        } else {
           siblingAmount = discount;
           const amt = siblingAmountFor(newItem.quantity, tw, discount);
-          if (amt > 0) { siblingDiscountType = 'amount'; siblingDiscountValue = amt; toast.info(`Sibling discount of $${amt.toFixed(2)} auto-applied`); }
-          else toast.info('Sibling discount needs at least 4 weeks');
+          if (amt > 0) {
+            siblingDiscountType = 'amount'; siblingDiscountValue = amt;
+            if (!splittingExistingTerm) toast.info(`Sibling discount of $${amt.toFixed(2)} auto-applied`);
+          } else if (!splittingExistingTerm) toast.info('Sibling discount needs at least 4 weeks');
         }
       }
     }
@@ -1166,7 +1190,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     const earlyAmt = selectedCategory?.name === 'Classes' && term ? earlyPaymentDiscountFor((term as any).start_date, newItem.quantity, Number((term as any).total_weeks) || null, undefined, earlyBranch) : 0;
     if (earlyAmt > 0) {
       siblingDiscountType = 'amount'; siblingDiscountValue = (siblingDiscountValue || 0) + earlyAmt;
-      toast.info(`Early payment discount of $${earlyAmt.toFixed(2)} auto-applied`);
+      if (!splittingExistingTerm) toast.info(`Early payment discount of $${earlyAmt.toFixed(2)} auto-applied`);
     }
 
     let weeklyPrice: number | undefined; let adhocPrice: number | undefined; let unitPrice = newItem.unit_price;
@@ -1203,16 +1227,39 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       early_start: (term as any)?.start_date, early_value: earlyAmt || undefined, term_weeks: Number((term as any)?.total_weeks) || undefined,
       total: lineTotal
     };
-    setItems([...items, item]);
+    let nextItems = [...items, item];
+    if (term) {
+      nextItems = recalcSplitDiscountGroup(nextItems, term.id, siblingBlocked ? 0 : undefined);
+      const coverageLines = nextItems.map((line, index) => ({ line, index }))
+        .filter(({ line }) => line.term_id === term.id)
+        .map(({ line, index }) => ({
+          id: String(index),
+          weeks: line.quantity,
+          coverageStart: line.coverage_start,
+          label: line.product_name,
+        }));
+      const coverage = resolveSplitCoverage(newTermStrip, coverageLines);
+      if (coverage.error) { toast.error(coverage.error); return; }
+      nextItems = nextItems.map((line, index) => coverage.starts[String(index)] && line.term_id === term.id
+        ? { ...line, coverage_start: coverage.starts[String(index)] }
+        : line);
+    }
+    setItems(nextItems);
+    if (splittingExistingTerm) toast.info('Discounts recalculated across the combined class weeks');
     setSelectedClassSlots([]);
     setNewCoverageStart(null);
     setNewItem({ product_id: '', category_id: '', quantity: 1, unit_price: 0, size_variant: '', color_variant: '', term_id: '', grading_slot_id: '' });
   };
 
-  const removeItem = (index: number) => setItems(items.filter((_, i) => i !== index));
+  const removeItem = (index: number) => {
+    const removed = items[index];
+    let next = items.filter((_, i) => i !== index);
+    if (removed?.term_id) next = recalcSplitDiscountGroup(next, removed.term_id);
+    setItems(next);
+  };
 
   const updateItemQuantity = (index: number, value: string) => {
-    const u = [...items]; const q = value === '' ? 0 : (parseInt(value) || 1);
+    let u = [...items]; const q = value === '' ? 0 : (parseInt(value) || 1);
     u[index] = { ...u[index], quantity: q };
     const it = u[index];
     if (it.weekly_price != null && it.adhoc_price != null && q > 0 && !it.price_override_logged) {
@@ -1242,6 +1289,19 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       }
     }
     it.total = calculateLineTotal(q || 1, it.unit_price, it.discount_type, it.discount_value);
+    if (it.term_id) {
+      const termId = it.term_id;
+      const strip = newItem.term_id === termId ? newTermStrip : (queryClient.getQueryData<StripWeek[]>(['term-week-strip', formData.student_id, termId, null]) || []);
+      const coverageLines = u.map((line, lineIndex) => ({ line, lineIndex }))
+        .filter(({ line }) => line.term_id === termId)
+        .map(({ line, lineIndex }) => ({ id: String(lineIndex), weeks: line.quantity, coverageStart: line.coverage_start, label: line.product_name }));
+      const coverage = resolveSplitCoverage(strip, coverageLines);
+      if (coverage.error) { toast.error(coverage.error); return; }
+      u = u.map((line, lineIndex) => coverage.starts[String(lineIndex)] && line.term_id === termId
+        ? { ...line, coverage_start: coverage.starts[String(lineIndex)] }
+        : line);
+      u = recalcSplitDiscountGroup(u, termId);
+    }
     setItems(u);
   };
   const finalizeItemQuantity = (index: number) => {
@@ -1317,6 +1377,25 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     else { const t = manual + extras; n.discount_type = t > 0 ? 'amount' : undefined; n.discount_value = t > 0 ? t : undefined; }
     n.total = calculateLineTotal(n.quantity || 1, n.unit_price, n.discount_type, n.discount_value);
     return n;
+  };
+  const recalcSplitDiscountGroup = (list: InvoiceItem[], termId: string, siblingAvailable?: number): InvoiceItem[] => {
+    const group = list.filter((item) => item.term_id === termId && item.term_weeks && (item.early_start || item.sibling_amount !== undefined));
+    if (!group.length || (group.length < 2 && !group.some((item) => item.split_discount))) return list;
+    const first = group[0];
+    const allocations = splitTermDiscounts(group.map((item) => ({ id: String(list.indexOf(item)), weeks: item.quantity })), {
+      termWeeks: first.term_weeks,
+      termStartDate: first.early_start,
+      siblingAmount: siblingAvailable ?? first.sibling_amount ?? 0,
+      branch: earlyBranch,
+    });
+    return list.map((item, index) => {
+      if (!group.includes(item)) return item;
+      const allocation = allocations[String(index)] || { early: 0, sibling: 0 };
+      const manual = manualOf(item);
+      const sibling = item.sibling_forced || item.sibling_removed ? sibOf(item) : allocation.sibling;
+      const early = item.early_forced || item.early_removed || item.early_manual ? (item.early_value || 0) : allocation.early;
+      return { ...composeDiscount(item, manual.type, manual.value, sibling, early), split_discount: group.length > 1 };
+    });
   };
   const siblingRuleAmount = (it: InvoiceItem) => it.sibling_amount ? siblingAmountFor(it.quantity, it.term_weeks, it.sibling_amount) : 0;
   const earlyRuleAmount = (it: InvoiceItem) => it.early_start ? earlyPaymentDiscountFor(it.early_start, it.quantity, it.term_weeks, undefined, earlyBranch) : 0;
@@ -1651,7 +1730,12 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   };
 
   const handleRemoveEditItem = (itemId: string) => {
-    setEditItems(prev => syncDiscountParents(prev, prev.filter(i => i.id !== itemId && (i as any).metadata?.discount_for_item !== itemId)));
+    setEditItems(prev => {
+      const removed = prev.find((item) => item.id === itemId);
+      const next = syncDiscountParents(prev, prev.filter(i => i.id !== itemId && (i as any).metadata?.discount_for_item !== itemId));
+      const termId = (removed?.metadata as any)?.term_id;
+      return termId ? syncEditSplitDiscountGroup(next, termId) : next;
+    });
     setEditingClassSlots(prev => { const n = { ...prev }; delete n[itemId]; return n; });
   };
 
@@ -1673,7 +1757,8 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
 
   const handleEditItemFieldChange = (itemId: string, field: string, value: number | string) => {
     if (detailsOnly && field !== 'size_variant' && field !== 'color_variant') return;
-    setEditItems(prev => syncDiscountParents(prev, prev.map(item => {
+    setEditItems(prev => {
+      const next = syncDiscountParents(prev, prev.map(item => {
       if (item.id !== itemId) return item;
       const updated: any = { ...item, [field]: value };
       if (field === 'size_variant' || field === 'color_variant') {
@@ -1685,8 +1770,14 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         }
         return updated;
       }
+      if (item.metadata?.discount_kind && (field === 'unit_price' || field === 'quantity')) {
+        updated.metadata = { ...(updated.metadata || {}), split_manual: true };
+      }
       return recalcItem(updated, prev);
-    })));
+      }));
+      const termId = field === 'quantity' ? (next.find((item) => item.id === itemId)?.metadata as any)?.term_id : null;
+      return termId ? syncEditSplitDiscountGroup(next, termId) : next;
+    });
   };
 
   const handleEditItemDiscountChange = (itemId: string, type: 'percentage' | 'amount', value: number) => {
@@ -1697,12 +1788,12 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   };
   // ─── Edit mode: Early payment / Sibling discount buttons add separate Discount lines ───
   const [editSiblingAmount, setEditSiblingAmount] = useState(0);
-  const [discountProductIds, setDiscountProductIds] = useState<{ early?: string; sibling?: string }>({});
+  const [discountProductIds, setDiscountProductIds] = useState<{ early?: string; sibling?: string; early2027?: string }>({});
   useEffect(() => {
     if (discountProductIds.early) return;
     (async () => {
-      const { data } = await (supabase as any).from('products').select('id, metadata').in('metadata->>discount_kind', ['early', 'sibling']);
-      const ids: any = {}; (data || []).forEach((r: any) => { const k = r.metadata?.discount_kind; if (k && !ids[k]) ids[k] = r.id; });
+      const { data } = await (supabase as any).from('products').select('id, metadata').in('metadata->>discount_kind', ['early', 'sibling', 'early_2027']);
+      const ids: any = {}; (data || []).forEach((r: any) => { const k = r.metadata?.discount_kind === 'early_2027' ? 'early2027' : r.metadata?.discount_kind; if (k && !ids[k]) ids[k] = r.id; });
       if (ids.early) setDiscountProductIds(prev => ({ ...ids, ...prev }));
     })().catch(() => {});
   }, []);
@@ -1720,8 +1811,8 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     let off = false;
     (async () => {
       try {
-        const { data } = await (supabase as any).from('products').select('id, metadata').in('metadata->>discount_kind', ['early', 'sibling']);
-        const ids: any = {}; (data || []).forEach((r: any) => { const k = r.metadata?.discount_kind; if (k && !ids[k]) ids[k] = r.id; });
+        const { data } = await (supabase as any).from('products').select('id, metadata').in('metadata->>discount_kind', ['early', 'sibling', 'early_2027']);
+        const ids: any = {}; (data || []).forEach((r: any) => { const k = r.metadata?.discount_kind === 'early_2027' ? 'early2027' : r.metadata?.discount_kind; if (k && !ids[k]) ids[k] = r.id; });
         let sib = 0;
         if (accessMode) { const st = (await getCatalog()).students.find((x: any) => x.id === sid); sib = st && Number(st.sibling_count) >= 2 ? siblingDiscountForBranch(st.branch_id) : 0; }
         else sib = await getSiblingDiscount(sid);
@@ -1737,6 +1828,90 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     if (item.isNew || item.metadata?.discount_kind || !editLineTerm(item) || !discountProductIds.sibling || !(editSiblingAmount > 0) || editHasDiscount(item, 'sibling')) return 0;
     const t = editLineTerm(item); return siblingAmountFor(item.quantity, Number(t.total_weeks) || null, editSiblingAmount) || Math.min(SIBLING_DISCOUNT_PARTIAL, editSiblingAmount);
   };
+  const syncEditSplitDiscountGroup = (list: EditableItem[], termId: string): EditableItem[] => {
+    const term = branchTerms.find((entry) => entry.id === termId);
+    if (!term) return list;
+    const group = list.filter((item) => {
+      const md = (item.metadata as any) || {};
+      return !md.discount_kind && (item.category_name === 'Classes' || item.is_lesson) && md.term_id === termId;
+    });
+    if (!group.length || (group.length < 2 && !group.some((item) => item.metadata?.split_discount_group))) return list;
+    const termWeeks = Number((term as any).total_weeks) || null;
+    const combinedWeeks = group.reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0), 0);
+    const fullGroup = group.length > 1 && !!termWeeks && combinedWeeks >= termWeeks;
+    const allocations = splitTermDiscounts(group.map((item) => ({ id: item.id, weeks: item.quantity })), {
+      termWeeks,
+      termStartDate: term.start_date,
+      siblingAmount: editSiblingAmount,
+      branch: earlyBranch,
+    });
+    const parentFor = (row: EditableItem) => group.find((item) => item.id === row.metadata?.discount_for_item);
+    const isAutomatic = (row: EditableItem) => {
+      const parent = parentFor(row);
+      const kind = row.metadata?.discount_kind;
+      if (!parent || !['early', 'early_2027', 'sibling'].includes(kind)) return false;
+      if (row.metadata?.manual_early || row.metadata?.split_manual) return false;
+      return !!row.metadata?.split_auto || Number(parent.metadata?.discount_split?.[kind] || 0) > 0;
+    };
+    const automaticIds = new Set(list.filter(isAutomatic).map((row) => row.id));
+    const manualTotal = (kind: 'early' | 'sibling', parentId?: string) => list.reduce((sum, row) => {
+      const parent = parentFor(row);
+      const rowKind = row.metadata?.discount_kind;
+      const kindMatches = kind === 'early' ? (rowKind === 'early' || rowKind === 'early_2027') : rowKind === 'sibling';
+      if (!parent || !kindMatches || automaticIds.has(row.id)) return sum;
+      if (parentId && parent.id !== parentId) return sum;
+      return sum + Math.max(0, -Number(row.unit_price || 0) * Number(row.quantity || 1));
+    }, 0);
+
+    const withoutAutomatic = list.filter((row) => !automaticIds.has(row.id));
+    const next: EditableItem[] = [];
+    for (const row of withoutAutomatic) {
+      const parent = group.find((item) => item.id === row.id);
+      if (!parent) { next.push(row); continue; }
+      const allocation = allocations[parent.id] || { early: 0, sibling: 0 };
+      const earlyTarget = Math.max(0, allocation.early - manualTotal('early', fullGroup && parent.id !== group[0].id ? 'none' : (fullGroup ? undefined : parent.id)));
+      const siblingTarget = Math.max(0, allocation.sibling - manualTotal('sibling', fullGroup ? undefined : parent.id));
+      const earlyBase = earlyTarget > earlyDiscountForBranch(earlyBranch) && discountProductIds.early2027
+        ? earlyDiscountForBranch(earlyBranch)
+        : earlyTarget;
+      const earlyExtra = Math.max(0, earlyTarget - earlyBase);
+      const updatedParent: EditableItem = {
+        ...row,
+        metadata: {
+          ...(row.metadata || {}),
+          split_discount_group: group.length > 1,
+          discount_split: { early: earlyBase, early_2027: earlyExtra, sibling: siblingTarget },
+        },
+      };
+      next.push(updatedParent);
+      const discountRow = (kind: 'early' | 'early_2027' | 'sibling', amount: number, productId?: string): EditableItem | null => {
+        if (!(amount > 0) || !productId) return null;
+        const label = kind === 'sibling' ? 'Sibling Discount' : kind === 'early_2027' ? '2027 Early Payment Discount' : 'Early Payment Discount';
+        return {
+          id: `new_split_${kind}_${parent.id}_${Date.now()}`,
+          isNew: true,
+          product_id: productId,
+          product_name: label,
+          description: label,
+          quantity: 1,
+          unit_price: -amount,
+          tax_rate: 0,
+          tax_amount: 0,
+          total_amount: -amount,
+          category_name: 'Discount',
+          metadata: { discount_kind: kind, discount_for_item: parent.id, discount_term_id: termId, split_auto: true },
+        };
+      };
+      const earlyRow = discountRow('early', earlyBase, discountProductIds.early);
+      const extraRow = discountRow('early_2027', earlyExtra, discountProductIds.early2027);
+      const siblingRow = discountRow('sibling', siblingTarget, discountProductIds.sibling);
+      if (earlyRow) next.push(earlyRow);
+      if (extraRow) next.push(extraRow);
+      if (siblingRow) next.push(siblingRow);
+    }
+    return syncDiscountParents(list, next);
+  };
+
   const addEditDiscount = (item: EditableItem, kind: 'early' | 'sibling', customAmt?: number) => {
     const t = editLineTerm(item); if (!t) return;
     const tw = Number(t.total_weeks) || null;
@@ -1774,17 +1949,49 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     } finally { setDeletingDraft(false); }
   };
 
+  const resolveEditItemsForSave = (source: EditableItem[]): EditableItem[] => {
+    if (!invoice?.student_id) return source;
+    const byTerm = new Map<string, EditableItem[]>();
+    for (const item of source) {
+      const md = (item.metadata as any) || {};
+      if (md.discount_kind || !(item.category_name === 'Classes' || item.is_lesson || md.selected_class_slots)) continue;
+      const termId = md.term_id || md.term_ids?.[0];
+      if (!termId) continue;
+      byTerm.set(termId, [...(byTerm.get(termId) || []), item]);
+    }
+    const resolved = new Map<string, { start: string; end?: string }>();
+    for (const [termId, lines] of byTerm) {
+      const strip = queryClient.getQueryData<StripWeek[]>(['term-week-strip', invoice.student_id, termId, invoice.id]) || [];
+      const coverage = resolveSplitCoverage(strip, lines.map((item) => ({
+        id: item.id,
+        weeks: Number((item.metadata as any)?.weeks) || Math.ceil(Number(item.quantity) || 0),
+        coverageStart: editCoverage[item.id] || (item.metadata as any)?.coverage_start || null,
+        label: item.product_name || item.description,
+      })));
+      if (coverage.error) throw new Error(coverage.error);
+      for (const item of lines) {
+        if (coverage.starts[item.id]) resolved.set(item.id, { start: coverage.starts[item.id], end: coverage.ends[item.id] });
+      }
+    }
+    return source.map((item) => {
+      const coverage = resolved.get(item.id);
+      if (!coverage) return item;
+      return { ...item, metadata: { ...(item.metadata || {}), coverage_start: coverage.start, ...(coverage.end ? { coverage_end: coverage.end } : {}) } };
+    });
+  };
+
   const handleSave = async (convertOverpaymentToCredit = false) => {
     if (!invoice) return;
+    let itemsToSave: EditableItem[];
+    try { itemsToSave = resolveEditItemsForSave(editItems); }
+    catch (error: any) { toast.error(error?.message || 'Could not resolve the class weeks'); return; }
     // Drop empty rows (no product selected) before saving
-    const blankIds = new Set(editItems.filter(i => !i.product_id).map(i => i.id));
-    if (blankIds.size > 0) {
-      editItems.splice(0, editItems.length, ...editItems.filter(i => !blankIds.has(i.id)));
-    }
+    const blankIds = new Set(itemsToSave.filter(i => !i.product_id).map(i => i.id));
+    if (blankIds.size > 0) itemsToSave = itemsToSave.filter(i => !blankIds.has(i.id));
     setSaving(true);
     try {
       const originalIds = new Set(invoice.items.map(i => i.id));
-      const currentIds = new Set(editItems.filter(i => !i.isNew).map(i => i.id));
+      const currentIds = new Set(itemsToSave.filter(i => !i.isNew).map(i => i.id));
       const removedIds = [...originalIds].filter(id => !currentIds.has(id));
 
       if (removedIds.length > 0) {
@@ -1794,13 +2001,13 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         await supabase.from('invoice_items').delete().in('id', removedIds);
       }
 
-      for (const item of editItems.filter(i => !i.isNew)) {
+      for (const item of itemsToSave.filter(i => !i.isNew)) {
         const ld = (item.discount_value && item.discount_value > 0) ? { type: item.discount_type, value: item.discount_value } : undefined;
         const metadata = { ...(item.metadata || {}), ...(editingClassSlots[item.id] ? { selected_class_slots: editingClassSlots[item.id] } : {}), ...(ld ? { line_discount: ld } : { line_discount: undefined }), color_variant: item.color_variant || undefined };
         await supabase.from('invoice_items').update({ product_id: item.product_id, description: item.description, quantity: item.quantity, unit_price: item.unit_price, tax_rate: item.tax_rate, tax_amount: item.tax_amount, total_amount: item.total_amount, size_variant: item.size_variant || null, metadata, updated_at: new Date().toISOString() }).eq('id', item.id);
       }
 
-      for (const item of editItems.filter(i => i.isNew)) {
+      for (const item of itemsToSave.filter(i => i.isNew)) {
         if (!item.product_id) continue;
         const ld = (item.discount_value && item.discount_value > 0) ? { type: item.discount_type, value: item.discount_value } : undefined;
         // Preserve any metadata captured by edit-mode UI (term_id, grading_slot_id, etc.)
@@ -1858,20 +2065,33 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         } catch { /* non-fatal */ }
       }
 
-      // Sync class slots
-      for (const [itemId, slots] of Object.entries(editingClassSlots)) {
-        const item = editItems.find(i => i.id === itemId);
-        if (!item) continue;
-        const existingMeta = (item.metadata as any) || {};
-        const termId = existingMeta?.term_id || existingMeta?.term_ids?.[0] || null;
-        if (invoice.student_id && invoice.branch_id) {
+      // Sync every class product for a term together. A per-line sync would replace
+      // the previous line's unmarked bookings and leave only the last product booked.
+      if (invoice.student_id && invoice.branch_id) {
+        const termIds = new Set<string>();
+        const slotsByTerm = new Map<string, string[]>();
+        for (const original of invoice.items || []) {
+          const md = (original.metadata as any) || {};
+          const termId = md.term_id || md.term_ids?.[0];
+          if (termId && md.selected_class_slots) termIds.add(termId);
+        }
+        for (const item of itemsToSave) {
+          const md = (item.metadata as any) || {};
+          const termId = md.term_id || md.term_ids?.[0];
+          const isClass = item.category_name === 'Classes' || item.is_lesson || !!md.selected_class_slots;
+          if (!termId || !isClass) continue;
+          termIds.add(termId);
+          const slots = editingClassSlots[item.id] ?? md.selected_class_slots ?? [];
+          slotsByTerm.set(termId, Array.from(new Set([...(slotsByTerm.get(termId) || []), ...slots])));
+        }
+        for (const termId of termIds) {
           try {
             await syncInvoiceSlotBookings({
               studentId: invoice.student_id,
               branchId: invoice.branch_id,
               invoiceId: invoice.id,
               termId,
-              slots,
+              slots: slotsByTerm.get(termId) || [],
               createdBy: user?.email || null,
             });
           } catch { console.error('Failed to update lesson bookings during invoice edit'); }
@@ -1884,7 +2104,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       queryClient.invalidateQueries({ queryKey: ['grading-list-count'] });
       queryClient.invalidateQueries({ queryKey: ['grading-registrations'] });
 
-      const remarks = editItems.filter((i: any) => (i.remark || '').trim()).map((i: any) => ({ item_id: i.id, description: i.description, remark: i.remark.trim() }));
+      const remarks = itemsToSave.filter((i: any) => (i.remark || '').trim()).map((i: any) => ({ item_id: i.id, description: i.description, remark: i.remark.trim() }));
       if (remarks.length > 0) {
         try { await (supabase as any).from('invoice_change_logs').insert({ invoice_id: invoice.id, action: 'edit_remarks', changes: { remarks }, changed_by_email: user?.email || null }); } catch { /* history only */ }
       }
@@ -1900,13 +2120,16 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
 
   const saveOrSubmitAdjustment = async (convertOverpaymentToCredit: boolean) => {
     if (!invoice) return;
+    let itemsForSave: EditableItem[];
+    try { itemsForSave = resolveEditItemsForSave(editItems); }
+    catch (error: any) { toast.error(error?.message || 'Could not resolve the class weeks'); return; }
     const isDraftInvoice = String((invoice as any).status || '') === 'draft';
     if (isDraftInvoice && !isSuperadmin && accessMode && !user) {
       try {
         setSaving(true);
         const { error } = await (supabase as any).rpc('access_apply_draft_invoice_edit', {
           p_password: sessionStorage.getItem('access_pw_v1') || '', p_invoice_id: invoice.id,
-          p_request: { editItems, editTotals },
+          p_request: { editItems: itemsForSave, editTotals },
         });
         if (error) throw error;
         toast.success('Draft invoice updated');
@@ -1921,7 +2144,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       const pw = sessionStorage.getItem('access_pw_v1') || '';
       const orig = invoice.items || [];
       const money = (n: any) => Math.round(Number(n || 0) * 100);
-      const moneyChanged = editItems.length !== orig.length || editItems.some((e: any) => {
+      const moneyChanged = itemsForSave.length !== orig.length || itemsForSave.some((e: any) => {
         const o: any = orig.find(x => x.id === e.id);
         return !o || e.isNew || String(o.product_id) !== String(e.product_id) || (o.description || '') !== (e.description || '')
           || Number(o.quantity) !== Number(e.quantity) || money(o.unit_price) !== money(e.unit_price) || money(o.total_amount) !== money(e.total_amount);
@@ -1929,7 +2152,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       if (!moneyChanged) {
         setSaving(true);
         try {
-          const changes = invoiceDetailChanges(invoice.items, editItems, editingClassSlots);
+          const changes = invoiceDetailChanges(invoice.items, itemsForSave, editingClassSlots);
           if (changes.length) {
             const { error } = await supabase.rpc('access_invoice_limited_edit', { p_password: pw, p_invoice_id: invoice.id, p_changes: changes, p_actor: null });
             if (error) throw error;
@@ -1940,7 +2163,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         finally { setSaving(false); }
         return;
       }
-      const reqItems = editItems.map((e: any) => {
+      const reqItems = itemsForSave.map((e: any) => {
         const ld = e.discount_value && e.discount_value > 0 ? { type: e.discount_type, value: e.discount_value } : undefined;
         const md: any = { ...(e.metadata || {}), ...(editingClassSlots[e.id] ? { selected_class_slots: editingClassSlots[e.id] } : {}), ...(e.color_variant ? { color_variant: e.color_variant } : {}) };
         if (ld) md.line_discount = ld; else delete md.line_discount;
@@ -1973,7 +2196,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       try {
         setSaving(true);
         await submitActionRequest(invoice.id, 'adjustment', {
-          editItems: editItems.map((e: any) => ({ ...e, metadata: editItemMetadata(e) })),
+          editItems: itemsForSave.map((e: any) => ({ ...e, metadata: editItemMetadata(e) })),
           originalItems: invoice.items.map(i => ({ id: i.id, product_id: i.product_id, description: i.description, quantity: i.quantity, unit_price: i.unit_price, total_amount: i.total_amount, size_variant: i.size_variant })),
           originalTotal: invoice.total_amount,
           editTotals: {
@@ -2422,7 +2645,20 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                 {formData.student_id && (
                   <div className="space-y-1">
                     <h4 className="text-xs md:text-sm font-medium">Weeks this payment covers</h4>
-                    <TermWeekStrip studentId={formData.student_id} termId={newItem.term_id} weeks={newItem.quantity} value={newCoverageStart} onChange={setNewCoverageStart} />
+                    <TermWeekStrip
+                      studentId={formData.student_id}
+                      termId={newItem.term_id}
+                      weeks={newItem.quantity}
+                      value={newCoverageStart}
+                      onChange={setNewCoverageStart}
+                      splitLineId="new"
+                      splitLines={items.filter((line) => line.term_id === newItem.term_id).map((line, index) => ({
+                        id: `saved-${index}`,
+                        weeks: line.quantity,
+                        coverageStart: line.coverage_start,
+                        label: line.product_name,
+                      }))}
+                    />
                   </div>
                 )}
                 <h4 className="text-xs md:text-sm font-medium">Select Class Schedule</h4>
@@ -2628,7 +2864,10 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                                   <Select value={termIds[0] || ''} onValueChange={(newTermId) => {
                                     const newTerm = branchTerms.find(t => t.id === newTermId);
                                     if (!newTerm) return;
-                                    setEditItems(prev => prev.map(ei => ei.id !== item.id ? ei : { ...ei, metadata: { ...(ei.metadata as any || {}), term_id: newTermId, term_ids: [newTermId] } }));
+                                    setEditItems(prev => {
+                                      const next = prev.map(ei => ei.id !== item.id ? ei : { ...ei, metadata: { ...(ei.metadata as any || {}), term_id: newTermId, term_ids: [newTermId] } });
+                                      return syncEditSplitDiscountGroup(next, newTermId);
+                                    });
                                     setTermDataMap(prev => ({ ...prev, [newTermId]: newTerm }));
                                     setEditingClassSlots(prev => ({ ...prev, [item.id]: [] }));
                                   }}>
@@ -2677,7 +2916,25 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                         <div className="space-y-1">
                           <h4 className="text-xs md:text-sm font-medium">{product?.name || 'Class'} — Weeks covered</h4>
                           {!editCoverage[item.id] && !metadata?.coverage_start && <p className="text-[11px] text-muted-foreground">No weeks recorded yet — tap the first week this payment is for.</p>}
-                          <TermWeekStrip studentId={invoice.student_id} termId={metadata.term_id} weeks={Number(metadata?.weeks) || Math.ceil(Number(item.quantity) || 0)} value={editCoverage[item.id] || metadata?.coverage_start || null} onChange={(v) => setEditCoverage(prev => ({ ...prev, [item.id]: v }))} excludeInvoiceId={invoice.id} label="Covers" />
+                          <TermWeekStrip
+                            studentId={invoice.student_id}
+                            termId={metadata.term_id}
+                            weeks={Number(metadata?.weeks) || Math.ceil(Number(item.quantity) || 0)}
+                            value={editCoverage[item.id] || metadata?.coverage_start || null}
+                            onChange={(v) => setEditCoverage(prev => ({ ...prev, [item.id]: v }))}
+                            excludeInvoiceId={invoice.id}
+                            label="Covers"
+                            splitLineId={item.id}
+                            splitLines={editItems.filter((line) => {
+                              const md = line.metadata as any;
+                              return !md?.discount_kind && (line.category_name === 'Classes' || line.is_lesson) && md?.term_id === metadata.term_id;
+                            }).map((line) => ({
+                              id: line.id,
+                              weeks: Number((line.metadata as any)?.weeks) || Math.ceil(Number(line.quantity) || 0),
+                              coverageStart: editCoverage[line.id] || (line.metadata as any)?.coverage_start || null,
+                              label: line.product_name || line.description,
+                            }))}
+                          />
                         </div>
                       )}
                       <h4 className="text-xs md:text-sm font-medium">{product?.name || 'Class'} — Select Class Schedule</h4>

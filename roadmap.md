@@ -157,3 +157,9 @@
 - [x] Term numbers filled for Carpe Diem and Perth terms, auto-filled on save; joined grading lines labelled by the slot's term
 - [ ] Waiting on owner: HAILEY (INV-202610-0177) and ACEDEN (INV-202610-0179, 0180) paid extra Foundation steps on 24/10/2026 with no grading entry or result
 - [ ] Waiting on owner: Yishun GARY JIN WEI WONG (INV-202610-0150) and EDGAR RAEBEN GEORGE (INV-202610-0153) paid Term 4 grading but Attendance shows no "Grading paid" badge (entries carry no term label)
+
+## Split a term across two staff class products (16/12/2026)
+- [x] Give each class line non-overlapping covered weeks and default the second line after the first
+- [x] Preserve both products' lesson bookings on create and edit
+- [x] Apply full-term early and sibling discounts once across combined class lines; /hello unchanged
+- [x] Run focused tests and desktop/mobile browser checks without changing real invoices

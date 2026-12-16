@@ -300,6 +300,7 @@ const ClassScheduleSelector: React.FC<ClassScheduleSelectorProps> = ({
                           return (
                             <button
                               key={cls.id}
+                              type="button"
                               onClick={() => handleToggleSlot(cls.id, dayDate)}
                               disabled={!isSelected && isAtLimit}
                               className={`

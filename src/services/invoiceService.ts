@@ -606,33 +606,33 @@ export const createInvoice = async (invoiceData: CreateInvoiceData): Promise<Inv
           }
         }
 
-        // Create class enrollments and scheduled classes for items with class slots
+        // Create class enrollments and scheduled classes for items with class slots.
+        // Sync once per invoice/term: each sync replaces that term's unmarked bookings,
+        // so calling it per line would delete the previous class product's bookings.
         try {
-          for (const insertedItem of insertedItems) {
-            const originalItem = invoiceData.items.find(i => i.product_id === insertedItem.product_id);
-            const itemMetadata = originalItem?.metadata;
-            
-            // Only process items that have selected class slots and a term
-            const selectedClassSlots = itemMetadata?.selected_class_slots as string[] | undefined;
-            const termId = itemMetadata?.term_id || itemMetadata?.term_ids?.[0];
-            
-            if (!selectedClassSlots || selectedClassSlots.length === 0 || !termId) continue;
-            
-            const product = productDetails?.find(p => p.id === insertedItem.product_id);
-            const className = product?.name || 'Class';
-            const branchId = invoiceData.branch_id;
-            
-            if (!branchId) continue;
-
-            await syncInvoiceSlotBookings({
-              studentId: invoiceData.student_id,
-              branchId,
-              invoiceId: invoice.id,
-              termId,
-              slots: selectedClassSlots,
-            });
-            void className;
-            logger.info(`Booked ${selectedClassSlots.length} lessons for invoice ${invoiceNumber}`);
+          const branchId = invoiceData.branch_id;
+          if (branchId) {
+            const slotsByTerm = new Map<string, string[]>();
+            for (const insertedItem of insertedItems) {
+              const originalItem = invoiceData.items.find(i => i.product_id === insertedItem.product_id);
+              const itemMetadata = originalItem?.metadata;
+              const selectedClassSlots = itemMetadata?.selected_class_slots as string[] | undefined;
+              const termId = itemMetadata?.term_id || itemMetadata?.term_ids?.[0];
+              if (!selectedClassSlots?.length || !termId) continue;
+              const slots = slotsByTerm.get(termId) || [];
+              slots.push(...selectedClassSlots);
+              slotsByTerm.set(termId, Array.from(new Set(slots)));
+            }
+            for (const [termId, selectedClassSlots] of slotsByTerm) {
+              await syncInvoiceSlotBookings({
+                studentId: invoiceData.student_id,
+                branchId,
+                invoiceId: invoice.id,
+                termId,
+                slots: selectedClassSlots,
+              });
+              logger.info(`Booked ${selectedClassSlots.length} lessons for invoice ${invoiceNumber}`);
+            }
           }
         } catch (enrollmentError) {
           logger.error('Failed to create enrollments/scheduled classes (non-fatal)', enrollmentError);
