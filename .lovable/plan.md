@@ -28,7 +28,7 @@ Checked against the live records for the six orders that were listed:
 
 ## What I propose to change
 
-0. **Confirm the screen first.** Load the staff page Summary tab fresh with the all-branch password and check that none of the six orders is listed; trace and fix it if any still is.
+0. **Hide rows with no payment to verify.** "Payments to verify" lists a row only when a payment is actually waiting to be checked. Orders on staff invoices with no payment, or with only already-verified payments such as student credit (EMMA's S$10.00), are hidden there and show **Awaiting payment** in Uniforms & Guards. This rule is already in place from the last change; the work starts by loading the Summary tab fresh with the all-branch password and confirming none of the six orders is listed, and tracing and fixing it if any still is. The badge count on the card follows the same rule.
 1. **Stop calling it "Paid" unless money is recorded.** On "Payments to verify" (staff page) and the superadmin submissions list:
    - Order or submission amount is labelled **Amount** (for /hello submissions with a screenshot: **Amount stated**).
    - **Scanned** and **Difference** stay as they are, compared with that amount.
