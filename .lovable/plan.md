@@ -20,12 +20,15 @@ Checked against the live records for the six orders that were listed:
 - "Item · Matched" on the row means the order is matched to a student. It does not mean a payment matched.
 - JVUS's row showed S$152.60 because that is the uniform order only; the invoice it sits on is S$773.90.
 
-**Why these rows were listed at all:** this is the fault corrected in the last change. Orders created from a staff invoice were listed for verification even with no payment. The records now mark all six as "no payment waiting", and the live site's staff page already uses the new rule, so they should no longer appear. The screenshot matches the screen from before that change; I can't confirm from here which page it was taken on. A full reload of the page should show the list without them. If they still appear after a reload, tell me which page and I'll trace that screen.
+**Why these rows were listed at all:** this is the fault corrected in the last change. Orders created from a staff invoice were listed for verification even with no payment. The records now mark all six as "no payment waiting".
+
+**Which screen the screenshot is from:** you said the superadmin dashboard. I checked that dashboard's sections one by one. The row in the screenshot (date, "Guards" tag, name, branch, invoice number, "Request Verify guards payment", "Item · Matched", with All / Guards tabs above) is drawn by only one screen in the app: the **Payments to verify** card on the staff page (/access) Summary. The superadmin dashboard's own submissions list has a different layout and leaves out orders that already have an invoice, so it cannot produce these rows. The live site's staff page already uses the new rule. So I can't reproduce these rows on the superadmin dashboard from here. The first step of the work is therefore to open both screens as you see them and confirm where the six orders still appear; if a page was left open from before the change, a full reload clears them.
 
 **Same mislabel elsewhere:** the superadmin list of unmatched submissions fills "Paid" the same way, with the amount on the submission (what the parent entered or the order total), not with a recorded payment.
 
 ## What I propose to change
 
+0. **Confirm the screen first.** Load the superadmin dashboard and the staff page fresh and check whether any of the six orders is still listed; fix that screen with the same "Awaiting payment" rule if so.
 1. **Stop calling it "Paid" unless money is recorded.** On "Payments to verify" (staff page) and the superadmin submissions list:
    - Order or submission amount is labelled **Amount** (for /hello submissions with a screenshot: **Amount stated**).
    - **Scanned** and **Difference** stay as they are, compared with that amount.
