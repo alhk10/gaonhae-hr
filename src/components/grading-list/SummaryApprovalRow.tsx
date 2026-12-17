@@ -19,6 +19,7 @@ import StudentNameButton from './StudentNameButton';
 import InvoiceNumberButton from './InvoiceNumberButton';
 import AccessRecordPaymentDialog from './AccessRecordPaymentDialog';
 import ApprovalMoney, { currencyFor } from '@/components/common/approvals/ApprovalMoney';
+import { rowAmountLabel } from '@/utils/approvalMoney';
 import { verifySchoolFeesSubmission, rejectSchoolFeesSubmission } from '@/services/schoolFeesSubmissionService';
 import { verifyGradingSubmission, rejectGradingSubmission, importGradingSubmission } from '@/services/gradingPaymentSubmissionService';
 import { verifyCompetitionSubmission, rejectCompetitionSubmission, importCompetitionSubmission } from '@/services/competitionPaymentSubmissionService';
@@ -63,7 +64,7 @@ const details = (type: PaymentApprovalType, r: any): string[] => {
     if (items) out.push(items);
   }
   const matched = r.student_id || r.matched_student_id;
-  out.push(matched ? 'Matched' : 'Not matched');
+  out.push(matched ? 'Student matched' : 'Student not matched');
   return out;
 };
 
@@ -156,7 +157,10 @@ const SummaryApprovalRow: React.FC<Props> = ({ type, typeLabel, raw, at, name, b
       <div className="sm:pl-[132px] space-y-0.5">
         <p className="text-[11px]"><span className="text-muted-foreground">Request </span>Verify {typeLabel.toLowerCase()} payment</p>
         <ApprovalMoney currency={shortage?.country ? currencyFor(shortage.country) : (raw.currency === 'AUD' ? 'A$' : 'S$')}
-          paid={amount} scanned={raw.scan_amount ?? raw.scanned_amount ?? null} balanceDue={shortage ? shortage.balance_due : null} />
+          amount={amount} amountLabel={rowAmountLabel(imgs.length > 0)}
+          invoiceTotal={raw.invoice_total ?? null} paid={raw.invoice_paid ?? null}
+          scanned={raw.scan_amount ?? raw.scanned_amount ?? null}
+          balanceDue={shortage ? shortage.balance_due : (raw.invoice_balance ?? null)} />
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:pl-[132px]">
         <span className="text-muted-foreground text-[11px] flex-1 min-w-[160px] break-words">{details(type, raw).join(' · ')}</span>

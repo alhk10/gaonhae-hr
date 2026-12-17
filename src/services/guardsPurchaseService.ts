@@ -251,6 +251,10 @@ export interface GuardsPurchaseRow {
   collected_signature_url?: string | null;
   /** The linked invoice has a payment waiting to be checked. */
   invoice_payment_pending?: boolean | null;
+  /** Linked invoice figures: total, payments recorded (rejected excluded) and balance still owed. */
+  invoice_total?: number | null;
+  invoice_paid?: number | null;
+  invoice_balance?: number | null;
 }
 
 export interface PurchaseComponentSpec {

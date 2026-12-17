@@ -12347,10 +12347,13 @@ export type Database = {
           gender: string
           gst_amount: number
           id: string
+          invoice_balance: number
           invoice_id: string
           invoice_number: string
+          invoice_paid: number
           invoice_payment_pending: boolean
           invoice_status: string
+          invoice_total: number
           items: Json
           last_name: string
           matched_student_id: string

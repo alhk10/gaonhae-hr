@@ -174,3 +174,9 @@
 - [x] Open required variant choices from Collect, then continue to date and signature
 - [x] Support package components and staff-invoice lines in the shared variant window
 - [x] Keep unverified orders blocked and test desktop/mobile flows with simulated writes
+
+## "Paid" shown on unpaid orders (Payments to verify)
+- [x] Order/submission amount labelled Amount / Amount stated; Paid only from recorded payments
+- [x] Invoice total, Paid and Balance due on rows with an invoice
+- [x] "Matched" renamed "Student matched"
+- [x] Fresh check of /access Summary: unpaid orders not listed
