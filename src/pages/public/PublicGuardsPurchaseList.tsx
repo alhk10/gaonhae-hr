@@ -45,6 +45,7 @@ import {
 import { orderAwaitingPayment, orderNeedsVerification } from '@/utils/guardsOrderPayment';
 import GuardsCollectDialog from '@/components/grading-list/GuardsCollectDialog';
 import GuardsInvoiceVariantDialog from '@/components/grading-list/GuardsInvoiceVariantDialog';
+import { guardsCollectionStartStep } from '@/utils/guardsCollectionFlow';
 
 const PASSWORDS = ['Hp97533488', 'Hp96706488', 'Hp89234866', 'Hp84944041', 'Hp84128821', 'Hp88769491'];
 const SS_KEY = 'guards_list_unlocked_v1';
@@ -197,8 +198,26 @@ const PublicGuardsPurchaseList: React.FC<PublicGuardsPurchaseListProps> = ({ emb
 
   const [collectRow, setCollectRow] = useState<GuardsPurchaseRow | null>(null);
   const [variantRow, setVariantRow] = useState<GuardsPurchaseRow | null>(null);
+  const [collectAfterVariant, setCollectAfterVariant] = useState(false);
+
+  const openVariants = (row: GuardsPurchaseRow, continueToCollection = false) => {
+    setCollectAfterVariant(continueToCollection);
+    setVariantRow(row);
+  };
+
+  const startCollection = (row: GuardsPurchaseRow) => {
+    const step = guardsCollectionStartStep({
+      saleStatus: row.sale_status,
+      items: (row.items || []) as any[],
+      gender: row.gender,
+      selections: row.variant_selections,
+    });
+    if (step === 'variants') openVariants(row, true);
+    else if (step === 'collect') setCollectRow(row);
+  };
+
   const handleCollectedToggle = async (r: GuardsPurchaseRow, v: boolean) => {
-    if (v) { setCollectRow(r); return; }
+    if (v) { startCollection(r); return; }
     if (!confirm('Mark this order as not collected? The collection date and signature will be cleared.')) return;
     setBusyId(r.id);
     try {
@@ -313,7 +332,12 @@ const PublicGuardsPurchaseList: React.FC<PublicGuardsPurchaseListProps> = ({ emb
                     const components = getComponentsForCart(items, r.gender);
                     const selections = (r.variant_selections || {}) as VariantSelectionsMap;
                     const variantsComplete = isVariantSelectionComplete(items, r.gender, selections);
-                    const collectedBlocked = r.sale_status !== 'verified' || !variantsComplete;
+                    const collectionBlocked = guardsCollectionStartStep({
+                      saleStatus: r.sale_status,
+                      items,
+                      gender: r.gender,
+                      selections,
+                    }) === 'blocked';
 
                     const updateSelection = async (productId: string, patch: { size?: string; color?: string; gender?: 'male' | 'female' }) => {
                       const next: VariantSelectionsMap = {
@@ -398,7 +422,7 @@ const PublicGuardsPurchaseList: React.FC<PublicGuardsPurchaseListProps> = ({ emb
                                 </div>
                               ))}
                               <Button size="sm" variant="outline" className="h-6 text-[10px] px-2"
-                                onClick={() => setVariantRow(r)}>
+                                onClick={() => openVariants(r)}>
                                 {variantsComplete ? 'Edit variant' : 'Add variant'}
                               </Button>
                             </div>
@@ -450,24 +474,25 @@ const PublicGuardsPurchaseList: React.FC<PublicGuardsPurchaseListProps> = ({ emb
                           )}
                         </TableCell>
                         <TableCell data-label="Collected" data-field="collected" onClick={(e) => e.stopPropagation()}>
-                          <div className={`flex items-center gap-1.5 ${collectedBlocked ? 'opacity-40' : ''}`}>
+                          <div className={`flex items-center gap-1.5 ${collectionBlocked ? 'opacity-40' : ''}`}>
                             <Checkbox
                               checked={r.collected}
                               onCheckedChange={(v) => handleCollectedToggle(r, v === true)}
-                              disabled={busyId === r.id || collectedBlocked}
+                              disabled={busyId === r.id || collectionBlocked}
+                              title={!collectionBlocked && !variantsComplete ? 'Select required variants before collection' : undefined}
                             />
                             {r.collected_at && <span className="text-[10px] text-muted-foreground">{formatDate(r.collected_at)}</span>}
                             {r.collected && r.collected_signature_url && (
                               <img src={r.collected_signature_url} alt="Collection signature" className="h-6 max-w-[60px] border rounded bg-white" />
                             )}
                           </div>
-                          {collectedBlocked && (
+                          {(collectionBlocked || !variantsComplete) && (
                             <div className="text-[9px] text-muted-foreground mt-0.5">
-                              {r.sale_status !== 'verified' && !variantsComplete
+                              {collectionBlocked && !variantsComplete
                                 ? 'Verify and select variants first'
-                                : r.sale_status !== 'verified'
+                                : collectionBlocked
                                   ? 'Verify first'
-                                  : 'Select variants first'}
+                                  : 'Select variants when collecting'}
                             </div>
                           )}
                         </TableCell>
@@ -670,8 +695,20 @@ const PublicGuardsPurchaseList: React.FC<PublicGuardsPurchaseListProps> = ({ emb
       />
       <GuardsInvoiceVariantDialog
         row={variantRow}
-        onOpenChange={(o) => !o && setVariantRow(null)}
-        onSaved={() => { setVariantRow(null); refresh(); }}
+        saveLabel={collectAfterVariant ? 'Save & continue' : 'Save'}
+        onOpenChange={(open) => {
+          if (!open) {
+            setVariantRow(null);
+            setCollectAfterVariant(false);
+          }
+        }}
+        onSaved={(updatedRow) => {
+          const continueToCollection = collectAfterVariant;
+          setVariantRow(null);
+          setCollectAfterVariant(false);
+          refresh();
+          if (continueToCollection) setCollectRow(updatedRow);
+        }}
       />
     </div>
   );

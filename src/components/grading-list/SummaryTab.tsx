@@ -43,7 +43,9 @@ import StudentProfileDialog from './StudentProfileDialog';
 import InvoiceDetailDialog from './InvoiceDetailDialog';
 import InvoiceNumberButton from './InvoiceNumberButton';
 import GuardsCollectDialog from './GuardsCollectDialog';
+import GuardsInvoiceVariantDialog from './GuardsInvoiceVariantDialog';
 import { orderNeedsVerification } from '@/utils/guardsOrderPayment';
+import { guardsCollectionStartStep } from '@/utils/guardsCollectionFlow';
 
 const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -202,7 +204,24 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
   const [profileId, setProfileId] = useState<string | null>(null);
   const [invoiceView, setInvoiceView] = useState<{ id: string; number?: string | null } | null>(null);
   const [collectRow, setCollectRow] = useState<GuardsPurchaseRow | null>(null);
+  const [variantRow, setVariantRow] = useState<GuardsPurchaseRow | null>(null);
+  const [collectAfterVariant, setCollectAfterVariant] = useState(false);
   const [typeFilter, setTypeFilter] = useState<ApprovalType | 'all'>('all');
+
+  const startCollection = (row: GuardsPurchaseRow) => {
+    const step = guardsCollectionStartStep({
+      saleStatus: row.sale_status,
+      items: (row.items || []) as any[],
+      gender: row.gender,
+      selections: row.variant_selections,
+    });
+    if (step === 'variants') {
+      setCollectAfterVariant(true);
+      setVariantRow(row);
+    } else if (step === 'collect') {
+      setCollectRow(row);
+    }
+  };
 
   const studentCountTable = useMemo(() => {
     const map = new Map<string, number[]>();
@@ -286,14 +305,13 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
           invoiceNumber: r.invoice_number,
           lines: guardsOrderDisplayLines(items, r.gender, r.variant_selections),
           amount: Number(r.total || 0),
-          canCollect: verified && variantsComplete,
+          canCollect: verified,
+          needsVariants: !variantsComplete,
           collectionHint: !verified && !variantsComplete
             ? 'Verify and select variants first'
             : !verified
               ? 'Verify first'
-              : !variantsComplete
-                ? 'Select variants first'
-                : null,
+              : null,
         };
       })
       .filter((r) => !lockedBranchName || r.branch === lockedBranchName)
@@ -525,8 +543,8 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
                         variant="outline"
                         className="h-7 text-xs"
                         disabled={!r.canCollect}
-                        title={r.collectionHint || 'Mark order as collected'}
-                        onClick={() => setCollectRow(r.row)}
+                        title={r.collectionHint || (r.needsVariants ? 'Select required variants before collection' : 'Mark order as collected')}
+                        onClick={() => startCollection(r.row)}
                       >
                         Collect
                       </Button>
@@ -633,6 +651,23 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
           await setGuardsCollected(collectRow.id, true, user?.email || 'staff', { collectedAt, signatureUrl: signature });
           setCollectRow(null);
           await qc.invalidateQueries({ queryKey: ['guards-purchases'] });
+        }}
+      />
+      <GuardsInvoiceVariantDialog
+        row={variantRow}
+        saveLabel={collectAfterVariant ? 'Save & continue' : 'Save'}
+        onOpenChange={(open) => {
+          if (!open) {
+            setVariantRow(null);
+            setCollectAfterVariant(false);
+          }
+        }}
+        onSaved={(updatedRow) => {
+          const continueToCollection = collectAfterVariant;
+          setVariantRow(null);
+          setCollectAfterVariant(false);
+          void qc.invalidateQueries({ queryKey: ['guards-purchases'] });
+          if (continueToCollection) setCollectRow(updatedRow);
         }}
       />
     </div>

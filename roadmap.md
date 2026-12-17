@@ -169,3 +169,8 @@
 - [x] Unpaid staff-invoice orders leave "Payments to verify"; order follows its invoice
 - [x] Verify refused when no payment covers the invoice
 - [x] Tests and browser checks
+
+## Variant selection before collection (17/12/2026)
+- [x] Open required variant choices from Collect, then continue to date and signature
+- [x] Support package components and staff-invoice lines in the shared variant window
+- [x] Keep unverified orders blocked and test desktop/mobile flows with simulated writes
