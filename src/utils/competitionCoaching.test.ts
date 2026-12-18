@@ -23,6 +23,7 @@ assert.equal(competitionCoachingQuote({ ...event, coaching_pricing_mode: 'flat' 
 assert.equal(competitionCoachingQuote({ ...event, coaching_required: false }, [3], false, .09).totalAmount, 98.1);
 assert.equal(competitionCoachingQuote({ ...event, coaching_pricing_mode: 'flat', coaching_required: false }, [3], false, .09).totalAmount, 32.7);
 assert.deepEqual(competitionCoachingChoices(event, [3], .09).map(c => [c.amount, c.checked]), [[60, true], [120, false]]);
+assert.deepEqual(competitionCoachingChoices(event, [3], .09).map(c => c.label), ['Kyukpa Coaching Fee', 'Standard Coaching Fee']);
 assert.deepEqual(competitionCoachingChoices(event, [0], .09).map(c => [c.amount, c.checked]), [[60, false], [120, true]]);
 assert.deepEqual(competitionCoachingChoices(event, [0, 1, 2, 3], .09).map(c => [c.amount, c.checked]), [[60, false], [120, true]]);
 assert.ok(competitionCoachingChoices(event, [], .09).every(c => !c.checked));

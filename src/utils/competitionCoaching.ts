@@ -40,6 +40,16 @@ export function competitionCoachingChoices(event: FeeEvent, indices: number[], r
   const quote = competitionCoachingQuote(event, indices, true, rate);
   return [...new Set(event.extra_lines.filter(l => l.kind !== 'other').map(l => Number(l.coaching_amount || 0)))]
     .filter(amount => amount > 0).sort((a, b) => a - b)
-    .map(amount => ({ amount, checked: quote.hasCategory && quote.coachingBase === amount,
-      categories: event.extra_lines.filter(l => l.kind !== 'other' && Number(l.coaching_amount || 0) === amount).map(l => l.label) }));
+    .map(amount => {
+      const categories = event.extra_lines
+        .filter(l => l.kind !== 'other' && Number(l.coaching_amount || 0) === amount)
+        .map(l => l.label);
+      const kyukpaOnly = categories.length > 0 && categories.every(category => category.trim().toLowerCase() === 'kyukpa');
+      return {
+        amount,
+        checked: quote.hasCategory && quote.coachingBase === amount,
+        categories,
+        label: kyukpaOnly ? 'Kyukpa Coaching Fee' : 'Standard Coaching Fee',
+      };
+    });
 }

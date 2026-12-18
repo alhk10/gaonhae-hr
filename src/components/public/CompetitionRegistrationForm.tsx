@@ -791,23 +791,6 @@ const CompetitionRegistrationForm: React.FC<CompetitionRegistrationFormProps> = 
                 </div>
               )}
 
-              {categoryCoaching && (
-                <div className="space-y-2">
-                  <Label>Coaching Fee *</Label>
-                  <div className="space-y-2 rounded-md border p-3 bg-muted/40">
-                    {competitionCoachingChoices(selectedEvent, selectedExtras, gstRate).map(choice => (
-                      <div key={choice.amount} className="flex items-start gap-2">
-                        <Checkbox id={`coaching-rate-${choice.amount}`} checked={choice.checked} disabled />
-                        <Label htmlFor={`coaching-rate-${choice.amount}`} className="text-sm font-normal flex-1">
-                          {selectedEvent.coaching_label || 'Coaching Fee'} — ${choice.amount.toFixed(2)}
-                          <span className="block text-xs text-muted-foreground">{choice.categories.join(', ')}</span>
-                        </Label>
-                      </div>
-                    ))}
-                    <p className="text-xs text-muted-foreground">Automatically selected and compulsory. Only the highest coaching fee is charged.</p>
-                  </div>
-                </div>
-              )}
               {!categoryCoaching && coachingAmount > 0 && (
                 <div className="space-y-2">
                   <Label>Coaching Fee{selectedEvent.coaching_required ? ' *' : ''}</Label>
@@ -866,7 +849,6 @@ const CompetitionRegistrationForm: React.FC<CompetitionRegistrationFormProps> = 
                               />
                               <Label htmlFor={`extra-${idx}`} className="text-sm font-normal flex-1 cursor-pointer">
                                 {line.label}
-                                {categoryCoaching && sectionKind === 'category' && <span className="block text-xs text-muted-foreground">Coaching fee: ${Number(line.coaching_amount || 0).toFixed(2)} · highest fee only</span>}
                                 {required && (
                                   <span className="ml-2 text-[10px] uppercase tracking-wide text-muted-foreground">Required</span>
                                 )}
@@ -900,11 +882,28 @@ const CompetitionRegistrationForm: React.FC<CompetitionRegistrationFormProps> = 
                 );
               })}
 
-              {categoryCoaching && <p className={`text-xs ${!feeQuote?.hasCategory ? 'text-destructive' : 'text-muted-foreground'}`}>Select at least one competition category. Only the highest coaching fee is charged.</p>}
+              {categoryCoaching && <p className={`text-xs ${!feeQuote?.hasCategory ? 'text-destructive' : 'text-muted-foreground'}`}>Select at least one competition category.</p>}
               {selectedEvent.require_one_option && (
                 <p className={`text-xs ${selectedExtras.length === 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
                   Please select at least one option.
                 </p>
+              )}
+
+              {categoryCoaching && (
+                <div className="space-y-2" data-testid="category-coaching-fees">
+                  <Label>Coaching Fee *</Label>
+                  <div className="space-y-2 rounded-md border p-3 bg-muted/40">
+                    {competitionCoachingChoices(selectedEvent, selectedExtras, gstRate).map(choice => (
+                      <div key={choice.amount} className="flex items-center gap-2">
+                        <Checkbox id={`coaching-rate-${choice.amount}`} checked={choice.checked} disabled />
+                        <Label htmlFor={`coaching-rate-${choice.amount}`} className="text-sm font-normal flex-1">
+                          {choice.label}
+                        </Label>
+                        <span className="text-sm font-medium">${choice.amount.toFixed(2)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               )}
 
               {selectedEvent.tshirt_size_enabled && (
