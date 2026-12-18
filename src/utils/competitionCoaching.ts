@@ -44,7 +44,7 @@ export function competitionCoachingChoices(event: FeeEvent, indices: number[], r
       const categories = event.extra_lines
         .filter(l => l.kind !== 'other' && Number(l.coaching_amount || 0) === amount)
         .map(l => l.label);
-      const kyukpaOnly = categories.length > 0 && categories.every(category => category.trim().toLowerCase() === 'kyukpa');
+      const kyukpaOnly = categories.length > 0 && categories.every(category => /\b(?:kyukpa|breaking)\b/i.test(category));
       return {
         amount,
         checked: quote.hasCategory && quote.coachingBase === amount,

@@ -27,6 +27,22 @@ assert.deepEqual(competitionCoachingChoices(event, [3], .09).map(c => c.label), 
 assert.deepEqual(competitionCoachingChoices(event, [0], .09).map(c => [c.amount, c.checked]), [[60, false], [120, true]]);
 assert.deepEqual(competitionCoachingChoices(event, [0, 1, 2, 3], .09).map(c => [c.amount, c.checked]), [[60, false], [120, true]]);
 assert.ok(competitionCoachingChoices(event, [], .09).every(c => !c.checked));
+const breakingEvent = {
+  ...event,
+  extra_lines: [
+    ...event.extra_lines.slice(0, 3),
+    { key: 'knife', label: 'Knifehand Breaking', amount: 30, coaching_amount: 30 },
+    { key: 'fist', label: 'Fist Breaking', amount: 30, coaching_amount: 30 },
+  ],
+};
+for (const indices of [[3], [4], [3, 4]]) {
+  assert.deepEqual(competitionCoachingChoices(breakingEvent, indices, .09).map(c => [c.label, c.amount, c.checked]), [
+    ['Kyukpa Coaching Fee', 30, true], ['Standard Coaching Fee', 120, false],
+  ]);
+}
+assert.deepEqual(competitionCoachingChoices(breakingEvent, [0, 1, 2, 3, 4], .09).map(c => [c.label, c.amount, c.checked]), [
+  ['Kyukpa Coaching Fee', 30, false], ['Standard Coaching Fee', 120, true],
+]);
 assert.equal(competitionCoachingQuote(event, [4], true, .09).hasCategory, false);
 const fractional = competitionCoachingQuote({ ...event, extra_lines: [{ key: 'f', label: 'Fractional', amount: .01, coaching_amount: .01 }] }, [0], true, .09);
 assert.equal(Math.round((fractional.coachingGross + fractional.extras[0].amount) * 100), Math.round(fractional.totalAmount * 100));
