@@ -200,3 +200,7 @@
 - [x] Server report calculation, secure summaries and paginated detail reads
 - [x] Cascading Report tab with date/branch filters and clickable records
 - [x] Calculation, rollback and desktop/mobile checks
+
+## Hide cancelled competition rows (18/12/2026)
+- [x] Shared default exclusion and explicit historical status filter for screen and printing
+- [x] Status tests and desktop/mobile checks, including both downloaded print files

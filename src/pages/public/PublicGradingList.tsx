@@ -43,6 +43,7 @@ const shortBeltChange = (from?: string | null, to?: string | null) => {
   return `${from} → ${to}`;
 };
 import { generateCompetitionPrintPDF, generateCompetitionPaymentReportPDF } from '@/utils/competitionPrintPDFGenerator';
+import { competitionStatusMatches, type CompetitionStatusFilter } from '@/utils/competitionListStatus';
 import CompetitionEventsSettingsDialog from '@/components/grading-list/CompetitionEventsSettingsDialog';
 import GradingEventsSettingsDialog from '@/components/grading-list/GradingEventsSettingsDialog';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -2737,7 +2738,7 @@ const CompetitionsTab: React.FC<{
 
   const [eventFilter, setEventFilter] = useState<string>('');
   const [localBranchFilter, setLocalBranchFilter] = useState<string>(lockedBranch || 'all');
-  const [paidFilter, setPaidFilter] = useState<'all' | 'pending' | 'paid' | 'rejected' | 'cancelled_refunded'>('all');
+  const [paidFilter, setPaidFilter] = useState<CompetitionStatusFilter>('all');
   // Filters coming from the Summary tab drill-through
   useEffect(() => {
     setLocalBranchFilter(lockedBranch || branchFilter || 'all');
@@ -2789,18 +2790,16 @@ const CompetitionsTab: React.FC<{
   const [profileId, setProfileId] = useState<string | null>(null);
   const [invoiceView, setInvoiceView] = useState<{ id: string; number?: string | null } | null>(null);
 
-  const displayRows = React.useMemo(() => {
-    return [...(rows as PublicCompetitionListRow[])]
+  const filteredCompetitionRows = React.useMemo(() => {
+    return (rows as PublicCompetitionListRow[])
       .filter((r) => eventFilter === 'all' || !eventFilter || r.event_id === eventFilter)
       .filter((r) => localBranchFilter === 'all' || (r.branch_name || '') === localBranchFilter)
       .filter((r) => registeredFilter === 'all' || (registeredFilter === 'yes' ? r.registered : !r.registered))
-      .filter((r) => {
-        if (paidFilter === 'all') return true;
-        if (paidFilter === 'paid') return r.paid_status === 'paid';
-        if (paidFilter === 'rejected') return r.paid_status === 'rejected';
-        if (paidFilter === 'cancelled_refunded') return r.paid_status === 'cancelled_refunded';
-        return r.paid_status !== 'paid' && r.paid_status !== 'rejected' && r.paid_status !== 'cancelled_refunded';
-      })
+      .filter((r) => competitionStatusMatches(r, paidFilter));
+  }, [rows, eventFilter, localBranchFilter, registeredFilter, paidFilter]);
+
+  const displayRows = React.useMemo(() => {
+    return [...filteredCompetitionRows]
       .sort((a, b) => {
         const ta = a.competition_at ? new Date(a.competition_at).getTime() : Number.POSITIVE_INFINITY;
         const tb = b.competition_at ? new Date(b.competition_at).getTime() : Number.POSITIVE_INFINITY;
@@ -2819,7 +2818,7 @@ const CompetitionsTab: React.FC<{
           branchColor: branchColorMap.get(r.branch_id) || '#6b7280',
         }));
       });
-  }, [rows, eventFilter, localBranchFilter, registeredFilter, paidFilter, branchColorMap]);
+  }, [filteredCompetitionRows, branchColorMap]);
 
   const registeredMutation = useMutation({
     mutationFn: ({ id, registered }: { id: string; registered: boolean }) =>
@@ -3053,10 +3052,7 @@ const CompetitionsTab: React.FC<{
         ? sortedEvents.find((e: any) => e.id === eventFilter)?.name || 'All events'
         : 'All events';
     const branchLabel = localBranchFilter === 'all' ? 'All branches' : localBranchFilter;
-    const printRows = [...(rows as PublicCompetitionListRow[])]
-      .filter((r) => eventFilter === 'all' || !eventFilter || r.event_id === eventFilter)
-      .filter((r) => localBranchFilter === 'all' || (r.branch_name || '') === localBranchFilter)
-      .filter((r) => registeredFilter === 'all' || (registeredFilter === 'yes' ? r.registered : !r.registered))
+    const printRows = [...filteredCompetitionRows]
       .sort((a, b) => {
         const ta = a.competition_at ? new Date(a.competition_at).getTime() : Number.POSITIVE_INFINITY;
         const tb = b.competition_at ? new Date(b.competition_at).getTime() : Number.POSITIVE_INFINITY;
@@ -3088,10 +3084,7 @@ const CompetitionsTab: React.FC<{
       eventFilter && eventFilter !== 'all'
         ? sortedEvents.find((e: any) => e.id === eventFilter)?.name || 'All events'
         : 'All events';
-    const reportRows = (rows as PublicCompetitionListRow[])
-      .filter((r) => eventFilter === 'all' || !eventFilter || r.event_id === eventFilter)
-      .filter((r) => localBranchFilter === 'all' || (r.branch_name || '') === localBranchFilter)
-      .filter((r) => registeredFilter === 'all' || (registeredFilter === 'yes' ? r.registered : !r.registered))
+    const reportRows = filteredCompetitionRows
       .map((r) => ({
         branch_name: r.branch_name,
         student_name: r.student_name,
@@ -3139,7 +3132,7 @@ const CompetitionsTab: React.FC<{
               <SelectItem value="all" className="text-xs">All statuses</SelectItem>
               <SelectItem value="pending" className="text-xs">Pending verification</SelectItem>
               <SelectItem value="paid" className="text-xs">Paid &amp; Verified</SelectItem>
-              <SelectItem value="cancelled_refunded" className="text-xs">Cancelled &amp; Refunded</SelectItem>
+              <SelectItem value="cancelled_refunded" className="text-xs">Cancelled / Refunded</SelectItem>
               <SelectItem value="rejected" className="text-xs">Rejected</SelectItem>
             </SelectContent>
           </Select>
