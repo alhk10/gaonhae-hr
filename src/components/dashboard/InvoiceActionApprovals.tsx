@@ -1,3 +1,5 @@
+import InvoiceAdjustmentDetails from './InvoiceAdjustmentDetails';
+import { adjustmentRequestOrder, type CurrentAdjustmentInvoice } from '@/utils/invoiceAdjustmentComparison';
 import { editItemMetadata } from '@/utils/invoiceEditLine';
 import { StudentLink, InvoiceLink } from '@/components/common/approvals/ApprovalLinks';
 import React, { useState } from 'react';
@@ -38,6 +40,38 @@ const InvoiceActionApprovals: React.FC = () => {
   });
 
   const invoiceIds = React.useMemo(() => [...new Set(requests.map((r) => r.invoice_id).filter(Boolean))], [requests]);
+
+  const adjustmentIds = React.useMemo(() => [...new Set(requests.filter(r => r.action_type === 'adjustment').map(r => r.invoice_id))].sort(), [requests]);
+  const comparisonQuery = useQuery({
+    queryKey: ['action-approval-comparisons', adjustmentIds, requests.map(r => r.id)],
+    enabled: adjustmentIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('invoices')
+        .select('id, branch_id, subtotal, tax_amount, discount_amount, total_amount, amount_paid, balance_due, invoice_items(*)')
+        .in('id', adjustmentIds);
+      if (error) throw error;
+      const branchIds = [...new Set((data || []).map(i => i.branch_id).filter(Boolean))];
+      const termIds = [...new Set(requests.filter(r => r.action_type === 'adjustment').flatMap(r => [
+        ...(r.request_data?.originalItems || []), ...(r.request_data?.editItems || []),
+      ]).map(i => i.metadata?.term_id).filter(Boolean))] as string[];
+      const [branches, terms] = await Promise.all([
+        branchIds.length ? supabase.from('branches').select('id, currency').in('id', branchIds) : Promise.resolve({ data: [], error: null }),
+        termIds.length ? supabase.from('term_calendars').select('id, name').in('id', termIds) : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (branches.error) throw branches.error;
+      if (terms.error) throw terms.error;
+      const currencies = new Map((branches.data || []).map(b => [b.id, b.currency]));
+      const termNames = Object.fromEntries((terms.data || []).map(t => [t.id, t.name]));
+      return new Map<string, CurrentAdjustmentInvoice>((data || []).map((i: any) => [i.id, { ...i, currency: currencies.get(i.branch_id), items: i.invoice_items, termNames }]));
+    },
+    staleTime: 30 * 1000,
+    refetchInterval: 60 * 1000,
+  });
+  const renderAdjustment = (request: InvoiceActionRequest) => request.action_type === 'adjustment' ? (
+    <InvoiceAdjustmentDetails data={request.request_data || {}} current={comparisonQuery.data?.get(request.invoice_id)}
+      loading={comparisonQuery.isLoading} error={comparisonQuery.isError} onRetry={() => comparisonQuery.refetch()}
+      order={adjustmentRequestOrder(request, requests)} createdAt={request.created_at} />
+  ) : null;
 
   const { data: paymentsByInvoice = new Map<string, any[]>() } = useQuery({
     queryKey: ['action-approval-payments', invoiceIds],
@@ -146,6 +180,7 @@ const InvoiceActionApprovals: React.FC = () => {
         await reviewOverpaymentCredit(request.id, true, user?.email || 'superadmin');
         toast.success(`$${Number((request.request_data as any)?.amount || 0).toFixed(2)} added to student credits`);
         queryClient.invalidateQueries({ queryKey: ['pending-invoice-action-requests'] });
+        queryClient.invalidateQueries({ queryKey: ['action-approval-comparisons'] });
         queryClient.invalidateQueries({ queryKey: ['pending-invoice-action-count'] });
         return;
       }
@@ -154,6 +189,7 @@ const InvoiceActionApprovals: React.FC = () => {
         if (error) throw error;
         toast.success('Payment amount updated');
         queryClient.invalidateQueries({ queryKey: ['pending-invoice-action-requests'] });
+        queryClient.invalidateQueries({ queryKey: ['action-approval-comparisons'] });
         queryClient.invalidateQueries({ queryKey: ['pending-invoice-action-count'] });
         return;
       }
@@ -169,6 +205,7 @@ const InvoiceActionApprovals: React.FC = () => {
           await approveActionRequest(request.id);
           toast.success('Edit request closed. Apply the described change in the invoice editor.');
           queryClient.invalidateQueries({ queryKey: ['pending-invoice-action-requests'] });
+          queryClient.invalidateQueries({ queryKey: ['action-approval-comparisons'] });
           queryClient.invalidateQueries({ queryKey: ['pending-invoice-action-count'] });
           return;
         }
@@ -259,6 +296,7 @@ const InvoiceActionApprovals: React.FC = () => {
         : 'Adjustment approved';
       toast.success(`${successMsg} successfully`);
       queryClient.invalidateQueries({ queryKey: ['pending-invoice-action-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['action-approval-comparisons'] });
       queryClient.invalidateQueries({ queryKey: ['pending-invoice-action-count'] });
     } catch (error: any) {
       const msg = String(error?.message || '');
@@ -269,6 +307,7 @@ const InvoiceActionApprovals: React.FC = () => {
           .eq('id', request.id);
         toast.info('Already done by an earlier request — removed from the list');
         queryClient.invalidateQueries({ queryKey: ['pending-invoice-action-requests'] });
+        queryClient.invalidateQueries({ queryKey: ['action-approval-comparisons'] });
         queryClient.invalidateQueries({ queryKey: ['pending-invoice-action-count'] });
         return;
       }
@@ -300,6 +339,7 @@ const InvoiceActionApprovals: React.FC = () => {
       toast.success('Request rejected');
       setRejectDialogOpen(false);
       queryClient.invalidateQueries({ queryKey: ['pending-invoice-action-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['action-approval-comparisons'] });
       queryClient.invalidateQueries({ queryKey: ['pending-invoice-action-count'] });
     } catch (error: any) {
       toast.error(`Failed to reject: ${error.message}`);
@@ -331,10 +371,10 @@ const InvoiceActionApprovals: React.FC = () => {
                     <button type="button" className="font-medium text-sm text-primary hover:underline truncate text-left" onClick={() => setViewInvoice({ id: request.invoice_id, number: request.invoice_number })}>{request.invoice_number}</button>
                   </div>
                   <div className="flex items-center gap-0.5 shrink-0">
-                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => handleApprove(request)} disabled={processingId === request.id}>
+                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0" aria-label={`Approve ${request.invoice_number}`} onClick={() => handleApprove(request)} disabled={processingId === request.id}>
                       {processingId === request.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5 text-green-600" />}
                     </Button>
-                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => handleRejectClick(request)} disabled={processingId === request.id}>
+                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" aria-label={`Reject ${request.invoice_number}`} onClick={() => handleRejectClick(request)} disabled={processingId === request.id}>
                       <X className="h-3.5 w-3.5" />
                     </Button>
                   </div>
@@ -343,6 +383,7 @@ const InvoiceActionApprovals: React.FC = () => {
                   <StudentLink name={request.student_name} invoiceId={request.invoice_id} /> · {request.requested_by_email} · {formatDate(new Date(request.created_at))}
                 </div>
                 <div className="pt-1">{renderProofs(request.invoice_id)}</div>
+                {renderAdjustment(request)}
                 {request.action_type === 'item_refund' && (
                   <>
                     <ul className="text-xs text-muted-foreground list-disc pl-4 space-y-0.5">
@@ -389,6 +430,7 @@ const InvoiceActionApprovals: React.FC = () => {
                     <TableCell className="font-medium">
                       <button type="button" className="text-primary hover:underline" onClick={() => setViewInvoice({ id: request.invoice_id, number: request.invoice_number })}>{request.invoice_number}</button>
                       <div className="mt-1">{renderProofs(request.invoice_id)}</div>
+                      {renderAdjustment(request)}
                       {request.action_type === 'item_refund' && (
                         <ul className="text-xs text-muted-foreground font-normal list-disc pl-4 mt-0.5 space-y-0.5">
                           {getRefundItemNames(request).map((name, i) => (
@@ -402,10 +444,10 @@ const InvoiceActionApprovals: React.FC = () => {
                     <TableCell className="text-sm">{formatDate(new Date(request.created_at))}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <Button size="sm" variant="default" onClick={() => handleApprove(request)} disabled={processingId === request.id}>
+                        <Button size="sm" variant="default" aria-label={`Approve ${request.invoice_number}`} onClick={() => handleApprove(request)} disabled={processingId === request.id}>
                           {processingId === request.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                         </Button>
-                        <Button size="sm" variant="destructive" onClick={() => handleRejectClick(request)} disabled={processingId === request.id}>
+                        <Button size="sm" variant="destructive" aria-label={`Reject ${request.invoice_number}`} onClick={() => handleRejectClick(request)} disabled={processingId === request.id}>
                           <X className="h-4 w-4" />
                         </Button>
                       </div>
