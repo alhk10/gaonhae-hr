@@ -3,7 +3,7 @@
  * Used by the standalone /comps page (no prefill) and embedded in the /hello
  * chat (prefilled with the recognized student's details, branch locked).
  */
-import { competitionGstTotals } from '@/utils/competitionGst';
+import { competitionCoachingQuote } from '@/utils/competitionCoaching';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Download, FileText } from 'lucide-react';
@@ -298,19 +298,16 @@ const CompetitionRegistrationForm: React.FC<CompetitionRegistrationFormProps> = 
     );
   };
 
-  const coachingAmount = Number(selectedEvent?.coaching_amount || 0);
-  const coachingIncluded = !!selectedEvent && coachingSelected && coachingAmount > 0;
-
-  const extrasTotal = useMemo(() => {
-    if (!selectedEvent) return 0;
-    return selectedExtras.reduce((sum, idx) => sum + Number(selectedEvent.extra_lines[idx]?.amount || 0), 0);
-  }, [selectedEvent, selectedExtras]);
-
-  const netSubtotal = (coachingIncluded ? coachingAmount : 0) + extrasTotal;
   const gstRate = gstRateForCountry(selectedBranch?.country);
   const gstInclusive = selectedEvent?.gst_inclusive === true;
+  const categoryCoaching = selectedEvent?.coaching_pricing_mode === 'highest_category';
+  const feeQuote = selectedEvent ? competitionCoachingQuote(selectedEvent, selectedExtras, coachingSelected, gstRate) : null;
+  const coachingAmount = feeQuote?.coachingBase || 0;
+  const coachingIncluded = feeQuote?.coachingIncluded === true;
+  const netSubtotal = feeQuote?.subtotal || 0;
+  const gstAmount = feeQuote?.gstAmount || 0;
+  const totalAmount = feeQuote?.totalAmount || 0;
   const withGst = (v: number) => gstInclusive ? Number(v.toFixed(2)) : Number((v * (1 + gstRate)).toFixed(2));
-  const { gstAmount, totalAmount } = competitionGstTotals(netSubtotal, gstRate, gstInclusive);
   const credit = creditContext ? Math.max(0, Number(creditContext.availableCredit) || 0) : 0;
   const creditToUse = Math.max(0, Math.min(credit, totalAmount));
   const creditRemaining = Math.max(0, credit - creditToUse);
@@ -332,6 +329,7 @@ const CompetitionRegistrationForm: React.FC<CompetitionRegistrationFormProps> = 
     (!selectedEvent.require_indemnity_form || !!indemnityFormFile) &&
     (!selectedEvent.require_passport || !!passportFile) &&
     (!selectedEvent.require_photo || !!photoFile || !!savedPhoto) &&
+    (!categoryCoaching || feeQuote?.hasCategory === true) &&
     !missingWeights &&
     !submitting;
 
@@ -426,6 +424,7 @@ const CompetitionRegistrationForm: React.FC<CompetitionRegistrationFormProps> = 
         .map(({ line, idx }) => {
           const w = parseFloat(extraWeights[idx] || '');
           return {
+            key: line.key,
             label: line.label,
             amount: withGst(Number(line.amount || 0)),
             kind: ((line as any).kind === 'other' ? 'other' : 'category') as 'category' | 'other',
@@ -467,7 +466,7 @@ const CompetitionRegistrationForm: React.FC<CompetitionRegistrationFormProps> = 
         proof_file: fullyCoveredByCredit ? null : proofFile,
         certificate_file: submissionCertificate,
         coaching_label: selectedEvent.coaching_label || selectedEvent.name,
-        coaching_amount: coachingIncluded ? withGst(coachingAmount) : 0,
+        coaching_amount: categoryCoaching ? feeQuote!.coachingGross : (coachingIncluded ? withGst(coachingAmount) : 0),
         extra_lines: extras,
         tshirt_size: selectedEvent.tshirt_size_enabled ? tshirtSize : null,
         event_id: selectedEvent.id,
@@ -813,7 +812,7 @@ const CompetitionRegistrationForm: React.FC<CompetitionRegistrationFormProps> = 
                     </div>
                     {selectedEvent.coaching_required && (
                       <p className="text-xs text-muted-foreground mt-1 ml-6">
-                        Required for all participants
+                        {categoryCoaching ? 'Only the highest coaching fee among selected categories is charged.' : 'Required for all participants'}
                       </p>
                     )}
                   </div>
@@ -850,6 +849,7 @@ const CompetitionRegistrationForm: React.FC<CompetitionRegistrationFormProps> = 
                               />
                               <Label htmlFor={`extra-${idx}`} className="text-sm font-normal flex-1 cursor-pointer">
                                 {line.label}
+                                {categoryCoaching && sectionKind === 'category' && <span className="block text-xs text-muted-foreground">Coaching fee: ${Number(line.coaching_amount || 0).toFixed(2)} · highest fee only</span>}
                                 {required && (
                                   <span className="ml-2 text-[10px] uppercase tracking-wide text-muted-foreground">Required</span>
                                 )}
@@ -883,6 +883,7 @@ const CompetitionRegistrationForm: React.FC<CompetitionRegistrationFormProps> = 
                 );
               })}
 
+              {categoryCoaching && <p className={`text-xs ${!feeQuote?.hasCategory ? 'text-destructive' : 'text-muted-foreground'}`}>Select at least one competition category. Only the highest coaching fee is charged.</p>}
               {selectedEvent.require_one_option && (
                 <p className={`text-xs ${selectedExtras.length === 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
                   Please select at least one option.

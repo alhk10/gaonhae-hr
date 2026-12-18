@@ -190,3 +190,8 @@
 - [x] Per-item records, signature-on-demand and completion-only email
 - [x] Invoice number and item checkboxes, immediate saved feedback on both screens
 - [x] Rule tests, rollback database check, desktop/mobile workflow checks
+
+## Category coaching pricing (18/12/2026)
+- [x] Configurable highest-category coaching fees and atomic authorised event save
+- [x] Shared parent checkout and server price validation, preserving old financial records
+- [x] Waychamp $120 standard / $60 Kyukpa; tests and desktop/mobile checks

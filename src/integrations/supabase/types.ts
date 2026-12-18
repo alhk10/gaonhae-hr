@@ -1263,6 +1263,7 @@ export type Database = {
         Row: {
           coaching_amount: number | null
           coaching_label: string | null
+          coaching_pricing_mode: string
           coaching_product_id: string | null
           coaching_required: boolean
           created_at: string
@@ -1288,6 +1289,7 @@ export type Database = {
         Insert: {
           coaching_amount?: number | null
           coaching_label?: string | null
+          coaching_pricing_mode?: string
           coaching_product_id?: string | null
           coaching_required?: boolean
           created_at?: string
@@ -1312,6 +1314,7 @@ export type Database = {
         Update: {
           coaching_amount?: number | null
           coaching_label?: string | null
+          coaching_pricing_mode?: string
           coaching_product_id?: string | null
           coaching_required?: boolean
           created_at?: string
@@ -9283,6 +9286,17 @@ export type Database = {
         Args: { p_password: string; p_student_id: string }
         Returns: boolean
       }
+      _competition_category_quote: {
+        Args: {
+          p_coaching_required: boolean
+          p_coaching_selected: boolean
+          p_inclusive: boolean
+          p_lines: Json
+          p_rate: number
+          p_selected: Json
+        }
+        Returns: Json
+      }
       _coverage_for: {
         Args: { p_start: string; p_term_id: string; p_weeks: number }
         Returns: Json
@@ -11130,6 +11144,10 @@ export type Database = {
         Args: { p_by: string; p_id: string; p_note?: string; p_status: string }
         Returns: undefined
       }
+      admin_save_competition_pricing_event: {
+        Args: { p_event: Json; p_password?: string }
+        Returns: string
+      }
       admin_save_studio_rental_agreement_template: {
         Args: { p_actor: string; p_password?: string; p_text: string }
         Returns: undefined
@@ -12188,6 +12206,10 @@ export type Database = {
           student_name: string
           submission_id: string
         }[]
+      }
+      get_public_competition_pricing_events: {
+        Args: Record<PropertyKey, never>
+        Returns: Json[]
       }
       get_public_competition_products: {
         Args: Record<PropertyKey, never>

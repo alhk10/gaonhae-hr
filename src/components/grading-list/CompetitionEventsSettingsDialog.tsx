@@ -18,7 +18,6 @@ import {
   adminUpsertCompetitionEvent,
   adminDeleteCompetitionEvent,
   adminSetCompetitionEventActive,
-  adminSetCompetitionEventDeadline,
   uploadIndemnityTemplate,
   getPublicCompetitionExtraLinePresets,
   adminUpsertCompetitionExtraLinePreset,
@@ -52,6 +51,7 @@ const emptyForm = () => ({
   require_photo: false,
   coaching_label: '',
   coaching_amount: 0,
+  coaching_pricing_mode: 'flat' as 'flat' | 'highest_category',
   coaching_required: true,
   extra_lines: [] as CompetitionExtraLine[],
   indemnity_template_url: null as string | null,
@@ -133,8 +133,11 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
       require_photo: e.require_photo,
       coaching_label: e.coaching_label || '',
       coaching_amount: Number(e.coaching_amount || 0),
+      coaching_pricing_mode: e.coaching_pricing_mode || 'flat',
       coaching_required: e.coaching_required !== false,
       extra_lines: (e.extra_lines || []).map(l => ({
+        key: l.key || crypto.randomUUID(),
+        coaching_amount: l.coaching_amount,
         label: l.label,
         amount: Number(l.amount || 0),
         required: l.required === true,
@@ -163,8 +166,11 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
       require_photo: e.require_photo,
       coaching_label: e.coaching_label || '',
       coaching_amount: Number(e.coaching_amount || 0),
+      coaching_pricing_mode: e.coaching_pricing_mode || 'flat',
       coaching_required: e.coaching_required !== false,
       extra_lines: (e.extra_lines || []).map(l => ({
+        key: l.key || crypto.randomUUID(),
+        coaching_amount: l.coaching_amount,
         label: l.label,
         amount: Number(l.amount || 0),
         required: l.required === true,
@@ -187,9 +193,14 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
     if (!form.coaching_label.trim()) { toast.error('Coaching item name is required'); return; }
     const deadline = parseDeadline(form.deadline_date, form.deadline_time);
     if (deadline === undefined) { toast.error('Deadline must be DD/MM/YYYY and HH:MM'); return; }
+    if (form.coaching_pricing_mode === 'highest_category' &&
+      (!form.extra_lines.some(l => l.kind !== 'other') || form.extra_lines.some(l => l.kind !== 'other' &&
+        (l.coaching_amount == null || !Number.isFinite(l.coaching_amount) || l.coaching_amount < 0)))) {
+      toast.error('Enter a coaching fee for every category'); return;
+    }
     setSaving(true);
     try {
-      const savedId = await adminUpsertCompetitionEvent({
+      await adminUpsertCompetitionEvent({
         id: form.id,
         name: form.name.trim(),
         is_active: form.is_active,
@@ -200,9 +211,12 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
         require_photo: form.require_photo,
         coaching_label: form.coaching_label.trim(),
         coaching_amount: Number(form.coaching_amount) || 0,
+        coaching_pricing_mode: form.coaching_pricing_mode,
         coaching_required: form.coaching_required,
         extra_lines: form.extra_lines
           .map(l => ({
+            key: l.key || crypto.randomUUID(),
+            coaching_amount: l.coaching_amount,
             label: (l.label || '').trim(),
             amount: Number(l.amount) || 0,
             required: l.required === true,
@@ -215,8 +229,8 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
         require_one_option: form.require_one_option,
         tshirt_size_enabled: form.tshirt_size_enabled,
         gst_inclusive: form.gst_inclusive,
+        registration_deadline: deadline,
       });
-      await adminSetCompetitionEventDeadline(form.id || savedId, deadline);
       toast.success(form.id ? 'Event updated' : 'Event created');
       qc.invalidateQueries({ queryKey: ['competition-events-admin'] });
       qc.invalidateQueries({ queryKey: ['public-competition-events'] });
@@ -259,7 +273,7 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
   };
 
   const addExtra = (kind: 'category' | 'other' = 'category') => {
-    setForm(prev => ({ ...prev, extra_lines: [...prev.extra_lines, { label: '', amount: 0, kind }] }));
+    setForm(prev => ({ ...prev, extra_lines: [...prev.extra_lines, { key: crypto.randomUUID(), label: '', amount: 0, coaching_amount: 0, kind }] }));
   };
 
   const removeExtra = (idx: number) => {
@@ -299,7 +313,7 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
                         {!e.is_active && <Badge variant="outline" className="text-[10px]">Inactive</Badge>}
                       </div>
                       <div className="text-[11px] text-muted-foreground truncate">
-                        {e.coaching_label || 'No coaching item'} · ${Number(e.coaching_amount || 0).toFixed(2)} {(e as any).gst_inclusive !== false ? 'incl. GST' : '+GST'}
+                        {e.coaching_pricing_mode === 'highest_category' ? 'Highest category coaching fee' : `${e.coaching_label || 'No coaching item'} · $${Number(e.coaching_amount || 0).toFixed(2)}`} {(e as any).gst_inclusive !== false ? 'incl. GST' : '+GST'}
                         {extraCount > 0 ? ` · ${extraCount} extra` : ''}
                       </div>
                       {e.registration_deadline && (
@@ -382,7 +396,16 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
             </div>
 
             <div className="space-y-2 border rounded p-3">
-              <Label className="text-xs font-semibold">Coaching line *</Label>
+              <div><Label className="text-xs font-semibold">Coaching line *</Label></div>
+              <Label htmlFor="coaching-pricing-mode" className="text-xs">Coaching pricing</Label>
+              <Select value={form.coaching_pricing_mode} onValueChange={(v) => setForm({ ...form, coaching_pricing_mode: v as 'flat' | 'highest_category' })}>
+                <SelectTrigger id="coaching-pricing-mode"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="flat">Flat fee</SelectItem>
+                  <SelectItem value="highest_category">Highest selected category fee</SelectItem>
+                </SelectContent>
+              </Select>
+              {form.coaching_pricing_mode === 'highest_category' && <p className="text-xs text-muted-foreground">Only the highest coaching fee among selected categories is charged.</p>}
               <div className="grid grid-cols-[1fr_120px] gap-2">
                 <div className="space-y-1">
                   <Label className="text-[11px] text-muted-foreground">Name</Label>
@@ -398,6 +421,7 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
                     type="number"
                     step="0.01"
                     min="0"
+                    disabled={form.coaching_pricing_mode === 'highest_category'}
                     value={form.coaching_amount}
                     onChange={(e) => setForm({ ...form, coaching_amount: parseFloat(e.target.value) || 0 })}
                   />
@@ -444,8 +468,8 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
                   <div className="space-y-2">
                     {items.map(({ line, idx }) => (
                       <div key={idx} className="space-y-1 border rounded p-2">
-                        <div className="grid grid-cols-[1fr_120px_auto] gap-2 items-end">
-                          <div className="space-y-1">
+                        <div className={`grid gap-2 items-end ${sectionKind === 'category' && form.coaching_pricing_mode === 'highest_category' ? 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]' : 'grid-cols-[1fr_120px_auto]'}`}>
+                          <div className={`space-y-1 min-w-0 ${sectionKind === 'category' && form.coaching_pricing_mode === 'highest_category' ? 'col-span-3' : ''}`}>
                             <Label className="text-[11px] text-muted-foreground">Name</Label>
                             <Select
                               value={line.label || ''}
@@ -478,15 +502,22 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
                             </Select>
                           </div>
                           <div className="space-y-1">
-                            <Label className="text-[11px] text-muted-foreground">Amount</Label>
+                            <Label className="text-[11px] text-muted-foreground">Entry fee</Label>
                             <Input
                               type="number"
                               step="0.01"
                               min="0"
+                              aria-label={`${line.label || "New item"} entry fee`}
                               value={line.amount}
                               onChange={(e) => updateExtra(idx, { amount: parseFloat(e.target.value) || 0 })}
                             />
                           </div>
+                          {sectionKind === 'category' && form.coaching_pricing_mode === 'highest_category' && (
+                            <div className="space-y-1">
+                              <Label className="text-[11px] text-muted-foreground">Coaching fee</Label>
+                              <Input aria-label={`${line.label || 'New category'} coaching fee`} type="number" min="0" step="0.01" value={line.coaching_amount ?? ''} onChange={e => updateExtra(idx, { coaching_amount: e.target.value === '' ? undefined : Number(e.target.value) })} />
+                            </div>
+                          )}
                           <Button type="button" size="icon" variant="ghost" className="h-9 w-9 text-red-600" onClick={() => removeExtra(idx)}>
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>

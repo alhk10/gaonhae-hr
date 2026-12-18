@@ -2,6 +2,7 @@
  * Service for the public competition payment module.
  * Used by /comps and the Competitions tab on /access.
  */
+import { accessPassword } from '@/utils/accessBranchScope';
 import { supabase } from '@/integrations/supabase/client';
 import { assertValidPaymentProof, assertValidDateOfBirth, newClientRef } from '@/utils/publicPaymentValidation';
 
@@ -61,6 +62,8 @@ export const setCompetitionRegistered = async (id: string, registered: boolean) 
 };
 
 export interface CompetitionExtraLine {
+  key?: string;
+  coaching_amount?: number;
   label: string;
   amount: number;
   required?: boolean;
@@ -122,6 +125,7 @@ export interface CompetitionEvent {
   coaching_label: string | null;
   coaching_amount: number;
   coaching_required: boolean;
+  coaching_pricing_mode?: 'flat' | 'highest_category';
   extra_lines: CompetitionExtraLine[];
   indemnity_template_url: string | null;
   indemnity_template_name: string | null;
@@ -144,12 +148,13 @@ export const adminSetCompetitionEventDeadline = async (id: string, deadline: str
 };
 
 export const getPublicCompetitionEvents = async (): Promise<CompetitionEvent[]> => {
-  const { data, error } = await supabase.rpc('get_public_competition_events' as any);
+  const { data, error } = await supabase.rpc('get_public_competition_pricing_events' as any);
   if (error) throw error;
   return ((data || []) as any[]).map((r) => ({
     ...r,
     coaching_amount: Number(r.coaching_amount || 0),
     coaching_required: r.coaching_required !== false,
+    coaching_pricing_mode: r.coaching_pricing_mode === 'highest_category' ? 'highest_category' : 'flat',
     indemnity_template_url: r.indemnity_template_url ?? null,
     indemnity_template_name: r.indemnity_template_name ?? null,
     require_grading_card: r.require_grading_card === true,
@@ -159,6 +164,8 @@ export const getPublicCompetitionEvents = async (): Promise<CompetitionEvent[]> 
     gst_inclusive: r.gst_inclusive !== false,
     extra_lines: Array.isArray(r.extra_lines)
       ? r.extra_lines.map((l: any) => ({
+          key: l.key || undefined,
+          coaching_amount: l.coaching_amount == null ? undefined : Number(l.coaching_amount),
           label: String(l.label || ''),
           amount: Number(l.amount || 0),
           required: l.required === true,
@@ -180,6 +187,7 @@ export const adminUpsertCompetitionEvent = async (input: {
   coaching_label: string | null;
   coaching_amount: number;
   coaching_required: boolean;
+  coaching_pricing_mode?: 'flat' | 'highest_category';
   extra_lines: CompetitionExtraLine[];
   indemnity_template_url?: string | null;
   indemnity_template_name?: string | null;
@@ -187,41 +195,16 @@ export const adminUpsertCompetitionEvent = async (input: {
   require_one_option?: boolean;
   tshirt_size_enabled?: boolean;
   gst_inclusive?: boolean;
+  registration_deadline?: string | null;
 }): Promise<string> => {
-  const { data, error } = await supabase.rpc('admin_upsert_competition_event' as any, {
-    p_id: input.id,
-    p_name: input.name,
-    p_is_active: input.is_active,
-    p_display_order: input.display_order,
-    p_indemnity_clause: input.indemnity_clause,
-    p_require_indemnity_form: input.require_indemnity_form,
-    p_require_passport: input.require_passport,
-    p_require_photo: input.require_photo,
-    p_coaching_label: input.coaching_label,
-    p_coaching_amount: input.coaching_amount,
-    p_extra_lines: input.extra_lines.map(l => ({
-      label: l.label,
-      amount: l.amount,
-      required: l.required === true,
-      kind: l.kind === 'other' ? 'other' : 'category',
-    })) as any,
-    p_coaching_required: input.coaching_required,
-    p_indemnity_template_url: input.indemnity_template_url ?? null,
-    p_indemnity_template_name: input.indemnity_template_name ?? null,
-    p_require_grading_card: input.require_grading_card === true,
+  const { data, error } = await supabase.rpc('admin_save_competition_pricing_event' as any, {
+    p_event: {
+      ...input,
+      extra_lines: input.extra_lines.map(l => ({ ...l, key: l.key || crypto.randomUUID() })),
+    } as any,
+    p_password: accessPassword(),
   });
   if (error) throw error;
-  const { error: optErr } = await supabase.rpc('admin_set_competition_event_form_options' as any, {
-    p_id: data,
-    p_require_one_option: input.require_one_option === true,
-    p_tshirt_size_enabled: input.tshirt_size_enabled === true,
-  });
-  if (optErr) throw optErr;
-  const { error: gstErr } = await supabase.rpc('admin_set_competition_event_gst' as any, {
-    p_id: data,
-    p_gst_inclusive: input.gst_inclusive !== false,
-  });
-  if (gstErr) throw gstErr;
   return data as string;
 };
 
