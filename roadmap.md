@@ -185,3 +185,8 @@
 - [x] Disable decorative transitions and popup animations only on /access, retaining loading effects
 - [x] Replace staff settings smooth scrolling without changing other pages; disable the Summary chart's scripted animation
 - [x] Verify desktop/mobile collection, invoice and event dialogs, loading effects and motion restoration on leaving /access (simulated responses, no real writes)
+
+## Partial item collection (18/12/2026)
+- [x] Per-item records, signature-on-demand and completion-only email
+- [x] Invoice number and item checkboxes, immediate saved feedback on both screens
+- [x] Rule tests, rollback database check, desktop/mobile workflow checks

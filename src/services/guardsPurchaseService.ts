@@ -226,6 +226,7 @@ export interface GuardsPurchaseRow {
   last_name: string;
   date_of_birth: string | null;
   branch_id: string | null;
+  branch_name?: string | null;
   gender: string | null;
   current_belt: string | null;
   email: string | null;
@@ -249,6 +250,8 @@ export interface GuardsPurchaseRow {
   invoice_status?: string | null;
   invoice_number?: string | null;
   collected_signature_url?: string | null;
+  collected_items?: Record<string, { at: string; by: string | null }>;
+  has_signature?: boolean;
   /** The linked invoice has a payment waiting to be checked. */
   invoice_payment_pending?: boolean | null;
   /** Linked invoice figures: total, payments recorded (rejected excluded) and balance still owed. */
@@ -537,18 +540,20 @@ export const setGuardsVariantSelections = async (
 
 export const setGuardsCollected = async (
   id: string, collected: boolean, by: string | null,
-  opts?: { collectedAt?: string | null; signatureUrl?: string | null },
-): Promise<void> => {
-  const { data, error } = await supabase.rpc('public_set_guards_collected' as any, {
+  opts?: { collectedAt?: string | null; signatureUrl?: string | null; itemKeys?: string[] },
+) : Promise<Partial<GuardsPurchaseRow>> => {
+  const { data, error } = await supabase.rpc('public_collect_guards_items' as any, {
     p_id: id,
     p_collected: collected,
     p_by: by,
     p_collected_at: opts?.collectedAt ?? null,
     p_signature_url: opts?.signatureUrl ?? null,
+    p_item_keys: opts?.itemKeys ?? null,
+    p_password: accessPassword(),
   });
   if (error) throw error;
 
-  if (collected) {
+  if (collected && data?.completed_now) {
     const row = (data || {}) as any;
     const email = row.email as string | null;
     if (email) {
@@ -565,6 +570,7 @@ export const setGuardsCollected = async (
       }).catch(() => { /* non-blocking */ });
     }
   }
+  return data as Partial<GuardsPurchaseRow>;
 };
 
 export interface StudentMatchCandidate {

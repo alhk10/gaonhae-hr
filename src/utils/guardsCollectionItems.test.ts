@@ -1,0 +1,16 @@
+import { strict as assert } from 'node:assert';
+import { collectionItems, collectionProgress, collectionSelectionValid } from './guardsCollectionItems';
+const row: any = { items: [{key:'inv:a',label:'Hoodie',qty:1,size:'150'},{key:'inv:b',label:'Guard',qty:1,size:'2'}], collected:false, collected_items:{} };
+assert.deepEqual(collectionProgress(row), {total:2,collected:0});
+assert.equal(collectionSelectionValid(row,[]),false);
+assert.equal(collectionSelectionValid(row,['inv:a']),true);
+row.collected_items={'inv:a':{at:'2026-12-18',by:'staff'}};
+assert.deepEqual(collectionProgress(row),{total:2,collected:1});
+assert.equal(collectionItems(row)[0].collected,true);
+assert.equal(collectionSelectionValid(row,['inv:a']),false);
+assert.equal(collectionSelectionValid(row,['inv:b']),true);
+row.collected_items['inv:b']={at:'2026-12-19',by:'staff'};
+assert.deepEqual(collectionProgress(row),{total:2,collected:2});
+row.collected_items={};row.collected=true;
+assert.deepEqual(collectionProgress(row),{total:2,collected:2});
+console.log('collection item tests passed');

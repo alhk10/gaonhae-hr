@@ -34,7 +34,7 @@ const UNRELATED_TO_FEES = /seen|notice|note|attendance|lesson|score|certificate|
 export function refreshScope(url: string, method: string): 'none' | 'lists' | 'all' {
   if (!isSupabaseWrite(url, method)) return 'none';
   const target = (url.match(/\/(?:rest|functions)\/v1\/(?:rpc\/)?([a-z0-9_-]+)/i)?.[1] || '').toLowerCase();
-  if (/mark_seen|seen_many|guards_product_branch_setting|^log_(booking|security)|password_to_history|email_sent|email_portal/.test(target)) return 'none';
+  if (/mark_seen|seen_many|^public_collect_guards_items$|guards_product_branch_setting|^log_(booking|security)|password_to_history|email_sent|email_portal/.test(target)) return 'none';
   return UNRELATED_TO_FEES.test(target) ? 'lists' : 'all';
 }
 

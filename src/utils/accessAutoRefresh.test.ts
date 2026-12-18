@@ -29,3 +29,5 @@ ts('invoice edit reloads fee figures', refreshScope(B + 'invoices?id=eq.1', 'PAT
 ts('student update reloads fee figures', refreshScope(B + 'rpc/access_update_student', 'POST'), 'all');
 if (fail) throw new Error(`${fail} failed`);
 console.log('all passed');
+
+if (refreshScope(B + 'rpc/public_collect_guards_items', 'POST') !== 'none') throw new Error('Collection save must not reload unrelated lists');

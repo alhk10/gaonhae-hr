@@ -2664,6 +2664,7 @@ export type Database = {
           collected: boolean
           collected_at: string | null
           collected_by: string | null
+          collected_items: NonNullable<Json>
           collected_signature_url: string | null
           created_at: string
           current_belt: string | null
@@ -2698,6 +2699,7 @@ export type Database = {
           collected?: boolean
           collected_at?: string | null
           collected_by?: string | null
+          collected_items?: NonNullable<Json>
           collected_signature_url?: string | null
           created_at?: string
           current_belt?: string | null
@@ -2731,6 +2733,7 @@ export type Database = {
           collected?: boolean
           collected_at?: string | null
           collected_by?: string | null
+          collected_items?: NonNullable<Json>
           collected_signature_url?: string | null
           created_at?: string
           current_belt?: string | null
@@ -9355,6 +9358,7 @@ export type Database = {
         Args: { p_country: string; p_on: string }
         Returns: boolean
       }
+      _guards_collection_keys: { Args: { p_items: Json }; Returns: string[] }
       _hello_allowed_discounts: {
         Args: {
           p_plan: string
@@ -11847,6 +11851,10 @@ export type Database = {
           to_date: string
         }[]
       }
+      get_guards_collection_signature: {
+        Args: { p_id: string; p_password?: string }
+        Returns: string
+      }
       get_guards_products_for_branch_admin: {
         Args: { p_branch_id: string; p_password?: string }
         Returns: {
@@ -12338,6 +12346,7 @@ export type Database = {
           collected: boolean
           collected_at: string
           collected_by: string
+          collected_items: Json
           collected_signature_url: string
           created_at: string
           current_belt: string
@@ -12346,6 +12355,7 @@ export type Database = {
           first_name: string
           gender: string
           gst_amount: number
+          has_signature: boolean
           id: string
           invoice_balance: number
           invoice_id: string
@@ -13134,6 +13144,18 @@ export type Database = {
           p_student_id: string
         }
         Returns: boolean
+      }
+      public_collect_guards_items: {
+        Args: {
+          p_by: string
+          p_collected: boolean
+          p_collected_at?: string
+          p_id: string
+          p_item_keys?: string[]
+          p_password?: string
+          p_signature_url?: string
+        }
+        Returns: Json
       }
       public_find_duplicate_students: {
         Args: { p_criteria?: Json }

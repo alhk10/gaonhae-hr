@@ -18,7 +18,7 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianG
 import { accessScrollBehavior } from '@/utils/accessMotion';
 import { supabase } from '@/integrations/supabase/client';
 import { getPendingStudentApprovals } from '@/services/publicStudentApprovalService';
-import { formatDateTime } from '@/utils/dateFormat';
+import { formatDate, formatDateTime } from '@/utils/dateFormat';
 import { getPublicGradingList, getPendingGradingSubmissionMeta, getPublicBranches, getPublicStudentCountsByMonth } from '@/services/gradingPaymentSubmissionService';
 import { getPublicCompetitionList } from '@/services/competitionPaymentSubmissionService';
 import { getPublicSeminarList } from '@/services/seminarPaymentSubmissionService';
@@ -46,6 +46,7 @@ import InvoiceNumberButton from './InvoiceNumberButton';
 import GuardsCollectDialog from './GuardsCollectDialog';
 import GuardsInvoiceVariantDialog from './GuardsInvoiceVariantDialog';
 import { orderNeedsVerification } from '@/utils/guardsOrderPayment';
+import { collectionItems, collectionProgress } from '@/utils/guardsCollectionItems';
 import { guardsCollectionStartStep } from '@/utils/guardsCollectionFlow';
 
 const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -304,7 +305,8 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
           branch: branchNameById.get(r.branch_id) ?? NO_BRANCH,
           invoiceId: r.invoice_id,
           invoiceNumber: r.invoice_number,
-          lines: guardsOrderDisplayLines(items, r.gender, r.variant_selections),
+          lines: collectionItems(r),
+          progress: collectionProgress(r),
           amount: Number(r.total || 0),
           canCollect: verified,
           needsVariants: !variantsComplete,
@@ -516,6 +518,7 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
                   </div>
                   <span className="text-muted-foreground pt-0.5">{r.branch}</span>
                   <div className="flex-1 min-w-[220px] space-y-1.5">
+                    {r.progress.collected > 0 && <div className="text-xs font-medium">Collected {r.progress.collected} of {r.progress.total}</div>}
                     {r.lines.map((line) => (
                       <div key={line.key} className="break-words">
                         <div className="font-medium text-foreground">{line.name}</div>
@@ -527,6 +530,7 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
                             `Qty ${line.quantity}`,
                           ].filter(Boolean).join(' · ')}
                         </div>
+                        {line.collected && <div className="text-[10px] text-muted-foreground">Collected {formatDate(line.collectedAt)}</div>}
                         {line.missing.length > 0 && (
                           <div className="text-[10px] text-amber-700">{line.missing.join(' and ')} needed</div>
                         )}
@@ -647,11 +651,12 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
       <GuardsCollectDialog
         row={collectRow}
         onOpenChange={(o) => !o && setCollectRow(null)}
-        onSave={async (collectedAt, signature) => {
+        onSave={async (collectedAt, signature, itemKeys) => {
           if (!collectRow) return;
-          await setGuardsCollected(collectRow.id, true, user?.email || 'staff', { collectedAt, signatureUrl: signature });
+          const saved = await setGuardsCollected(collectRow.id, true, user?.email || 'staff', { collectedAt, signatureUrl: signature, itemKeys });
+          qc.setQueryData<GuardsPurchaseRow[]>(['guards-purchases'], old => old?.map(r => r.id === collectRow.id ? { ...r, ...saved } : r));
           setCollectRow(null);
-          await qc.invalidateQueries({ queryKey: ['guards-purchases'] });
+          void qc.invalidateQueries({ queryKey: ['guards-purchases'] });
         }}
       />
       <GuardsInvoiceVariantDialog

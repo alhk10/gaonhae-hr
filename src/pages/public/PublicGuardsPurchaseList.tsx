@@ -1,3 +1,4 @@
+import CollectionSignature from '@/components/grading-list/CollectionSignature';
 /**
  * Public guards purchase list (no auth, password gated).
  * Mounted at /guardspurchase-list.
@@ -45,6 +46,7 @@ import {
 import { orderAwaitingPayment, orderNeedsVerification } from '@/utils/guardsOrderPayment';
 import GuardsCollectDialog from '@/components/grading-list/GuardsCollectDialog';
 import GuardsInvoiceVariantDialog from '@/components/grading-list/GuardsInvoiceVariantDialog';
+import { collectionItems, collectionProgress } from '@/utils/guardsCollectionItems';
 import { guardsCollectionStartStep } from '@/utils/guardsCollectionFlow';
 
 const PASSWORDS = ['Hp97533488', 'Hp96706488', 'Hp89234866', 'Hp84944041', 'Hp84128821', 'Hp88769491'];
@@ -140,6 +142,7 @@ const PublicGuardsPurchaseList: React.FC<PublicGuardsPurchaseListProps> = ({ emb
 
   const tryUnlock = () => {
     if (PASSWORDS.includes(pwInput)) {
+      sessionStorage.setItem('access_pw_v1', pwInput);
       sessionStorage.setItem(SS_KEY, '1');
       setUnlocked(true);
       setPwInput('');
@@ -221,7 +224,8 @@ const PublicGuardsPurchaseList: React.FC<PublicGuardsPurchaseListProps> = ({ emb
     if (!confirm('Mark this order as not collected? The collection date and signature will be cleared.')) return;
     setBusyId(r.id);
     try {
-      await setGuardsCollected(r.id, v, user?.email || 'staff');
+      const saved = await setGuardsCollected(r.id, v, user?.email || 'staff');
+      qc.setQueryData<GuardsPurchaseRow[]>(['guards-purchases'], old => old?.map(row => row.id === r.id ? { ...row, ...saved } : row));
       refresh();
     } catch (e: any) {
       toast.error(e.message);
@@ -482,10 +486,10 @@ const PublicGuardsPurchaseList: React.FC<PublicGuardsPurchaseListProps> = ({ emb
                               title={!collectionBlocked && !variantsComplete ? 'Select required variants before collection' : undefined}
                             />
                             {r.collected_at && <span className="text-[10px] text-muted-foreground">{formatDate(r.collected_at)}</span>}
-                            {r.collected && r.collected_signature_url && (
-                              <img src={r.collected_signature_url} alt="Collection signature" className="h-6 max-w-[60px] border rounded bg-white" />
-                            )}
+                            {r.collected && r.has_signature && <CollectionSignature orderId={r.id} />}
                           </div>
+                          {collectionProgress(r).collected > 0 && !r.collected && <div className="text-[10px] font-medium">Collected {collectionProgress(r).collected} of {collectionProgress(r).total}</div>}
+                          {collectionItems(r).filter(line => line.collected).map(line => <div key={line.key} className="text-[10px] text-muted-foreground">{line.name} — Collected {formatDate(line.collectedAt)}</div>)}
                           {(collectionBlocked || !variantsComplete) && (
                             <div className="text-[9px] text-muted-foreground mt-0.5">
                               {collectionBlocked && !variantsComplete
@@ -686,9 +690,10 @@ const PublicGuardsPurchaseList: React.FC<PublicGuardsPurchaseListProps> = ({ emb
       <GuardsCollectDialog
         row={collectRow}
         onOpenChange={(o) => !o && setCollectRow(null)}
-        onSave={async (collectedAt, signature) => {
+        onSave={async (collectedAt, signature, itemKeys) => {
           if (!collectRow) return;
-          await setGuardsCollected(collectRow.id, true, user?.email || 'staff', { collectedAt, signatureUrl: signature });
+          const saved = await setGuardsCollected(collectRow.id, true, user?.email || 'staff', { collectedAt, signatureUrl: signature, itemKeys });
+          qc.setQueryData<GuardsPurchaseRow[]>(['guards-purchases'], old => old?.map(r => r.id === collectRow.id ? { ...r, ...saved } : r));
           setCollectRow(null);
           refresh();
         }}
