@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { reportDateRangeValid, reportMonthRange, reportGroupTotals, type ReportItem } from './accessSalesReport';
+import { isSupabaseWrite } from './accessAutoRefresh';
+assert.equal(reportDateRangeValid('2026-12-01', '2026-12-31'), true);
+assert.equal(reportDateRangeValid('2026-12-31', '2026-12-01'), false);
+assert.equal(reportDateRangeValid('2026-02-30', '2026-03-31'), false);
+assert.deepEqual(reportMonthRange(-1, new Date(2027, 0, 15)), { from: '2026-12-01', to: '2026-12-31' });
+assert.deepEqual(reportMonthRange(0, new Date(2028, 1, 15)), { from: '2028-02-01', to: '2028-02-29' });
+const row = (currency: string, amount: number) => ({currency, amount, credit: 0, pending: 0, refund: 0}) as ReportItem;
+assert.deepEqual(reportGroupTotals([row('SGD', .1), row('SGD', .2), row('AUD', 9)]).map(t => [t.currency,t.amount]), [['SGD',.3],['AUD',9]]);
+assert.equal(isSupabaseWrite('https://example.com/rest/v1/rpc/access_sales_report', 'POST'), false);
+console.log('Report date, currency and read-classification tests passed');

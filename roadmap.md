@@ -195,3 +195,8 @@
 - [x] Configurable highest-category coaching fees and atomic authorised event save
 - [x] Shared parent checkout and server price validation, preserving old financial records
 - [x] Waychamp $120 standard / $60 Kyukpa; tests and desktop/mobile checks
+
+## Paid-sales Report tab (18/12/2026)
+- [ ] Server report calculation, secure summaries and paginated detail reads
+- [ ] Cascading Report tab with date/branch filters and clickable records
+- [ ] Calculation, rollback and desktop/mobile checks

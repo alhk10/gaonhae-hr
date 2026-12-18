@@ -9190,6 +9190,37 @@ export type Database = {
         Args: { p_branch_id: string; p_password: string }
         Returns: string
       }
+      _access_report_rows: {
+        Args: {
+          p_branch?: string
+          p_from: string
+          p_search?: string
+          p_to: string
+        }
+        Returns: {
+          amount: number
+          branch_id: string
+          branch_name: string
+          category: string
+          credit: number
+          currency: string
+          group_key: string
+          group_label: string
+          held_date: string
+          invoice_id: string
+          invoice_number: string
+          item_id: string
+          item_key: string
+          item_label: string
+          pending: number
+          quantity: number
+          refund: number
+          report_date: string
+          review: string
+          student_id: string
+          student_name: string
+        }[]
+      }
       _access_require_all: { Args: { p_password: string }; Returns: undefined }
       _access_scope: { Args: { p_password: string }; Returns: string }
       _access_scope_read: { Args: { p_password: string }; Returns: string }
@@ -9764,6 +9795,19 @@ export type Database = {
       _remember_student_phone: {
         Args: { p_phone: string; p_student_id: string }
         Returns: undefined
+      }
+      _report_cents: {
+        Args: {
+          p_after: number
+          p_before: number
+          p_total: number
+          p_weight: number
+        }
+        Returns: number
+      }
+      _report_month: {
+        Args: { p_start: string; p_week: number }
+        Returns: string
       }
       _resolve_chat_submission_invoice: {
         Args: {
@@ -10635,6 +10679,20 @@ export type Database = {
           p_rank?: string
           p_reason?: string
           p_series?: string
+        }
+        Returns: Json
+      }
+      access_sales_report: {
+        Args: {
+          p_branch?: string
+          p_from: string
+          p_group?: string
+          p_item?: string
+          p_limit?: number
+          p_page?: number
+          p_password: string
+          p_search?: string
+          p_to: string
         }
         Returns: Json
       }

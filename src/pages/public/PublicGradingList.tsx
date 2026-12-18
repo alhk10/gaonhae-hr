@@ -58,6 +58,7 @@ import StudentsTab from '@/components/grading-list/StudentsTab';
 import StudioRentalTab from '@/components/grading-list/StudioRentalTab';
 import ExternalInvoicesTab from '@/components/grading-list/ExternalInvoicesTab';
 import FinanceTab from '@/components/grading-list/FinanceTab';
+import ReportTab from '@/components/grading-list/ReportTab';
 import PasswordManagerTab from '@/components/grading-list/PasswordManagerTab';
 import FaqTab from '@/components/grading-list/FaqTab';
 import InfoSheetBranchDialog from '@/components/grading-list/InfoSheetBranchDialog';
@@ -541,6 +542,8 @@ const PublicGradingList: React.FC = () => {
   };
 
   const handleLock = () => {
+    void qc.cancelQueries({ queryKey: ['access-sales-report'] });
+    qc.removeQueries({ queryKey: ['access-sales-report'] });
     setUnlockLevel('none');
     setLockedBranchId(null);
     setAllowedBranchIds([]);
@@ -1622,7 +1625,7 @@ const PublicGradingList: React.FC = () => {
             viewOnly
           />
         ) : (
-        <Tabs value={!isAllBranch && ['rental', 'external-invoices', 'ai-document', 'finance', 'passwords', 'notices'].includes(activeTab) ? 'summary' : activeTab} onValueChange={setActiveTab} className="w-full">
+        <Tabs value={!isAllBranch && ['rental', 'external-invoices', 'ai-document', 'finance', 'report', 'passwords', 'notices'].includes(activeTab) ? 'summary' : activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="flex w-full flex-wrap h-auto justify-start gap-1 p-1 [&>button]:whitespace-normal [&>button]:text-center [&>button]:leading-tight [&>button]:min-w-[5.5rem] [&>button]:flex-1 [&>button]:basis-auto [&>button]:py-1.5">
             <TabsTrigger value="summary">Summary</TabsTrigger>
             <TabsTrigger value="students">Students</TabsTrigger>
@@ -1637,6 +1640,7 @@ const PublicGradingList: React.FC = () => {
             {isAllBranch && <TabsTrigger value="rental">Studio Rental</TabsTrigger>}
             {isAllBranch && <TabsTrigger value="external-invoices">External Invoices</TabsTrigger>}
             {isAllBranch && <TabsTrigger value="finance">Finance</TabsTrigger>}
+            {isAllBranch && <TabsTrigger value="report">Report</TabsTrigger>}
             {isAllBranch && <TabsTrigger value="ai-document">AI Poster Maker</TabsTrigger>}
             {isAllBranch && <TabsTrigger value="passwords">Passwords</TabsTrigger>}
             {isAllBranch && <TabsTrigger value="notices">Notices</TabsTrigger>}
@@ -1654,6 +1658,7 @@ const PublicGradingList: React.FC = () => {
           {isAllBranch && <TabsContent value="passwords" className="mt-4"><PasswordManagerTab branches={(publicBranches as any[]).map((b) => ({ id: b.id, name: b.name }))} /></TabsContent>}
  {isAllBranch && <TabsContent value="notices" className="mt-4"><AccessNoticesTab branches={(publicBranches as any[]).map((b) => ({ id: b.id, name: b.name }))} /></TabsContent>}
           {isAllBranch && <TabsContent value="finance" className="mt-4"><FinanceTab branches={(publicBranches as any[]).map((b) => ({ id: b.id, name: b.name }))} /></TabsContent>}
+          {isAllBranch && <TabsContent value="report" className="mt-4"><ReportTab branches={(publicBranches as any[]).map((b) => ({ id: b.id, name: b.name }))} /></TabsContent>}
           <TabsContent value="external-invoices" className="mt-4">
             <ExternalInvoicesTab branchFilter={branchFilter} lockedBranchId={lockedBranchId ?? undefined} canEdit={editMode} />
           </TabsContent>

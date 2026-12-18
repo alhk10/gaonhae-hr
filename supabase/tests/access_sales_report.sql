@@ -1,0 +1,54 @@
+-- Rollback-only report integration checks. All temporary passwords and invoices are discarded.
+DO $$
+DECLARE pw text:=gen_random_uuid()::text; branch_pw text:=gen_random_uuid()::text; prefix text:='REPORT-TEST-'||gen_random_uuid()::text;
+ b text; prod uuid; cls uuid; tr uuid; gs uuid; inv uuid; partial_inv uuid; class_inv uuid; grading_inv uuid; many_inv uuid;
+ q jsonb; x numeric; y numeric; n integer;
+BEGIN
+ BEGIN
+ SELECT id INTO b FROM branches WHERE currency='SGD' ORDER BY id LIMIT 1;
+ SELECT p.id INTO prod FROM products p JOIN product_categories c ON c.id=p.category_id WHERE c.name='Other Miscellanous' ORDER BY p.id LIMIT 1;
+ IF prod IS NULL THEN RAISE EXCEPTION 'Test product unavailable'; END IF;
+ SELECT p.id INTO cls FROM products p JOIN product_categories c ON c.id=p.category_id WHERE c.name='Classes' AND NOT coalesce(p.is_adhoc_lesson,false) ORDER BY p.id LIMIT 1;
+ SELECT id INTO tr FROM term_calendars WHERE total_weeks=12 AND start_date BETWEEN '2027-01-01' AND '2027-01-31' ORDER BY id LIMIT 1;
+ SELECT id INTO gs FROM grading_slots WHERE grading_date BETWEEN '2026-12-01' AND '2026-12-31' ORDER BY id LIMIT 1;
+ INSERT INTO access_unlock_passwords(password_hash,branch_id,label) VALUES(encode(extensions.digest(pw,'sha256'),'hex'),NULL,prefix),(encode(extensions.digest(branch_pw,'sha256'),'hex'),b,prefix);
+ BEGIN PERFORM access_sales_report(branch_pw,'2026-12-01','2026-12-31'); RAISE EXCEPTION 'Branch password accepted'; EXCEPTION WHEN OTHERS THEN IF SQLERRM='Branch password accepted' THEN RAISE; END IF; END;
+ BEGIN PERFORM access_sales_report('','2026-12-01','2026-12-31'); RAISE EXCEPTION 'Missing password accepted'; EXCEPTION WHEN OTHERS THEN IF SQLERRM='Missing password accepted' THEN RAISE; END IF; END;
+ BEGIN PERFORM access_sales_report(pw,'2026-12-31','2026-12-01'); RAISE EXCEPTION 'Invalid dates accepted'; EXCEPTION WHEN OTHERS THEN IF SQLERRM='Invalid dates accepted' THEN RAISE; END IF; END;
+ INSERT INTO invoices(invoice_number,branch_id,customer_type,customer_name,issue_date,subtotal,total_amount,balance_due,status) VALUES(prefix||'-goods',b,'external',prefix,'2026-11-01',100,100,100,'unpaid') RETURNING id INTO inv;
+ INSERT INTO invoice_items(invoice_id,product_id,description,quantity,unit_price,tax_rate,tax_amount,total_amount) VALUES(inv,prod,'Report goods',1,100,0,0,100);
+ INSERT INTO payments(invoice_id,payment_number,payment_method,amount,payment_date,is_verified,verification_status) VALUES(inv,prefix||'-p1','cash',50,'2026-11-10',true,'verified'),(inv,prefix||'-p2','credit',50,'2026-12-10',true,'verified');
+ q:=access_sales_report(pw,'2026-12-01','2026-12-31',NULL,prefix);
+ SELECT coalesce(sum((v->>'amount')::numeric),0),coalesce(sum((v->>'credit')::numeric),0) INTO x,y FROM jsonb_array_elements(q->'totals') v;
+ IF x<>50 OR y<>50 THEN RAISE EXCEPTION 'Payment-date/credit allocation failed: %, %',x,y; END IF;
+ INSERT INTO invoices(invoice_number,branch_id,customer_type,customer_name,issue_date,subtotal,total_amount,balance_due,status) VALUES(prefix||'-partial',b,'external',prefix,'2026-12-01',100,100,100,'unpaid') RETURNING id INTO partial_inv;
+ INSERT INTO invoice_items(invoice_id,product_id,description,quantity,unit_price,total_amount) VALUES(partial_inv,prod,'Report partial',1,100,100);
+ INSERT INTO payments(invoice_id,payment_number,payment_method,amount,payment_date,is_verified,verification_status) VALUES(partial_inv,prefix||'-p3','cash',50,'2026-12-10',true,'verified');
+ IF EXISTS(SELECT 1 FROM _access_report_rows('2026-12-01','2026-12-31',NULL,prefix) WHERE invoice_id=partial_inv) THEN RAISE EXCEPTION 'Partial invoice included'; END IF;
+ INSERT INTO invoices(invoice_number,branch_id,customer_type,customer_name,issue_date,subtotal,total_amount,balance_due,status) VALUES(prefix||'-class',b,'external',prefix,'2026-12-01',120,120,120,'unpaid') RETURNING id INTO class_inv;
+ INSERT INTO invoice_items(invoice_id,product_id,description,quantity,unit_price,total_amount,metadata) VALUES(class_inv,cls,'Report first class',8,10,80,jsonb_build_object('term_id',tr,'coverage_weeks',jsonb_build_array(1,8))), (class_inv,cls,'Report second class',4,10,40,jsonb_build_object('term_id',tr,'coverage_weeks',jsonb_build_array(9,12)));
+ INSERT INTO payments(invoice_id,payment_number,payment_method,amount,payment_date,is_verified,verification_status) VALUES(class_inv,prefix||'-p4','cash',120,'2026-12-10',true,'verified');
+ SELECT sum(amount),sum(quantity) INTO x,y FROM _access_report_rows('2027-01-01','2027-01-31',NULL,prefix) WHERE invoice_id=class_inv;
+ IF x<>40 OR y<>4 THEN RAISE EXCEPTION 'January class allocation failed: %, %',x,y; END IF;
+ SELECT sum(amount),sum(quantity) INTO x,y FROM _access_report_rows('2027-03-01','2027-03-31',NULL,prefix) WHERE invoice_id=class_inv;
+ IF x<>40 OR y<>4 THEN RAISE EXCEPTION 'Split product class allocation failed: %, %',x,y; END IF;
+ SELECT p.id INTO cls FROM products p JOIN product_categories c ON c.id=p.category_id WHERE c.name='Grading' ORDER BY p.id LIMIT 1;
+ INSERT INTO invoices(invoice_number,branch_id,customer_type,customer_name,issue_date,subtotal,total_amount,balance_due,status) VALUES(prefix||'-grading',b,'external',prefix,'2026-11-01',60,60,60,'unpaid') RETURNING id INTO grading_inv;
+ INSERT INTO invoice_items(invoice_id,product_id,description,quantity,unit_price,total_amount,metadata) VALUES(grading_inv,cls,'Report grading',1,60,60,jsonb_build_object('grading_slot_id',gs));
+ INSERT INTO payments(invoice_id,payment_number,payment_method,amount,payment_date,is_verified,verification_status) VALUES(grading_inv,prefix||'-p5','cash',60,'2026-11-10',true,'verified');
+ SELECT sum(amount) INTO x FROM _access_report_rows('2027-01-01','2027-01-31',NULL,prefix) WHERE invoice_id=grading_inv;
+ IF x<>60 THEN RAISE EXCEPTION 'Following-month grading allocation failed: %',x; END IF;
+ IF EXISTS(SELECT 1 FROM _access_report_rows('2026-12-01','2026-12-31',NULL,prefix) WHERE invoice_id=grading_inv) THEN RAISE EXCEPTION 'Grading reported too early'; END IF;
+ IF _report_month('2027-01-02',5)<>'2027-02-01'::date OR _report_month('2027-01-02',10)<>'2027-03-01'::date THEN RAISE EXCEPTION 'Four-week block failed'; END IF;
+ SELECT sum(_report_cents(10001,w-1,w,10)) INTO x FROM generate_series(1,10) w; IF x<>10001 THEN RAISE EXCEPTION 'Rounding lost cents'; END IF;
+ INSERT INTO invoices(invoice_number,branch_id,customer_type,customer_name,issue_date,subtotal,total_amount,balance_due,status) VALUES(prefix||'-many',b,'external',prefix,'2026-12-01',1001,1001,1001,'unpaid') RETURNING id INTO many_inv;
+ INSERT INTO invoice_items(invoice_id,product_id,description,quantity,unit_price,total_amount) SELECT many_inv,prod,'Report many',1,1,1 FROM generate_series(1,1001);
+ INSERT INTO payments(invoice_id,payment_number,payment_method,amount,payment_date,is_verified,verification_status) VALUES(many_inv,prefix||'-p6','cash',1001,'2026-12-10',true,'verified');
+ q:=access_sales_report(pw,'2026-12-01','2026-12-31',NULL,prefix||'-many','product:'||prod::text,NULL,20,50);
+ IF (q->>'count')::int<>1001 OR jsonb_array_length(q->'rows')<>1 THEN RAISE EXCEPTION 'Pagination beyond 1000 failed'; END IF;
+ SELECT sum((v->>'amount')::numeric) INTO x FROM jsonb_array_elements(q->'totals') v; IF x<>1001 THEN RAISE EXCEPTION 'Summary truncated'; END IF;
+ RAISE EXCEPTION 'report_test_rollback';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'report_test_rollback' THEN RAISE; END IF;
+ END;
+ IF EXISTS(SELECT 1 FROM invoices WHERE invoice_number LIKE prefix||'%') OR EXISTS(SELECT 1 FROM access_unlock_passwords WHERE label=prefix) THEN RAISE EXCEPTION 'Test data survived rollback'; END IF;
+END $$;
