@@ -266,6 +266,33 @@
     }
   }
 }
+/* /access only: include portalled dialogs/dropdowns/toasts, but retain loading motion.
+   Do not reset transforms: they also position controls and represent selected states. */
+html[data-access-motion="instant"],
+html[data-access-motion="instant"] *,
+html[data-access-motion="instant"] *::before,
+html[data-access-motion="instant"] *::after {
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-access-motion="instant"] *:not(.animate-spin):not(.animate-pulse):not(.sonner-loading-bar):not([data-loading-animation]):not([data-loading-animation] *),
+html[data-access-motion="instant"] *::before,
+html[data-access-motion="instant"] *::after {
+  animation: none !important;
+}
+
+/* Sonner uses a fade-out animation to hide the old spinner; hide it immediately. */
+html[data-access-motion="instant"] .sonner-loading-wrapper[data-visible="false"] {
+  opacity: 0;
+}
+
+/* Promise success icons normally rely on animation-fill-mode for visibility. */
+html[data-access-motion="instant"] [data-sonner-toast][data-promise="true"] [data-icon] > svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
 /* Gaonhae brand theme for the /perthcomp event page (blue, red, dark grey on white). */
 .perth-theme {
   --background: 0 0% 100%;

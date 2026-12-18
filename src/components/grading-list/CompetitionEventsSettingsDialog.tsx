@@ -1,3 +1,4 @@
+import { accessScrollBehavior } from '@/utils/accessMotion';
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2, Pencil, Copy } from 'lucide-react';
@@ -94,7 +95,7 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
   const handleNewClick = () => {
     setForm(emptyForm());
     requestAnimationFrame(() => {
-      formPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      formPanelRef.current?.scrollIntoView({ behavior: accessScrollBehavior(), block: 'start' });
       nameInputRef.current?.focus();
     });
   };
@@ -178,7 +179,7 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
       deadline_date: splitDeadline(e.registration_deadline).date,
       deadline_time: splitDeadline(e.registration_deadline).time,
     } as any);
-    requestAnimationFrame(() => formPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    requestAnimationFrame(() => formPanelRef.current?.scrollIntoView({ behavior: accessScrollBehavior(), block: 'start' }));
   };
 
   const handleSave = async () => {

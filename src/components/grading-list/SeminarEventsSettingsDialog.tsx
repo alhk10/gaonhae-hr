@@ -2,6 +2,7 @@
  * Seminar Events settings dialog — mirror of CompetitionEventsSettingsDialog.
  * Opened from the "Events" button on the Seminars tab of /access.
  */
+import { accessScrollBehavior } from '@/utils/accessMotion';
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2, Pencil, Download, Upload, X, Copy } from 'lucide-react';
@@ -115,7 +116,7 @@ const SeminarEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }) =>
       branch_ids: Array.isArray(e.branch_ids) ? [...e.branch_ids] : [],
       belts: Array.isArray(e.belts) ? [...e.belts] : [],
     });
-    requestAnimationFrame(() => formPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    requestAnimationFrame(() => formPanelRef.current?.scrollIntoView({ behavior: accessScrollBehavior(), block: 'start' }));
   };
 
   const duplicateEvent = (e: SeminarEvent) => {
@@ -143,7 +144,7 @@ const SeminarEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }) =>
       belts: Array.isArray(e.belts) ? [...e.belts] : [],
     });
     requestAnimationFrame(() => {
-      formPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      formPanelRef.current?.scrollIntoView({ behavior: accessScrollBehavior(), block: 'start' });
       nameInputRef.current?.focus();
     });
     toast.success('Event copied — review and press Create event to save');
@@ -152,7 +153,7 @@ const SeminarEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }) =>
   const handleNewClick = () => {
     setForm(emptyForm());
     requestAnimationFrame(() => {
-      formPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      formPanelRef.current?.scrollIntoView({ behavior: accessScrollBehavior(), block: 'start' });
       nameInputRef.current?.focus();
     });
   };

@@ -1,6 +1,6 @@
 import { setAccessAutoRefreshClient } from '@/utils/accessAutoRefresh';
-import { lazy, Suspense, ReactNode } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { lazy, Suspense, ReactNode, useLayoutEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import type { AdminAccessPermissions, EmployeePageAccessPermissions } from './types/employee';
 import { AuthProvider } from './contexts/AuthContext';
 import { PayrollProvider } from './contexts/PayrollContext';
@@ -128,11 +128,26 @@ const HostnameRouter = () => {
   return <Index />;
 };
 
+// Apply before paint, including lazy loading and controls portalled to document.body.
+const AccessMotionScope = () => {
+  const { pathname } = useLocation();
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const isAccess = pathname.replace(/\/+$/, '') === '/access'
+      || (pathname === '/' && window.location.hostname.startsWith('gradinglist.'));
+    if (isAccess) root.dataset.accessMotion = 'instant';
+    else delete root.dataset.accessMotion;
+    return () => { delete root.dataset.accessMotion; };
+  }, [pathname]);
+  return null;
+};
+
 function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <Router>
+          <AccessMotionScope />
           <AuthProvider>
             <AuthQueryCacheBridge />
             <ScreenLockProvider>

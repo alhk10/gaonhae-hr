@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Loader2, PackageOpen, ClipboardList, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { accessScrollBehavior } from '@/utils/accessMotion';
 import { supabase } from '@/integrations/supabase/client';
 import { getPendingStudentApprovals } from '@/services/publicStudentApprovalService';
 import { formatDateTime } from '@/utils/dateFormat';
@@ -593,8 +594,8 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
                     <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                     <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                    <Tooltip />
-                    <Line type="monotone" dataKey="students" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 3 }} />
+                    <Tooltip isAnimationActive={accessScrollBehavior() !== 'instant'} />
+                    <Line isAnimationActive={accessScrollBehavior() !== 'instant'} type="monotone" dataKey="students" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 3 }} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>

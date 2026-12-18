@@ -180,3 +180,8 @@
 - [x] Invoice total, Paid and Balance due on rows with an invoice
 - [x] "Matched" renamed "Student matched"
 - [x] Fresh check of /access Summary: unpaid orders not listed
+
+## /access immediate motion (18/12/2026)
+- [x] Disable decorative transitions and popup animations only on /access, retaining loading effects
+- [x] Replace staff settings smooth scrolling without changing other pages; disable the Summary chart's scripted animation
+- [x] Verify desktop/mobile collection, invoice and event dialogs, loading effects and motion restoration on leaving /access (simulated responses, no real writes)

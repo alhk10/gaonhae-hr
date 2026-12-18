@@ -4,6 +4,7 @@
  * Opened from the "Events" button on the Grading tab of /access.
  * Manages rows in grading_slots via SECURITY DEFINER admin RPCs.
  */
+import { accessScrollBehavior } from '@/utils/accessMotion';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2, Pencil, Copy, ChevronDown, ChevronRight } from 'lucide-react';
@@ -233,7 +234,7 @@ const GradingEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange, onCh
       deletedIds: [],
     });
     setOpenSlot(null);
-    requestAnimationFrame(() => formPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    requestAnimationFrame(() => formPanelRef.current?.scrollIntoView({ behavior: accessScrollBehavior(), block: 'start' }));
   };
 
   const refresh = () => {
