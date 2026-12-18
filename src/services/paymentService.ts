@@ -18,6 +18,8 @@ export interface Payment {
   payment_method: 'cash' | 'bank_transfer' | 'credit_card' | 'cheque' | 'digital_wallet' | 'paynow' | 'credit';
   reference_number?: string;
   proof_of_payment_url?: string;
+  proof_scan_amount?: number | null;
+  proof_scan_details?: any;
   notes?: string;
   processed_by?: string;
   created_at: string;

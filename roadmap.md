@@ -208,3 +208,8 @@
 ## Invoice adjustment comparisons (18/12/2026)
 - [x] Shared before/requested/current details and older-request warnings
 - [x] Comparison tests and desktop/mobile checks without real approvals
+
+## Shared-transfer allocation notes (18/12/2026)
+- [x] Restore Joshua Pah's S$588.60 / S$40.00 split and add cross-invoice notes
+- [x] Protect shared proofs during rescan, direct correction and approval
+- [x] Run helper, rollback database and desktop/mobile invoice checks

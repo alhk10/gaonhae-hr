@@ -222,6 +222,7 @@ async function scanStoredPayments(body: any) {
   let transient = false;
   for (const [url, group] of groups) {
     const total = Number(group.reduce((s, r) => s + Number(r.amount || 0), 0).toFixed(2));
+    const shared = await sharedScanDetails(admin, group);
     const { data: inv } = await admin.from("invoices").select("branch_id").eq("id", group[0].invoice_id).maybeSingle();
     const { data: br } = inv?.branch_id ? await admin.from("branches").select("country").eq("id", inv.branch_id).maybeSingle() : { data: null };
     const country = (br as any)?.country;
@@ -241,7 +242,7 @@ async function scanStoredPayments(body: any) {
       await admin.from("payments").update({
         proof_scan_status: out.status,
         proof_scan_amount: out.amount,
-        proof_scan_details: { ...out.details, source: "server_scan", group_size: group.length },
+        proof_scan_details: { ...out.details, ...shared, allocated_amount: Number(r.amount || 0), source: "server_scan" },
       }).eq("id", r.id).is("proof_scan_status", null);
       results[r.id] = out.status;
     }
@@ -297,12 +298,37 @@ async function scanGuardsPurchases(ids: string[]) {
   return json({ scanned: results });
 }
 
+async function sharedScanDetails(admin: any, group: any[]) {
+  const invoiceIds = [...new Set(group.map((row) => row.invoice_id).filter(Boolean))];
+  const { data: invoices } = invoiceIds.length
+    ? await admin.from("invoices").select("id, invoice_number").in("id", invoiceIds)
+    : { data: [] };
+  const numbers = new Map((invoices || []).map((invoice: any) => [invoice.id, invoice.invoice_number]));
+  return {
+    group_size: group.length,
+    group_total: Number(group.reduce((sum, row) => sum + Number(row.amount || 0), 0).toFixed(2)),
+    shared_allocations: group.length > 1 ? group.map((row) => ({
+      invoice_id: row.invoice_id,
+      invoice_number: numbers.get(row.invoice_id) || row.invoice_id,
+      amount: Number(row.amount || 0),
+    })) : undefined,
+  };
+}
+
 // Re-reads one stored payment's proof on demand and overwrites the saved scan result.
 async function rescanPayment(paymentId: string) {
   if (!/^[0-9a-f-]{36}$/i.test(paymentId)) return json({ error: "invalid payment id" }, 400);
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data: p } = await admin.from("payments").select("id, amount, invoice_id, proof_of_payment_url").eq("id", paymentId).maybeSingle();
+  const { data: p } = await admin.from("payments").select("id, amount, invoice_id, payment_method, proof_of_payment_url").eq("id", paymentId).maybeSingle();
   if (!p?.proof_of_payment_url) return json({ error: "no proof on this payment" }, 400);
+  const { data: sharedRows } = await admin.from("payments")
+    .select("id, amount, invoice_id, payment_method")
+    .eq("proof_of_payment_url", p.proof_of_payment_url)
+    .neq("payment_method", "credit")
+    .or("verification_status.is.null,verification_status.neq.rejected");
+  const group = sharedRows?.length ? sharedRows : [p];
+  const shared = await sharedScanDetails(admin, group);
+  const total = Number(group.reduce((sum, row) => sum + Number(row.amount || 0), 0).toFixed(2));
   const { data: inv } = await admin.from("invoices").select("branch_id").eq("id", p.invoice_id).maybeSingle();
   const { data: br } = inv?.branch_id ? await admin.from("branches").select("country").eq("id", inv.branch_id).maybeSingle() : { data: null };
   const currency = String((br as any)?.country || "").toLowerCase().startsWith("aus") ? "AUD" : "SGD";
@@ -312,13 +338,16 @@ async function rescanPayment(paymentId: string) {
   if (!file) out = unread("proof_not_found");
   else if (!file.type?.startsWith("image/")) out = unread("not_image");
   else if (file.size > MAX_IMAGE_BYTES) out = unread("image_too_large");
-  else out = await scanImage(`data:${file.type};base64,${toBase64(new Uint8Array(await file.arrayBuffer()))}`, Number(p.amount), currency);
+  else out = await scanImage(`data:${file.type};base64,${toBase64(new Uint8Array(await file.arrayBuffer()))}`, total, currency);
   if (isTransient(out)) return json({ status: "unavailable", reason: "ai_unavailable", http_status: (out.details as any).http_status });
-  await admin.from("payments").update({
-    proof_scan_status: out.status, proof_scan_amount: out.amount,
-    proof_scan_details: { ...out.details, source: "rescan", rescanned_at: new Date().toISOString() },
-  }).eq("id", p.id);
-  return json({ status: out.status, amount: out.amount, recorded: Number(p.amount) });
+  const rescannedAt = new Date().toISOString();
+  for (const row of group) {
+    await admin.from("payments").update({
+      proof_scan_status: out.status, proof_scan_amount: out.amount,
+      proof_scan_details: { ...out.details, ...shared, allocated_amount: Number(row.amount || 0), source: "rescan", rescanned_at: rescannedAt },
+    }).eq("id", row.id);
+  }
+  return json({ status: out.status, amount: out.amount, recorded: Number(p.amount), shared: group.length > 1, ...shared });
 }
 
 Deno.serve(async (req) => {

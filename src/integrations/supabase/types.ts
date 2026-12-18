@@ -9718,6 +9718,15 @@ export type Database = {
         Args: { p_amount: number; p_details: Json; p_id: string }
         Returns: string
       }
+      _payment_has_shared_proof: {
+        Args: { p_payment_id: string }
+        Returns: boolean
+      }
+      _payment_refresh_shared_notes: {
+        Args: { p_proof_url: string }
+        Returns: undefined
+      }
+      _payment_shared_note: { Args: { p_payment_id: string }; Returns: string }
       _payment_shortage_rows: {
         Args: Record<PropertyKey, never>
         Returns: {

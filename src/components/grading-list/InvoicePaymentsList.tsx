@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { SignedImage, SignedImageWithStatus, SignedLink } from '@/components/common/SignedMedia';
 import { formatDate } from '@/utils/dateFormat';
+import { sharedTransferNote } from '@/utils/sharedTransfer';
 
 interface Props { invoiceId: string; signedIn: boolean; reloadKey: number; currency: string; balance: number; }
 
@@ -64,6 +65,7 @@ const InvoicePaymentsList: React.FC<Props> = ({ invoiceId, signedIn, reloadKey, 
                   </button>
                 ))}
                 <span className={`w-[80px] text-right font-medium ${st === 'rejected' ? 'line-through text-muted-foreground' : ''}`}>{m(Number(p.amount))}</span>
+                {sharedTransferNote(p, currency) && <span className="w-full text-[11px] text-muted-foreground break-words">{sharedTransferNote(p, currency)}</span>}
               </li>
             );
           })}
