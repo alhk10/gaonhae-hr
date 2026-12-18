@@ -83,8 +83,8 @@ export default function ReportTab({ branches }: { branches: { id: string; name: 
         const items = data.items.filter(i => i.category === category);
         const groups = new Map<string, { label: string; items: ReportItem[] }>();
         for (const i of items) { const g = groups.get(i.group_key) ?? { label: i.group_label, items: [] }; g.items.push(i); groups.set(i.group_key, g); }
-        if (!hideZero && !filters.search) for (const c of data.catalogue.filter(c => c.category === category)) { if (!items.some(i => i.item_key.startsWith(c.key + ':') || i.group_key === c.key)) groups.set(`catalogue:${c.key}`, { label: c.label, items: [] }); }
         const shown = [...groups.entries()].filter(([,g]) => !hideZero || g.items.some(i => Number(i.amount) !== 0 || Number(i.refund) !== 0 || i.reviews > 0));
+        if (shown.length === 0) return null;
         return <details key={category} className="rounded border" open><summary className="cursor-pointer p-3 text-sm font-semibold"><span>{category} · {shown.length} groups</span><span className="float-right"><MoneyLines totals={reportGroupTotals(items)} /></span></summary><div className="space-y-2 border-t p-2">{shown.map(([key,g]) => <ReportGroup key={`${key}:${JSON.stringify(filters)}`} label={g.label} items={g.items} filters={filters} />)}{shown.length === 0 && <p className="p-2 text-xs text-muted-foreground">No matching {category.toLowerCase()}.</p>}</div></details>;
       })}</>}
   </div></ApprovalLinksProvider>;
