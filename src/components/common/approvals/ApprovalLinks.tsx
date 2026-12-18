@@ -11,14 +11,14 @@ import InvoiceDetailDialog from '@/components/grading-list/InvoiceDetailDialog';
 type Ctx = { openStudent: (id: string) => void; openInvoice: (id: string, n?: string | null) => void };
 const LinksCtx = createContext<Ctx | null>(null);
 
-export const ApprovalLinksProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const ApprovalLinksProvider: React.FC<{ children: React.ReactNode; readOnly?: boolean }> = ({ children, readOnly = false }) => {
   const [studentId, setStudentId] = useState<string | null>(null);
   const [inv, setInv] = useState<{ id: string; number?: string | null } | null>(null);
   return (
     <LinksCtx.Provider value={{ openStudent: setStudentId, openInvoice: (id, number) => setInv({ id, number }) }}>
       {children}
-      <StudentProfileDialog studentId={studentId} open={!!studentId} onOpenChange={(o) => !o && setStudentId(null)} />
-      <InvoiceDetailDialog invoiceId={inv?.id ?? null} invoiceNumber={inv?.number ?? null} open={!!inv} onOpenChange={(o) => !o && setInv(null)} />
+      <StudentProfileDialog readOnly={readOnly} studentId={studentId} open={!!studentId} onOpenChange={(o) => !o && setStudentId(null)} />
+      <InvoiceDetailDialog readOnly={readOnly} invoiceId={inv?.id ?? null} invoiceNumber={inv?.number ?? null} open={!!inv} onOpenChange={(o) => !o && setInv(null)} />
     </LinksCtx.Provider>
   );
 };

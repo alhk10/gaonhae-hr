@@ -32,7 +32,7 @@ function DetailRows({ filters, group, item }: { filters: Filters; group: string;
   return <div className="border-t bg-background p-2 space-y-2">
     {(data?.rows ?? []).map((r, index) => <div key={`${r.item_id}:${r.report_date}:${index}`} className="grid gap-1 rounded border p-2 text-xs sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-1"><StudentLink name={r.student_name} studentId={r.student_id} /><div><InvoiceLink invoiceId={r.invoice_id} invoiceNumber={r.invoice_number} /> · {r.branch_name}</div>{r.review && <div className="text-destructive">{r.review} — excluded from totals</div>}</div>
-      <div className="text-muted-foreground">{r.category === 'Classes' || r.category === 'Grading' ? 'Reporting month' : 'Payment date'}: {formatDate(r.report_date)}{r.held_date && <div>Grading held: {formatDate(r.held_date)}</div>}<div>{r.category === 'Classes' ? 'Paid weeks' : 'Allocated quantity'}: {Number(r.quantity).toLocaleString('en-SG', { maximumFractionDigits: 3 })}</div></div>
+      <div className="text-muted-foreground"><div>{r.category === 'Classes' || r.category === 'Grading' ? 'Reporting month' : 'Payment date'}: {formatDate(r.report_date)}</div>{r.held_date && <div>Grading held: {formatDate(r.held_date)}</div>}<div>{r.category === 'Classes' ? 'Paid weeks' : 'Allocated quantity'}: {Number(r.quantity).toLocaleString('en-SG', { maximumFractionDigits: 3 })}</div></div>
       <div className="sm:text-right tabular-nums font-medium">{reportMoney(r.amount, r.currency)}{Number(r.credit) > 0 && <div className="font-normal text-muted-foreground">Credit used: {reportMoney(r.credit, r.currency)}</div>}{Number(r.pending) > 0 && <div className="font-normal text-muted-foreground">Pending verification: {reportMoney(r.pending, r.currency)}</div>}{Number(r.refund) > 0 && <div className="font-normal text-muted-foreground">Refunded item: {reportMoney(r.refund, r.currency)}</div>}</div>
     </div>)}
     {data?.count === 0 && <p className="text-xs text-muted-foreground">No matching invoices.</p>}
@@ -63,7 +63,7 @@ export default function ReportTab({ branches }: { branches: { id: string; name: 
   const valid = reportDateRangeValid(filters.from, filters.to);
   const { data, isLoading, isFetching, error, refetch } = useQuery({ queryKey: ['access-sales-report', 'summary', filters], queryFn: ({ signal }) => readReport(filters, undefined, undefined, 0, signal), enabled: valid && !!accessPassword(), retry: false, staleTime: 60_000, gcTime: 0 });
   const apply = (next = draft) => { if (!reportDateRangeValid(next.from, next.to)) return; setParams(prev => { const p = new URLSearchParams(prev); for (const [key, value] of Object.entries(next)) p.set(`report_${key}`, value); return p; }); };
-  return <ApprovalLinksProvider><div className="space-y-3">
+  return <ApprovalLinksProvider readOnly><div className="space-y-3 text-left">
     <Card><CardContent className="p-3 space-y-3"><h2 className="text-base font-semibold">Paid-sales report</h2><div className="grid items-end gap-2 sm:grid-cols-2 lg:grid-cols-5">
       <div className="space-y-1" role="group" aria-label="Report start date"><div className="text-xs">Start date</div><DateField value={draft.from} onChange={from => setDraft(d => ({ ...d, from }))} /></div>
       <div className="space-y-1" role="group" aria-label="Report end date"><div className="text-xs">End date</div><DateField value={draft.to} onChange={to => setDraft(d => ({ ...d, to }))} /></div>
@@ -83,7 +83,7 @@ export default function ReportTab({ branches }: { branches: { id: string; name: 
         const items = data.items.filter(i => i.category === category);
         const groups = new Map<string, { label: string; items: ReportItem[] }>();
         for (const i of items) { const g = groups.get(i.group_key) ?? { label: i.group_label, items: [] }; g.items.push(i); groups.set(i.group_key, g); }
-        if (!hideZero && !filters.search) for (const c of data.catalogue.filter(c => c.category === category)) { if (!items.some(i => i.item_key.startsWith(c.key + ':'))) groups.set(`catalogue:${c.key}`, { label: c.label, items: [] }); }
+        if (!hideZero && !filters.search) for (const c of data.catalogue.filter(c => c.category === category)) { if (!items.some(i => i.item_key.startsWith(c.key + ':') || i.group_key === c.key)) groups.set(`catalogue:${c.key}`, { label: c.label, items: [] }); }
         const shown = [...groups.entries()].filter(([,g]) => !hideZero || g.items.some(i => Number(i.amount) !== 0 || Number(i.refund) !== 0 || i.reviews > 0));
         return <details key={category} className="rounded border" open><summary className="cursor-pointer p-3 text-sm font-semibold"><span>{category} · {shown.length} groups</span><span className="float-right"><MoneyLines totals={reportGroupTotals(items)} /></span></summary><div className="space-y-2 border-t p-2">{shown.map(([key,g]) => <ReportGroup key={`${key}:${JSON.stringify(filters)}`} label={g.label} items={g.items} filters={filters} />)}{shown.length === 0 && <p className="p-2 text-xs text-muted-foreground">No matching {category.toLowerCase()}.</p>}</div></details>;
       })}</>}

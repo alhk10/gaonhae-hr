@@ -9805,6 +9805,18 @@ export type Database = {
         }
         Returns: number
       }
+      _report_line_gross: {
+        Args: {
+          p_customer: number
+          p_discount: number
+          p_qty: number
+          p_rate: number
+          p_tax: number
+          p_total: number
+          p_unit: number
+        }
+        Returns: number
+      }
       _report_month: {
         Args: { p_start: string; p_week: number }
         Returns: string

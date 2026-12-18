@@ -197,6 +197,6 @@
 - [x] Waychamp $120 standard / $60 Kyukpa; tests and desktop/mobile checks
 
 ## Paid-sales Report tab (18/12/2026)
-- [ ] Server report calculation, secure summaries and paginated detail reads
-- [ ] Cascading Report tab with date/branch filters and clickable records
-- [ ] Calculation, rollback and desktop/mobile checks
+- [x] Server report calculation, secure summaries and paginated detail reads
+- [x] Cascading Report tab with date/branch filters and clickable records
+- [x] Calculation, rollback and desktop/mobile checks
