@@ -3,7 +3,7 @@
  * Used by the standalone /comps page (no prefill) and embedded in the /hello
  * chat (prefilled with the recognized student's details, branch locked).
  */
-import { competitionCoachingQuote } from '@/utils/competitionCoaching';
+import { competitionCoachingQuote, competitionCoachingChoices } from '@/utils/competitionCoaching';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Download, FileText } from 'lucide-react';
@@ -791,7 +791,24 @@ const CompetitionRegistrationForm: React.FC<CompetitionRegistrationFormProps> = 
                 </div>
               )}
 
-              {coachingAmount > 0 && (
+              {categoryCoaching && (
+                <div className="space-y-2">
+                  <Label>Coaching Fee *</Label>
+                  <div className="space-y-2 rounded-md border p-3 bg-muted/40">
+                    {competitionCoachingChoices(selectedEvent, selectedExtras, gstRate).map(choice => (
+                      <div key={choice.amount} className="flex items-start gap-2">
+                        <Checkbox id={`coaching-rate-${choice.amount}`} checked={choice.checked} disabled />
+                        <Label htmlFor={`coaching-rate-${choice.amount}`} className="text-sm font-normal flex-1">
+                          {selectedEvent.coaching_label || 'Coaching Fee'} — ${choice.amount.toFixed(2)}
+                          <span className="block text-xs text-muted-foreground">{choice.categories.join(', ')}</span>
+                        </Label>
+                      </div>
+                    ))}
+                    <p className="text-xs text-muted-foreground">Automatically selected and compulsory. Only the highest coaching fee is charged.</p>
+                  </div>
+                </div>
+              )}
+              {!categoryCoaching && coachingAmount > 0 && (
                 <div className="space-y-2">
                   <Label>Coaching Fee{selectedEvent.coaching_required ? ' *' : ''}</Label>
                   <div className="rounded-md border p-3 bg-muted/40">

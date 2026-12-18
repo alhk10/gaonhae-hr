@@ -23,7 +23,7 @@ export function competitionCoachingQuote(event: FeeEvent, indices: number[], coa
   const coachingBase = categoryMode
     ? Math.max(0, ...categories.map(l => Number(l.coaching_amount || 0)))
     : Number(event.coaching_amount || 0);
-  const included = coachingSelected || event.coaching_required;
+  const included = categoryMode || coachingSelected || event.coaching_required;
   const coaching = included ? coachingBase : 0;
   const subtotal = Math.round((coaching + selected.reduce((n, l) => n + Number(l.amount), 0)) * 100) / 100;
   const totals = competitionGstTotals(subtotal, rate, event.gst_inclusive);
@@ -33,4 +33,13 @@ export function competitionCoachingQuote(event: FeeEvent, indices: number[], coa
     ? Math.round((totals.totalAmount - extras.reduce((n, l) => n + l.amount, 0)) * 100) / 100
     : Number((coaching * (event.gst_inclusive ? 1 : 1 + rate)).toFixed(2));
   return { coachingBase, coachingGross, coachingIncluded: included && coachingBase > 0, subtotal, ...totals, extras, hasCategory: categories.length > 0 };
+}
+
+/** Display every configured rate, but tick only the highest selected category rate. */
+export function competitionCoachingChoices(event: FeeEvent, indices: number[], rate: number) {
+  const quote = competitionCoachingQuote(event, indices, true, rate);
+  return [...new Set(event.extra_lines.filter(l => l.kind !== 'other').map(l => Number(l.coaching_amount || 0)))]
+    .filter(amount => amount > 0).sort((a, b) => a - b)
+    .map(amount => ({ amount, checked: quote.hasCategory && quote.coachingBase === amount,
+      categories: event.extra_lines.filter(l => l.kind !== 'other' && Number(l.coaching_amount || 0) === amount).map(l => l.label) }));
 }

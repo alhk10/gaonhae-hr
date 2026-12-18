@@ -396,7 +396,10 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
             </div>
 
             <div className="space-y-2 border rounded p-3">
-              <div><Label className="text-xs font-semibold">Coaching line *</Label></div>
+              <div className="flex items-center justify-between gap-2">
+                <Label className="text-xs font-semibold">Coaching lines *</Label>
+                {form.coaching_pricing_mode === 'highest_category' && <Button type="button" size="sm" variant="outline" onClick={() => addExtra('category')} aria-label="Add coaching line"><Plus className="h-3 w-3 mr-1" /> Add line</Button>}
+              </div>
               <Label htmlFor="coaching-pricing-mode" className="text-xs">Coaching pricing</Label>
               <Select value={form.coaching_pricing_mode} onValueChange={(v) => setForm({ ...form, coaching_pricing_mode: v as 'flat' | 'highest_category' })}>
                 <SelectTrigger id="coaching-pricing-mode"><SelectValue /></SelectTrigger>
@@ -427,6 +430,23 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
                   />
                 </div>
               </div>
+              {form.coaching_pricing_mode === 'highest_category' && (
+                <div className="space-y-2">
+                  <p className="text-[11px] text-muted-foreground">Each coaching line is linked to a category below. Set its entry fee under Categories; the customer pays only the highest selected coaching fee.</p>
+                  {form.extra_lines.map((line, idx) => ({ line, idx })).filter(({ line }) => line.kind !== 'other').map(({ line, idx }) => (
+                    <div key={line.key || idx} className="grid grid-cols-[minmax(0,1fr)_100px] gap-2">
+                      <div className="space-y-1">
+                        <Label htmlFor={`coaching-category-${idx}`} className="text-[11px] text-muted-foreground">Category</Label>
+                        <Input id={`coaching-category-${idx}`} value={line.label} placeholder="Category name" onChange={e => updateExtra(idx, { label: e.target.value })} />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[11px] text-muted-foreground">Coaching fee</Label>
+                        <Input aria-label={`${line.label || 'New category'} coaching fee`} type="number" min="0" step="0.01" value={line.coaching_amount ?? ''} onChange={e => updateExtra(idx, { coaching_amount: e.target.value === '' ? undefined : Number(e.target.value) })} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
               <div className="flex items-center gap-2 pt-1">
                 <Checkbox
                   id="coaching-required"
@@ -512,12 +532,6 @@ const CompetitionEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }
                               onChange={(e) => updateExtra(idx, { amount: parseFloat(e.target.value) || 0 })}
                             />
                           </div>
-                          {sectionKind === 'category' && form.coaching_pricing_mode === 'highest_category' && (
-                            <div className="space-y-1">
-                              <Label className="text-[11px] text-muted-foreground">Coaching fee</Label>
-                              <Input aria-label={`${line.label || 'New category'} coaching fee`} type="number" min="0" step="0.01" value={line.coaching_amount ?? ''} onChange={e => updateExtra(idx, { coaching_amount: e.target.value === '' ? undefined : Number(e.target.value) })} />
-                            </div>
-                          )}
                           <Button type="button" size="icon" variant="ghost" className="h-9 w-9 text-red-600" onClick={() => removeExtra(idx)}>
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
