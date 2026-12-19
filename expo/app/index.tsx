@@ -7,18 +7,27 @@ import { SymbolView } from "expo-symbols";
 
 import { type Approval, ApprovalCardView } from "@/components/ApprovalCardView";
 import { DecisionSheet } from "@/components/DecisionSheet";
+import { SignInForm } from "@/components/SignInForm";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { ApiError, decideApproval, listApprovals } from "@/lib/api.gen";
 import { GROUPS, indexAfterRemoval } from "@/lib/format";
 import { success, tick } from "@/lib/haptics";
+import { signOut, useSession } from "@/lib/supabase-auth";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
 
 type Action = Approval["actions"][number];
-type Problem = "signin" | "forbidden" | "failed";
+type Problem = "forbidden" | "failed";
 
 export default function ApprovalsScreen() {
+  const { session, loading } = useSession();
+  // Keyed by account, so one superadmin's cards never show under another sign-in.
+  if (!loading && !session) return <SignInForm />;
+  return <ApprovalsDeck key={session?.user.id ?? "restoring"} ready={!loading} />;
+}
+
+function ApprovalsDeck({ ready }: { ready: boolean }) {
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const { width } = useWindowDimensions();
@@ -38,6 +47,7 @@ export default function ApprovalsScreen() {
   const [sheetError, setSheetError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    if (!ready) return;
     try {
       const result = await listApprovals();
       setCards(result.cards);
@@ -46,9 +56,11 @@ export default function ApprovalsScreen() {
       setProblem(null);
     } catch (e) {
       const status = e instanceof ApiError ? e.status : 0;
-      setProblem(status === 401 ? "signin" : status === 403 ? "forbidden" : "failed");
+      // An expired or revoked session goes back to the sign-in screen.
+      if (status === 401) { await signOut(); return; }
+      setProblem(status === 403 ? "forbidden" : "failed");
     }
-  }, []);
+  }, [ready]);
 
   useEffect(() => {
     load();
@@ -104,9 +116,14 @@ export default function ApprovalsScreen() {
           <Text className="text-[13px] font-semibold uppercase tracking-widest text-muted-foreground">Gaonhae</Text>
           <Text className="text-[34px] font-bold leading-[41px] text-foreground">Approvals</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Refresh" className="min-h-[44px] min-w-[44px] items-center justify-center rounded-control active:bg-secondary" onPress={refresh}>
-          <SymbolView {...symbolProps("arrow.clockwise")} size={24} tintColor={colors.foreground} />
-        </Pressable>
+        <View className="flex-row">
+          <Pressable accessibilityRole="button" accessibilityLabel="Refresh" className="min-h-[44px] min-w-[44px] items-center justify-center rounded-control active:bg-secondary" onPress={refresh}>
+            <SymbolView {...symbolProps("arrow.clockwise")} size={24} tintColor={colors.foreground} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Sign out" className="min-h-[44px] min-w-[44px] items-center justify-center rounded-control active:bg-secondary" onPress={() => { signOut(); }}>
+            <SymbolView {...symbolProps("rectangle.portrait.and.arrow.right")} size={24} tintColor={colors.foreground} />
+          </Pressable>
+        </View>
       </View>
       {present.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
@@ -127,11 +144,9 @@ export default function ApprovalsScreen() {
   );
 
   if (problem && !cards) {
-    const copy = problem === "signin"
-      ? { title: "Sign in needed", body: "Approvals are only shown to a signed-in superadmin." }
-      : problem === "forbidden"
-        ? { title: "Superadmin only", body: "This account cannot see approval requests." }
-        : { title: "Approvals could not be loaded", body: "Check the connection and try again." };
+    const copy = problem === "forbidden"
+      ? { title: "Superadmin only", body: "This account cannot see approval requests. Sign out and use a superadmin account." }
+      : { title: "Approvals could not be loaded", body: "Check the connection and try again." };
     return (
       <View className="flex-1 bg-background">
         {header}

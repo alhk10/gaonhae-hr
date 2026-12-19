@@ -16,3 +16,10 @@ test("after a decision the deck stays in place or steps back from the end", () =
   expect(indexAfterRemoval(4, 4)).toBe(3);
   expect(indexAfterRemoval(0, 0)).toBe(0);
 });
+import { signInProblem } from "./format";
+
+test("a failed sign-in is explained in plain words", () => {
+  expect(signInProblem({ status: 400, code: "invalid_credentials", message: "Invalid login credentials" })).toBe("That email or password is not right.");
+  expect(signInProblem({ status: 429, message: "Request rate limit reached" })).toBe("Too many attempts. Wait a minute and try again.");
+  expect(signInProblem(new Error("Network request failed"))).toBe("Sign-in did not go through. Check the connection and try again.");
+});

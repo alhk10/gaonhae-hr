@@ -45,3 +45,13 @@ export const groupOf = (key: string) => GROUPS.find((g) => g.key === key) ?? { k
 export function indexAfterRemoval(index: number, remaining: number): number {
   return Math.max(0, Math.min(index, remaining - 1));
 }
+
+/** A plain sentence for a failed sign-in; never the raw error. */
+export function signInProblem(error: unknown): string {
+  const e = (error ?? {}) as { status?: number; code?: string; message?: string };
+  const text = `${e.code ?? ""} ${e.message ?? ""}`.toLowerCase();
+  if (text.includes("invalid") && (text.includes("credential") || text.includes("login"))) return "That email or password is not right.";
+  if (e.status === 429 || text.includes("rate limit")) return "Too many attempts. Wait a minute and try again.";
+  if (text.includes("not confirmed")) return "This email has not been confirmed yet.";
+  return "Sign-in did not go through. Check the connection and try again.";
+}
