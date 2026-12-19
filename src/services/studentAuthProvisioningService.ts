@@ -16,16 +16,16 @@ const generateSecurePassword = (): string => {
   crypto.getRandomValues(buf);
   let password = '';
   for (let i = 0; i < 16; i++) {
-    password += chars.charAt(buf[i] % chars.length);
+    password += chars.charAt(buf[i]! % chars.length);
   }
   return password;
 };
 
 export interface ProvisioningResult {
   success: boolean;
-  authUserId?: string;
-  error?: string;
-  passwordResetSent?: boolean;
+  authUserId?: string | undefined;
+  error?: string | undefined;
+  passwordResetSent?: boolean | undefined;
 }
 
 /**

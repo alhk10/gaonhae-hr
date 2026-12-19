@@ -24,14 +24,14 @@ const BELT_OPTIONS = [...new Set(BELT_LEVELS_ARRAY)];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 export interface AddStudentInitialValues {
-  firstName?: string | null;
-  lastName?: string | null;
-  dateOfBirth?: string | null;
-  email?: string | null;
-  phone?: string | null;
-  branchId?: string | null;
-  belt?: string | null;
-  status?: 'active' | 'trial' | null;
+  firstName?: string | null | undefined;
+  lastName?: string | null | undefined;
+  dateOfBirth?: string | null | undefined;
+  email?: string | null | undefined;
+  phone?: string | null | undefined;
+  branchId?: string | null | undefined;
+  belt?: string | null | undefined;
+  status?: 'active' | 'trial' | null | undefined;
 }
 
 interface Props {
@@ -39,9 +39,9 @@ interface Props {
   onOpenChange: (o: boolean) => void;
   actor: string;
   onCreated: (studentId?: string) => void;
-  initialValues?: AddStudentInitialValues;
+  initialValues?: AddStudentInitialValues | undefined;
   /** Branch from the /access login password; when set the branch cannot be changed */
-  lockedBranchId?: string;
+  lockedBranchId?: string | undefined;
 }
 
 const AddStudentDialog: React.FC<Props> = ({ open, onOpenChange, actor, onCreated, initialValues, lockedBranchId }) => {

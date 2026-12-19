@@ -25,7 +25,7 @@ interface BulkLeaveDialogProps {
 interface EmployeeData {
   id: string;
   name: string;
-  display_name?: string;
+  display_name?: string | undefined;
   type: string;
 }
 

@@ -9,7 +9,7 @@ export function helloBack<S extends string>(stage: S, history: S[], recognised: 
   const boundary = history.lastIndexOf('matched' as S);
   const usable = recognised ? (boundary >= 0 ? history.slice(boundary) : history.filter(s => !beforeMatch.has(s))) : history;
   let index = usable.length - 1;
-  while (index >= 0 && (usable[index] === stage || completed.has(usable[index]))) index--;
+  while (index >= 0 && (usable[index] === stage || completed.has(usable[index]!))) index--;
   return { reset: false, stage: (index >= 0 ? usable[index] : recognised ? 'matched' : 'identify') as S, history: usable.slice(0, Math.max(0, index)) };
 }
 

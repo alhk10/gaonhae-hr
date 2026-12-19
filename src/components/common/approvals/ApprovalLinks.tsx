@@ -11,9 +11,9 @@ import InvoiceDetailDialog from '@/components/grading-list/InvoiceDetailDialog';
 type Ctx = { openStudent: (id: string) => void; openInvoice: (id: string, n?: string | null) => void };
 const LinksCtx = createContext<Ctx | null>(null);
 
-export const ApprovalLinksProvider: React.FC<{ children: React.ReactNode; readOnly?: boolean }> = ({ children, readOnly = false }) => {
+export const ApprovalLinksProvider: React.FC<{ children: React.ReactNode; readOnly?: boolean | undefined }> = ({ children, readOnly = false }) => {
   const [studentId, setStudentId] = useState<string | null>(null);
-  const [inv, setInv] = useState<{ id: string; number?: string | null } | null>(null);
+  const [inv, setInv] = useState<{ id: string; number?: string | null | undefined } | null>(null);
   return (
     <LinksCtx.Provider value={{ openStudent: setStudentId, openInvoice: (id, number) => setInv({ id, number }) }}>
       {children}
@@ -29,7 +29,7 @@ export const useOpenInvoice = () => useContext(LinksCtx)?.openInvoice ?? null;
 const linkCls = 'text-left text-primary underline-offset-2 hover:underline';
 
 /** Student name; when only the invoice is known, the student is looked up on click. */
-export const StudentLink: React.FC<{ name?: string | null; studentId?: string | null; invoiceId?: string | null; className?: string }> = ({ name, studentId, invoiceId, className }) => {
+export const StudentLink: React.FC<{ name?: string | null | undefined; studentId?: string | null | undefined; invoiceId?: string | null | undefined; className?: string | undefined }> = ({ name, studentId, invoiceId, className }) => {
   const ctx = useContext(LinksCtx);
   const label = name || '—';
   if (!ctx || (!studentId && !invoiceId)) return <span className={className}>{label}</span>;
@@ -45,7 +45,7 @@ export const StudentLink: React.FC<{ name?: string | null; studentId?: string | 
   return <button type="button" title="View student details" className={`${linkCls} ${className || ''}`} onClick={open}>{label}</button>;
 };
 
-export const InvoiceLink: React.FC<{ invoiceId?: string | null; invoiceNumber?: string | null; className?: string }> = ({ invoiceId, invoiceNumber, className }) => {
+export const InvoiceLink: React.FC<{ invoiceId?: string | null | undefined; invoiceNumber?: string | null | undefined; className?: string | undefined }> = ({ invoiceId, invoiceNumber, className }) => {
   const ctx = useContext(LinksCtx);
   if (!ctx || !invoiceId) return <span className={`font-mono ${className || ''}`}>{invoiceNumber || '—'}</span>;
   return (

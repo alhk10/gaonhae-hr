@@ -44,7 +44,7 @@ const CertificateUploadComponent: React.FC<CertificateUploadProps> = ({
     const newCertificate: CertificateUpload = {
       id: Date.now().toString(),
       file: file,
-      name: file.name.split('.')[0],
+      name: file.name.split('.')[0]!,
       fileName: file.name,
       uploadDate: toISODate(new Date()),
       fileSize: file.size,

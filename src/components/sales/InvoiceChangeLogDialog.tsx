@@ -37,7 +37,7 @@ import { formatCurrency } from '@/utils/currencyUtils';
 interface InvoiceChangeLogDialogProps {
   invoiceId: string;
   invoiceNumber: string;
-  trigger?: React.ReactNode;
+  trigger?: React.ReactNode | undefined;
 }
 
 const InvoiceChangeLogDialog: React.FC<InvoiceChangeLogDialogProps> = ({
@@ -109,26 +109,26 @@ const InvoiceChangeLogDialog: React.FC<InvoiceChangeLogDialogProps> = ({
       case 'status_changed':
         return `Status changed from "${log.old_value}" to "${log.new_value}"`;
       case 'payment_added':
-        if (log.changes?.amount) {
-          return `Payment of ${formatCurrency(log.changes.amount, log.changes.currency || 'SGD')} added`;
+        if (log.changes?.["amount"]) {
+          return `Payment of ${formatCurrency(log.changes["amount"], log.changes["currency"] || 'SGD')} added`;
         }
         return 'Payment was added';
       case 'payment_removed':
-        if (log.changes?.amount) {
-          return `Payment of ${formatCurrency(log.changes.amount, log.changes.currency || 'SGD')} removed`;
+        if (log.changes?.["amount"]) {
+          return `Payment of ${formatCurrency(log.changes["amount"], log.changes["currency"] || 'SGD')} removed`;
         }
         return 'Payment was removed';
       case 'item_added':
-        return log.changes?.product_name 
-          ? `Item "${log.changes.product_name}" was added`
+        return log.changes?.["product_name"] 
+          ? `Item "${log.changes["product_name"]}" was added`
           : 'Line item was added';
       case 'item_removed':
-        return log.changes?.product_name 
-          ? `Item "${log.changes.product_name}" was removed`
+        return log.changes?.["product_name"] 
+          ? `Item "${log.changes["product_name"]}" was removed`
           : 'Line item was removed';
       case 'item_updated':
-        return log.changes?.product_name 
-          ? `Item "${log.changes.product_name}" was updated`
+        return log.changes?.["product_name"] 
+          ? `Item "${log.changes["product_name"]}" was updated`
           : 'Line item was updated';
       case 'field_updated':
         if (log.field_name) {

@@ -75,11 +75,11 @@ export type SummaryDrillIntent = 'pending' | 'uncollected';
 
 interface SummaryTabProps {
   /** When set, only this branch is shown (branch-password access) */
-  lockedBranchName?: string;
-  lockedBranchId?: string;
-  canApprove?: boolean;
-  onDrill?: (tab: SummaryDrillTab, branch: string, intent: SummaryDrillIntent, gradingDate?: string | null) => void;
-  onStudentDrill?: (payFilter: string, branchId?: string) => void;
+  lockedBranchName?: string | undefined;
+  lockedBranchId?: string | undefined;
+  canApprove?: boolean | undefined;
+  onDrill?: ((tab: SummaryDrillTab, branch: string, intent: SummaryDrillIntent, gradingDate?: string | null) => void) | undefined;
+  onStudentDrill?: ((payFilter: string, branchId?: string) => void) | undefined;
 }
 
 type ApprovalType = 'registration' | 'update_request' | SummaryDrillTab;
@@ -99,7 +99,7 @@ interface ApprovalItem {
   name: string;
   branch: string;
   amount: number | null;
-  gradingDate?: string | null;
+  gradingDate?: string | null | undefined;
   raw?: any;
 }
 const rowName = (r: any) =>
@@ -114,8 +114,8 @@ const DrillCell: React.FC<{
   value: number;
   branch: string;
   tab: SummaryDrillTab;
-  intent?: SummaryDrillIntent;
-  onDrill?: (tab: SummaryDrillTab, branch: string, intent: SummaryDrillIntent) => void;
+  intent?: SummaryDrillIntent | undefined;
+  onDrill?: ((tab: SummaryDrillTab, branch: string, intent: SummaryDrillIntent) => void) | undefined;
 }> = ({ value, branch, tab, intent = 'pending', onDrill }) => {
   if (!value) return <span>–</span>;
   if (!onDrill) return <span>{value}</span>;
@@ -204,7 +204,7 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
   });
 
   const [profileId, setProfileId] = useState<string | null>(null);
-  const [invoiceView, setInvoiceView] = useState<{ id: string; number?: string | null } | null>(null);
+  const [invoiceView, setInvoiceView] = useState<{ id: string; number?: string | null | undefined } | null>(null);
   const [collectRow, setCollectRow] = useState<GuardsPurchaseRow | null>(null);
   const [variantRow, setVariantRow] = useState<GuardsPurchaseRow | null>(null);
   const [collectAfterVariant, setCollectAfterVariant] = useState(false);
@@ -238,7 +238,7 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ lockedBranchName, lockedBranchI
       .filter((r) => !lockedBranchName || r.branch === lockedBranchName)
       .sort((a, b) => a.branch.localeCompare(b.branch));
     const totals = Array(12).fill(0) as number[];
-    for (const r of rows) r.months.forEach((v, i) => (totals[i] += v));
+    for (const r of rows) r.months.forEach((v, i) => (totals[i]! += v));
     return { rows, totals, peakTotal: Math.max(0, ...totals) };
   }, [studentCounts, lockedBranchName]);
 

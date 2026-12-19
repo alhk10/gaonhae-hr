@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Branch availability + pricing manager for the Uniforms & Guards purchase page,
  * opened from the Uniforms & Guards tab in /access. Controls which packages and
@@ -23,14 +24,14 @@ import {
 import { toast } from 'sonner';
 import { formatCurrency } from '@/utils/currencyUtils';
 
-const ageText = (p: { min_age?: number | null; max_age?: number | null }) => {
+const ageText = (p: { min_age?: number | null | undefined; max_age?: number | null | undefined }) => {
   const { min_age: a, max_age: b } = p;
   if (a != null && b != null) return `Age ${a}–${b}`;
   if (a != null) return `Age ${a}+`;
   if (b != null) return `Up to ${b}`;
   return 'All ages';
 };
-const beltText = (p: { allowed_belt_levels?: string[] | null }) => {
+const beltText = (p: { allowed_belt_levels?: string[] | null | undefined }) => {
   const l = p.allowed_belt_levels || [];
   if (!l.length) return 'All belts';
   return l.length === 1 ? l[0] : `${l[0]} – ${l[l.length - 1]}`;
@@ -54,7 +55,7 @@ import {
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  actor?: string | null;
+  actor?: string | null | undefined;
 }
 
 interface DraftRow {
@@ -75,8 +76,8 @@ const beltRangeOf = (levels?: string[] | null): { from: string; to: string } => 
   const idx = l.map((b) => BELT_LEVELS_ARRAY.indexOf(b)).sort((a, b) => a - b);
   if (idx.some((i) => i < 0)) return { from: CUSTOM, to: CUSTOM };
   const lo = idx[0], hi = idx[idx.length - 1];
-  if (hi - lo + 1 !== idx.length) return { from: CUSTOM, to: CUSTOM };
-  return { from: BELT_LEVELS_ARRAY[lo], to: BELT_LEVELS_ARRAY[hi] };
+  if (hi! - lo! + 1 !== idx.length) return { from: CUSTOM, to: CUSTOM };
+  return { from: BELT_LEVELS_ARRAY[lo!]!, to: BELT_LEVELS_ARRAY[hi!]! };
 };
 
 const initialDraft = (p: GuardsBranchAdminItem): DraftRow => {
@@ -172,22 +173,22 @@ const GuardsProductSettingsDialog: React.FC<Props> = ({ open, onOpenChange, acto
       for (const key of dirtyKeys) {
         const row = (items as GuardsBranchAdminItem[]).find((i) => i.item_key === key)!;
         const d = draft[key];
-        const raw = d.price.trim();
+        const raw = d!.price.trim();
         const price = raw === '' ? null : Number(raw);
         if (price !== null && (Number.isNaN(price) || price < 0)) {
           throw new Error('Enter a valid price');
         }
         const original = row.price_override === null ? '' : String(row.price_override);
-        if (d.available !== row.is_available || raw !== original) {
-          await setGuardsProductBranchSetting(branchId, key, row.product_id, d.available, price, actor);
+        if (d!.available !== row.is_available || raw !== original) {
+          await setGuardsProductBranchSetting(branchId, key, row.product_id, d!.available, price, actor);
         }
-        if (row.product_id && restrictionsDirty(row, d)) {
-          const mn = d.minAge.trim() === '' ? null : parseInt(d.minAge, 10);
-          const mx = d.maxAge.trim() === '' ? null : parseInt(d.maxAge, 10);
+        if (row.product_id && restrictionsDirty(row, d!)) {
+          const mn = d!.minAge.trim() === '' ? null : parseInt(d!.minAge, 10);
+          const mx = d!.maxAge.trim() === '' ? null : parseInt(d!.maxAge, 10);
           if ((mn !== null && Number.isNaN(mn)) || (mx !== null && Number.isNaN(mx))) throw new Error('Enter a valid age');
-          const belts = d.beltFrom === CUSTOM
+          const belts = d!.beltFrom === CUSTOM
             ? (row.allowed_belt_levels || null)
-            : beltsFromRange(d.beltFrom, d.beltTo);
+            : beltsFromRange(d!.beltFrom, d!.beltTo);
           await setGuardsProductRestrictions(row.product_id, mn, mx, belts, actor);
         }
       }
@@ -202,7 +203,7 @@ const GuardsProductSettingsDialog: React.FC<Props> = ({ open, onOpenChange, acto
   };
 
   const setRow = (key: string, patch: Partial<DraftRow>) =>
-    setDraft((prev) => ({ ...prev, [key]: { ...prev[key], ...patch } }));
+    setDraft((prev) => loose({ ...prev, [key]: { ...prev[key], ...patch } }));
 
   const renderRestrictionEditor = (p: GuardsBranchAdminItem, d: DraftRow) => {
     if (!p.product_id || !canEditCompanyWideSettings()) {

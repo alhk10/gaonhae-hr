@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import type { Platform } from '@/lib/social/platforms';
 import { PLATFORM_LABELS } from '@/lib/social/platforms';
 
-const ICONS: Record<Platform, React.ComponentType<{ className?: string }>> = {
+const ICONS: Record<Platform, React.ComponentType<{ className?: string | undefined }>> = {
   instagram: Instagram,
   facebook: Facebook,
   tiktok: Music2,
@@ -17,7 +17,7 @@ const COLORS: Record<Platform, string> = {
 
 interface Props {
   platform: Platform;
-  className?: string;
+  className?: string | undefined;
 }
 
 const PlatformBadge = ({ platform, className = '' }: Props) => {

@@ -42,9 +42,9 @@ interface StudentDetailsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   student: Student | null;
-  branchId?: string;
-  onStudentUpdated?: () => void;
-  onViewInvoice?: (invoiceId: string) => void;
+  branchId?: string | undefined;
+  onStudentUpdated?: (() => void) | undefined;
+  onViewInvoice?: ((invoiceId: string) => void) | undefined;
 }
 
 const StudentDetailsDialog: React.FC<StudentDetailsDialogProps> = ({
@@ -108,7 +108,7 @@ const StudentDetailsDialog: React.FC<StudentDetailsDialogProps> = ({
   const presentCount = attendance.filter(a => a.status === 'present').length;
   const absentCount = attendance.filter(a => a.status === 'absent').length;
 
-  const InfoRow = ({ label, value }: { label: string; value?: string | null }) => (
+  const InfoRow = ({ label, value }: { label: string; value?: string | null | undefined }) => (
     <div className="flex justify-between py-0.5">
       <span className="text-sm text-muted-foreground">{label}</span>
       <span className="text-sm font-medium text-right max-w-[60%] break-words">

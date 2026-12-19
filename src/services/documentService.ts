@@ -59,10 +59,10 @@ export async function createDocument(input: Partial<DocumentRecord>): Promise<Do
 }
 
 export async function listDocuments(filters?: {
-  type?: string;
-  linked?: 'student' | 'employee' | 'unmatched';
-  branchId?: string;
-  search?: string;
+  type?: string | undefined;
+  linked?: 'student' | 'employee' | 'unmatched' | undefined;
+  branchId?: string | undefined;
+  search?: string | undefined;
 }): Promise<DocumentRecord[]> {
   let q = supabase.from('documents').select('*').order('created_at', { ascending: false });
   if (filters?.type) q = q.eq('document_type', filters.type);

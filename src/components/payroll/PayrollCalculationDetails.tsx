@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import React, { useState, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -13,14 +14,14 @@ import { getSystemAllowances, getSystemDeductions } from '@/services/systemAllow
 
 interface PayrollCalculationDetailsProps {
   employee: PayrollEmployee | CasualEmployeePayroll;
-  calculationErrors?: string[];
-  calculationWarnings?: string[];
-  onUpdateBaseSalary?: (employeeId: string, baseSalary: number) => void;
-  onUpdateAllowances?: (employeeId: string, allowances: EmployeeAllowance[]) => void;
-  onUpdateDeductions?: (employeeId: string, deductions: EmployeeDeduction[]) => void;
-  onUpdateHoursWorked?: (employeeId: string, hours: number) => void;
-  onUpdateHourlyRate?: (employeeId: string, rate: number) => void;
-  onUpdateMonthlySalary?: (employeeId: string, salary: number) => void;
+  calculationErrors?: string[] | undefined;
+  calculationWarnings?: string[] | undefined;
+  onUpdateBaseSalary?: ((employeeId: string, baseSalary: number) => void) | undefined;
+  onUpdateAllowances?: ((employeeId: string, allowances: EmployeeAllowance[]) => void) | undefined;
+  onUpdateDeductions?: ((employeeId: string, deductions: EmployeeDeduction[]) => void) | undefined;
+  onUpdateHoursWorked?: ((employeeId: string, hours: number) => void) | undefined;
+  onUpdateHourlyRate?: ((employeeId: string, rate: number) => void) | undefined;
+  onUpdateMonthlySalary?: ((employeeId: string, salary: number) => void) | undefined;
 }
 
 export const PayrollCalculationDetails: React.FC<PayrollCalculationDetailsProps> = ({ 
@@ -562,26 +563,26 @@ export const PayrollCalculationDetails: React.FC<PayrollCalculationDetailsProps>
                       <div className="flex items-center gap-2 w-full">
                         <Input 
                           value={editedAllowances[allowance.id]?.name || ''} 
-                          onChange={(e) => setEditedAllowances({
+                          onChange={(e) => setEditedAllowances(loose({
                             ...editedAllowances,
                             [allowance.id]: { 
                               ...editedAllowances[allowance.id], 
                               name: e.target.value 
                             }
-                          })}
+                          }))}
                           className="h-6 text-xs flex-1"
                           placeholder="Allowance name"
                         />
                         <Input 
                           type="number" 
                           value={editedAllowances[allowance.id]?.amount || 0} 
-                          onChange={(e) => setEditedAllowances({
+                          onChange={(e) => setEditedAllowances(loose({
                             ...editedAllowances,
                             [allowance.id]: { 
                               ...editedAllowances[allowance.id], 
                               amount: parseFloat(e.target.value) || 0 
                             }
-                          })}
+                          }))}
                           className="h-6 text-xs w-20"
                           step="0.01"
                         />
@@ -717,26 +718,26 @@ export const PayrollCalculationDetails: React.FC<PayrollCalculationDetailsProps>
                       <div className="flex items-center gap-2 w-full">
                         <Input 
                           value={editedDeductions[deduction.id]?.name || ''} 
-                          onChange={(e) => setEditedDeductions({
+                          onChange={(e) => setEditedDeductions(loose({
                             ...editedDeductions,
                             [deduction.id]: { 
                               ...editedDeductions[deduction.id], 
                               name: e.target.value 
                             }
-                          })}
+                          }))}
                           className="h-6 text-xs flex-1"
                           placeholder="Deduction name"
                         />
                         <Input 
                           type="number" 
                           value={editedDeductions[deduction.id]?.amount || 0} 
-                          onChange={(e) => setEditedDeductions({
+                          onChange={(e) => setEditedDeductions(loose({
                             ...editedDeductions,
                             [deduction.id]: { 
                               ...editedDeductions[deduction.id], 
                               amount: parseFloat(e.target.value) || 0 
                             }
-                          })}
+                          }))}
                           className="h-6 text-xs w-20"
                           step="0.01"
                         />

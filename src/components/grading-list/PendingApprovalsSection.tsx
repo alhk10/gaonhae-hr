@@ -62,13 +62,13 @@ const toIsoDate = (raw: string): string | null => {
   const m = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
   if (!m) return null;
   const [, d, mo, y] = m;
-  return `${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`;
+  return `${y}-${mo!.padStart(2, '0')}-${d!.padStart(2, '0')}`;
 };
 
 interface Props {
-  lockedBranchName?: string;
-  lockedBranchId?: string;
-  canApprove?: boolean;
+  lockedBranchName?: string | undefined;
+  lockedBranchId?: string | undefined;
+  canApprove?: boolean | undefined;
 }
 
 const PendingApprovalsSection: React.FC<Props> = ({ lockedBranchName, lockedBranchId, canApprove }) => {

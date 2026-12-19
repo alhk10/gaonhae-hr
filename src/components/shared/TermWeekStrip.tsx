@@ -6,20 +6,20 @@ import { coverageRange, defaultStartWeek, formatCoverage, type StripWeek } from 
 import { overlaySplitCoverage, type SplitCoverageLine } from '@/utils/splitClassTerm';
 
 interface Props {
-  studentId?: string | null;
-  termId?: string | null;
+  studentId?: string | null | undefined;
+  termId?: string | null | undefined;
   /** Number of weeks this line pays for. */
   weeks: number;
   /** Chosen first-week start date (yyyy-mm-dd); null = next unpaid weeks. */
-  value?: string | null;
-  onChange?: (startIso: string) => void;
-  excludeInvoiceId?: string | null;
+  value?: string | null | undefined;
+  onChange?: ((startIso: string) => void) | undefined;
+  excludeInvoiceId?: string | null | undefined;
   /** Show even for a full-term line. */
-  always?: boolean;
-  label?: string;
+  always?: boolean | undefined;
+  label?: string | undefined;
   /** Other class lines on the invoice currently being built or edited. */
-  splitLines?: SplitCoverageLine[];
-  splitLineId?: string;
+  splitLines?: SplitCoverageLine[] | undefined;
+  splitLineId?: string | undefined;
 }
 
 /** Term weeks with paid (grey), on another open invoice (amber) and this payment (highlighted). */

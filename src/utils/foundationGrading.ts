@@ -2,7 +2,7 @@ import { SG_BELT_LEVELS } from '@/constants/beltLevels';
 
 const FOUNDATION_FROM = ['foundation 1', 'foundation 2', 'foundation 3'];
 
-const fromBelt = (name: string) => (name || '').split(/\s*>>\s*/)[0].trim().toLowerCase();
+const fromBelt = (name: string) => (name || '').split(/\s*>>\s*/)[0]!.trim().toLowerCase();
 
 /** A grading product whose starting belt is Foundation 1, 2 or 3 (e.g. "Foundation 2 >> Foundation 3"). */
 export const isFoundationGradingProduct = (name: string): boolean =>
@@ -21,7 +21,7 @@ const rank = (belt: string) => (SG_BELT_LEVELS as readonly string[]).findIndex(b
 export const combinedFoundationSpan = (names: string[]): { from: string; to: string } | null => {
   const parts = names.map(n => n.split(/\s*>>\s*/).map(s => s.trim())).filter(p => p.length >= 2);
   if (!parts.length) return null;
-  const froms = parts.map(p => p[0]).sort((a, b) => rank(a) - rank(b));
-  const tos = parts.map(p => p[p.length - 1]).sort((a, b) => rank(b) - rank(a));
-  return { from: froms[0], to: tos[0] };
+  const froms = parts.map(p => p[0]).sort((a, b) => rank(a!) - rank(b!));
+  const tos = parts.map(p => p[p.length - 1]).sort((a, b) => rank(b!) - rank(a!));
+  return { from: froms[0]!, to: tos[0]! };
 };

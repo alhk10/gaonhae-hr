@@ -16,9 +16,9 @@ interface Row {
 }
 
 interface Props {
-  lockedBranchName?: string; onOpenStudent?: (id: string) => void; title?: boolean;
+  lockedBranchName?: string | undefined; onOpenStudent?: ((id: string) => void) | undefined; title?: boolean | undefined;
   /** Superadmin dashboard: leave out requests already listed under Public Hello Chat — Unmatched. */
-  hideUnmatched?: boolean;
+  hideUnmatched?: boolean | undefined;
 }
 
 /** Closes a /hello message; shared with the Unmatched list so both use the same step. */

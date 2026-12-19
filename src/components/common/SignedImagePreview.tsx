@@ -7,10 +7,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { ExternalLink } from 'lucide-react';
 
 interface Props {
-  src?: string | null;
-  alt?: string;
-  label?: string;
-  thumbClassName?: string;
+  src?: string | null | undefined;
+  alt?: string | undefined;
+  label?: string | undefined;
+  thumbClassName?: string | undefined;
 }
 
 export const SignedImagePreview = ({ src, alt, label, thumbClassName }: Props) => {
@@ -21,7 +21,7 @@ export const SignedImagePreview = ({ src, alt, label, thumbClassName }: Props) =
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="block focus:outline-none focus:ring-2 focus:ring-primary rounded"
+        className="block focus:outline-hidden focus:ring-2 focus:ring-primary rounded"
       >
         <SignedImage
           src={src}

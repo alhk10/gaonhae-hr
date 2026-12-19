@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
 
@@ -63,7 +64,7 @@ export const getActivePricingConfig = async (): Promise<SlotPricingConfig | null
       throw error;
     }
 
-    return data;
+    return loose(data);
   } catch (error) {
     logger.error('Error in getActivePricingConfig', error);
     return null;

@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /** Grading section in the student profile: gradings + conversions/certificates. */
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -9,7 +10,7 @@ import { downloadGradingCertificatePDF } from '@/utils/gradingCertificatePDFGene
 import { certificateBelts } from '@/utils/gradingOutcome';
 import { getGradingRecords, getHelloGradingRecords, signCertificate, CERT_STATUS_LABEL, type GradingRecords } from '@/services/certificateService';
 
-interface Props { studentId: string; sessionId?: string; onCertificateNeeded?: (certId: string, rank: string | null) => void }
+interface Props { studentId: string; sessionId?: string | undefined; onCertificateNeeded?: ((certId: string, rank: string | null) => void) | undefined }
 
 export const GradingRecordsSection: React.FC<Props> = ({ studentId, sessionId, onCertificateNeeded }) => {
   const { data, isLoading, error } = useQuery<GradingRecords>({
@@ -39,8 +40,8 @@ export const GradingRecordsSection: React.FC<Props> = ({ studentId, sessionId, o
   if (isLoading) return <p className="text-xs text-muted-foreground">Loading gradings…</p>;
   if (error) return <p className="text-xs text-muted-foreground">Gradings unavailable.</p>;
   const certs = data?.certificates || [];
-  type Row = { key: string; date: string | null; belt: string; result: string; cert?: (typeof certs)[number]; action?: () => void; h?: GradingRecords['history'][number] };
-  const rows: Row[] = [
+  type Row = { key: string; date: string | null; belt: string; result: string; cert?: (typeof certs)[number] | undefined; action?: (() => void) | undefined; h?: GradingRecords['history'][number] | undefined };
+  const rows: Row[] = loose([
     ...(data?.history || []).map((h) => {
       const cert = certs.find((c) => c.rank === h.belt_to && c.image_path && !c.invoice_id);
       return { key: h.id, date: h.date, belt: h.belt_from && h.belt_to ? `${h.belt_from} >> ${h.belt_to}` : (h.belt_to || h.belt_from || '—'), result: h.result || '—', cert, h };
@@ -50,7 +51,7 @@ export const GradingRecordsSection: React.FC<Props> = ({ studentId, sessionId, o
       result: c.invoice_id ? `Conversion · ${CERT_STATUS_LABEL[c.status]}` : CERT_STATUS_LABEL[c.status], cert: c,
       action: c.status === 'awaiting_upload' && onCertificateNeeded ? () => onCertificateNeeded(c.id, c.rank) : undefined,
     })),
-  ].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  ].sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))));
 
   if (rows.length === 0) return <p className="text-xs text-muted-foreground">No gradings recorded yet.</p>;
   return (

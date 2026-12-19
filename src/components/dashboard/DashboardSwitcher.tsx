@@ -13,7 +13,7 @@ import EmployeeDashboard from './EmployeeDashboard';
 import StudentDashboard from './StudentDashboard';
 
 interface DashboardSwitcherProps {
-  defaultView?: 'overview' | 'branch' | 'employee' | 'student';
+  defaultView?: 'overview' | 'branch' | 'employee' | 'student' | undefined;
 }
 
 const DashboardSwitcher: React.FC<DashboardSwitcherProps> = ({ defaultView = 'overview' }) => {

@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate } from '@/lib/router-compat';
 import AuthGuard from './AuthGuard';
 import { useAuth } from '@/contexts/AuthContext';
 

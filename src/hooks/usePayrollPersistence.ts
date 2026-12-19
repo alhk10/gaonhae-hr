@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { useCallback } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { supabase } from '@/integrations/supabase/client';
@@ -9,7 +10,7 @@ import { getSavedPayrollForPeriod, type SavedPayrollEmployee } from '@/services/
 
 export interface HistoricalPayrollResult {
   isHistorical: boolean;
-  processedAt?: string;
+  processedAt?: string | undefined;
   fullTimeEmployees: FullTimeEmployee[];
   casualEmployees: CasualEmployee[];
   employeeAllowances: { [key: string]: any[] };
@@ -37,8 +38,8 @@ export const usePayrollPersistence = (
           .from('payroll_records')
           .select('id')
           .eq('employee_id', employee.employeeId)
-          .eq('year', year)
-          .eq('month', month.toString().padStart(2, '0'))
+          .eq('year', year!)
+          .eq('month', month!.toString().padStart(2, '0'))
           .maybeSingle();
 
         // Extract allowances and deductions arrays for historical preservation
@@ -56,7 +57,7 @@ export const usePayrollPersistence = (
         const payrollData = {
           employee_id: employee.employeeId,
           year,
-          month: month.toString().padStart(2, '0'),
+          month: month!.toString().padStart(2, '0'),
           payroll_data: {
             name: employee.name,
             type: 'Full-Time',
@@ -77,12 +78,12 @@ export const usePayrollPersistence = (
         if (existing) {
           await supabase
             .from('payroll_records')
-            .update(payrollData)
+            .update(loose(payrollData))
             .eq('id', existing.id);
         } else {
           await supabase
             .from('payroll_records')
-            .insert([{ ...payrollData, id: uuidv4() }]);
+            .insert([loose({ ...payrollData, id: uuidv4() })]);
         }
       }
 
@@ -92,8 +93,8 @@ export const usePayrollPersistence = (
           .from('payroll_records')
           .select('id')
           .eq('employee_id', employee.employeeId)
-          .eq('year', year)
-          .eq('month', month.toString().padStart(2, '0'))
+          .eq('year', year!)
+          .eq('month', month!.toString().padStart(2, '0'))
           .maybeSingle();
 
         // Extract allowances and deductions for historical preservation
@@ -109,7 +110,7 @@ export const usePayrollPersistence = (
         const payrollData = {
           employee_id: employee.employeeId,
           year,
-          month: month.toString().padStart(2, '0'),
+          month: month!.toString().padStart(2, '0'),
           payroll_data: {
             name: employee.name,
             type: 'Casual',
@@ -139,12 +140,12 @@ export const usePayrollPersistence = (
         if (existing) {
           await supabase
             .from('payroll_records')
-            .update(payrollData)
+            .update(loose(payrollData))
             .eq('id', existing.id);
         } else {
           await supabase
             .from('payroll_records')
-            .insert([{ ...payrollData, id: uuidv4() }]);
+            .insert([loose({ ...payrollData, id: uuidv4() })]);
         }
       }
 
@@ -279,7 +280,7 @@ export const usePayrollPersistence = (
   const loadPayrollFromSupabase = useCallback(async () => {
     const formattedPeriod = formatPeriodForAPI(payrollState.currentPeriod);
     const [year, month] = formattedPeriod.split('-').map(Number);
-    const isNovember2025OrLater = (year > 2025) || (year === 2025 && month >= 11);
+    const isNovember2025OrLater = (year! > 2025) || (year === 2025 && month! >= 11);
 
     // For November 2025+, defer to the loadHistoricalPayroll function
     // This function is now primarily for legacy periods
@@ -297,8 +298,8 @@ export const usePayrollPersistence = (
         const { data: records, error } = await supabase
           .from('payroll_records')
           .select('*')
-          .eq('year', year)
-          .eq('month', month.toString().padStart(2, '0'));
+          .eq('year', year!)
+          .eq('month', month!.toString().padStart(2, '0'));
 
         if (error) throw error;
 

@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import React from 'react';
 import { CalendarIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -10,8 +11,8 @@ import { parseIsoDate, toIsoDate } from '@/utils/attendanceWeek';
 interface Props {
   value: string; // YYYY-MM-DD or ''
   onChange: (iso: string) => void;
-  placeholder?: string;
-  className?: string;
+  placeholder?: string | undefined;
+  className?: string | undefined;
 }
 
 /** DD/MM/YYYY date picker (no native date inputs). */
@@ -26,9 +27,9 @@ const DateField: React.FC<Props> = ({ value, onChange, placeholder = 'Pick a dat
     <PopoverContent className="w-auto p-0" align="start">
       <Calendar
         mode="single"
-        selected={value ? parseIsoDate(value) : undefined}
+        selected={loose(value ? parseIsoDate(value) : undefined)}
         onSelect={(d) => d && onChange(toIsoDate(d))}
-        defaultMonth={value ? parseIsoDate(value) : undefined}
+        defaultMonth={loose(value ? parseIsoDate(value) : undefined)}
         initialFocus
         className="p-3 pointer-events-auto"
       />

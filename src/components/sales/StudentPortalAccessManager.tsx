@@ -21,8 +21,8 @@ import {
 interface StudentPortalAccessManagerProps {
   studentId: string;
   studentEmail: string | null;
-  studentName?: string;
-  onAccessChanged?: () => void;
+  studentName?: string | undefined;
+  onAccessChanged?: (() => void) | undefined;
 }
 
 const StudentPortalAccessManager: React.FC<StudentPortalAccessManagerProps> = ({
@@ -148,7 +148,7 @@ const StudentPortalAccessManager: React.FC<StudentPortalAccessManagerProps> = ({
               ) : (
                 <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg">
                   <div className="flex items-start gap-2 text-sm text-amber-800 dark:text-amber-200">
-                    <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                    <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                     <div>
                       <p className="font-medium">Account Setup Required</p>
                       <p className="text-amber-700 dark:text-amber-300 mt-1">

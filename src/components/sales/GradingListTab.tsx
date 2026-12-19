@@ -34,7 +34,7 @@ const beltRank = (belt: string | null | undefined): number => {
 };
 import { createGradingDeletionRequest } from '@/services/gradingDeletionRequestService';
 import { Award, FileText, Loader2, User, Pencil, Printer } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 
 import GradingStudentDetailDialog from './GradingStudentDetailDialog';
 import GradingBulkEditDialog, { type BulkEditStudent } from '@/components/grading/GradingBulkEditDialog';
@@ -68,9 +68,9 @@ interface GradingListStudent {
   grading_slot_date: string | null;
   grading_slot_id: string | null;
   scorecard: ScorecardRow[];
-  student_status?: string | null;
-  date_of_birth?: string | null;
-  grading_fee_name?: string | null;
+  student_status?: string | null | undefined;
+  date_of_birth?: string | null | undefined;
+  grading_fee_name?: string | null | undefined;
 }
 
 type CompletionFilter = 'all' | 'missing' | 'ready_print' | 'yet_to_receive';
@@ -182,7 +182,7 @@ const GradingListTab: React.FC = () => {
 
         (items || []).forEach((it: any) => {
           const md = it.metadata as Record<string, any> | null;
-          const tid = md?.term_id || md?.term_ids?.[0];
+          const tid = md?.["term_id"] || md?.["term_ids"]?.[0];
           if (tid) termIds.add(tid);
         });
       }
@@ -224,7 +224,7 @@ const GradingListTab: React.FC = () => {
       } else {
         const invoicedSet = new Set(invoicedTermIds);
         const mostRecentWithInvoices = branchTerms.find(t => invoicedSet.has(t.id));
-        setSelectedTerm(mostRecentWithInvoices?.id || branchTerms[0].id);
+        setSelectedTerm(mostRecentWithInvoices?.id || branchTerms[0]!.id);
       }
     } else {
       setSelectedTerm('');
@@ -278,7 +278,7 @@ const GradingListTab: React.FC = () => {
           .in('invoices.status', ['draft', 'sent', 'unpaid', 'partial', 'partially_paid', 'overdue', 'paid', 'verified']);
         lessonInvoicedItems = (items || []).filter((it: any) => {
           const md = it.metadata as Record<string, any> | null;
-          return md?.term_id === selectedTerm;
+          return md?.["term_id"] === selectedTerm;
         });
       }
       const lessonInvoicedStudentIds = [...new Set(
@@ -308,7 +308,7 @@ const GradingListTab: React.FC = () => {
       const studentToBranchInvoices: Record<string, Array<{ id: string; status: string }>> = {};
       (branchInvoices || []).forEach((i: any) => {
         if (!studentToBranchInvoices[i.student_id]) studentToBranchInvoices[i.student_id] = [];
-        studentToBranchInvoices[i.student_id].push({ id: i.id, status: i.status });
+        studentToBranchInvoices[i.student_id]!.push({ id: i.id, status: i.status });
       });
       const branchScopedStudentIds = Object.keys(studentToBranchInvoices);
       if (branchScopedStudentIds.length === 0) return [];
@@ -350,14 +350,14 @@ const GradingListTab: React.FC = () => {
       const slotMap: Record<string, any> = {};
       (slotsResult.data || []).forEach((s: any) => { slotMap[s.id] = s; });
 
-      const itemToInvoice: Record<string, { status: string; invoice_id: string; description?: string }> = {};
+      const itemToInvoice: Record<string, { status: string; invoice_id: string; description?: string | undefined }> = {};
       (gradingItemsResult.data || []).forEach((ii: any) => {
         const inv = ii.invoices as any;
         itemToInvoice[ii.id] = { status: inv?.status || 'draft', invoice_id: inv?.id || ii.invoice_id, description: ii.description };
       });
 
       const regsMissingItem = branchScopedRegs.filter(r => !r.invoice_item_id && r.grading_slot_id);
-      const fallbackByStudent: Record<string, { status: string; invoice_id: string; description?: string }> = {};
+      const fallbackByStudent: Record<string, { status: string; invoice_id: string; description?: string | undefined }> = {};
       if (regsMissingItem.length > 0) {
         const fallbackSlotIds = [...new Set(regsMissingItem.map(r => r.grading_slot_id!))];
         const fallbackStudentIds = [...new Set(regsMissingItem.map(r => r.student_id))];
@@ -368,7 +368,7 @@ const GradingListTab: React.FC = () => {
           .eq('invoices.branch_id', selectedBranch);
         (fbItems || []).forEach((it: any) => {
           const md = it.metadata as Record<string, any> | null;
-          const sid = md?.grading_slot_id;
+          const sid = md?.["grading_slot_id"];
           if (!sid || !fallbackSlotIds.includes(sid)) return;
           const studentId = (it.invoices as any)?.student_id;
           if (!studentId) return;
@@ -393,12 +393,12 @@ const GradingListTab: React.FC = () => {
         let gradingInvoiceId: string | null = null;
         if (reg.invoice_item_id && itemToInvoice[reg.invoice_item_id]) {
           const info = itemToInvoice[reg.invoice_item_id];
-          gradingPaid = ['paid', 'verified'].includes(info.status) ? 'paid' : 'unpaid';
-          gradingInvoiceId = info.invoice_id;
+          gradingPaid = ['paid', 'verified'].includes(info!.status) ? 'paid' : 'unpaid';
+          gradingInvoiceId = info!.invoice_id;
         } else if (fallbackByStudent[reg.student_id]) {
           const info = fallbackByStudent[reg.student_id];
-          gradingPaid = ['paid', 'verified'].includes(info.status) ? 'paid' : 'unpaid';
-          gradingInvoiceId = info.invoice_id;
+          gradingPaid = ['paid', 'verified'].includes(info!.status) ? 'paid' : 'unpaid';
+          gradingInvoiceId = info!.invoice_id;
         }
 
         const fallbackInvoice = studentToBranchInvoices[reg.student_id]?.[0];

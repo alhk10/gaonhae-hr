@@ -21,13 +21,13 @@ interface Props {
   enabled: boolean;
   studentKey: string;
   branchId: string;
-  country?: string | null;
-  student: { first_name: string; last_name: string; gender?: string | null; current_belt?: string | null };
+  country?: string | null | undefined;
+  student: { first_name: string; last_name: string; gender?: string | null | undefined; current_belt?: string | null | undefined };
   dateOfBirth: string | null;
   email: string;
   phone: string;
   /** Increment to reopen the list (menu button). */
-  openSignal?: number;
+  openSignal?: number | undefined;
 }
 
 interface Line { itemId: string; design: string; size: string; qty: number }
@@ -124,7 +124,8 @@ const LimitedEditionPopup: React.FC<Props> = ({ enabled, studentKey, branchId, c
     } finally {
       setBusy(false);
     }
-  };
+  return undefined;
+};
 
   const incl = (n: number) => (isSG && !sgIncl ? taxRound(n * 1.09) : n);
   return (
@@ -207,7 +208,7 @@ const LimitedEditionPopup: React.FC<Props> = ({ enabled, studentKey, branchId, c
                   </div>
                 );
               })}
-              <Button variant="outline" size="sm" className="w-full" onClick={() => setLines((ls) => [...ls, newLine(byId.get(ls[ls.length - 1]?.itemId) || items[0])])}>
+              <Button variant="outline" size="sm" className="w-full" onClick={() => setLines((ls) => [...ls, newLine((byId.get(ls[ls.length - 1]?.itemId!) || items[0])!)])}>
                 <Plus className="h-4 w-4 mr-1" /> Add another item
               </Button>
               <div className="text-sm space-y-0.5 border-t pt-2">

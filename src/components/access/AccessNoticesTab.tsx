@@ -50,8 +50,8 @@ export default function AccessNoticesTab({ branches }: { branches: Branch[] }) {
 
   const openForm = (n?: Notice) => {
     if (n) {
-      setForm({ ...empty, ...Object.fromEntries(Object.entries(n).map(([k, v]) => [k, v ?? ''])), target_branches: n.target_branches || [], payment_amount: n.payment_amount != null ? String(n.payment_amount) : '' } as any);
-      setAllBranches(!n.target_branches?.length);
+      setForm({ ...empty, ...Object.fromEntries(Object.entries(n).map(([k, v]) => [k, v ?? ''])), target_branches: n["target_branches"] || [], payment_amount: n["payment_amount"] != null ? String(n["payment_amount"]) : '' } as any);
+      setAllBranches(!n["target_branches"]?.length);
     } else { setForm({ ...empty }); setAllBranches(true); }
     setProductSearch('');
   };
@@ -69,7 +69,7 @@ export default function AccessNoticesTab({ branches }: { branches: Branch[] }) {
   };
 
   const move = (i: number, dir: number) => {
-    const ids = notices.map((x) => x.id);
+    const ids = notices.map((x) => x["id"]);
     [ids[i], ids[i + dir]] = [ids[i + dir], ids[i]];
     call('access_notice_reorder', { p_ids: ids });
   };
@@ -88,24 +88,24 @@ export default function AccessNoticesTab({ branches }: { branches: Branch[] }) {
       </div>
       {notices.length === 0 && <p className="text-sm text-muted-foreground">No notices yet.</p>}
       {notices.map((n, i) => (
-        <Card key={n.id} className={n.is_active ? '' : 'opacity-50'}>
+        <Card key={n["id"]} className={n["is_active"] ? '' : 'opacity-50'}>
           <CardContent className="p-3 space-y-1">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="font-medium break-words">{n.subject}</p>
+                <p className="font-medium break-words">{n["subject"]}</p>
                 <div className="flex flex-wrap gap-1 mt-1">
-                  {!n.is_active && <Badge variant="secondary">Disabled</Badge>}
-                  {n.target_branches?.length ? n.target_branches.map((b: string) => <Badge key={b} variant="outline">{branchName(b)}</Badge>) : <Badge variant="outline">All branches</Badge>}
-                  {n.payment_product_id && <Badge>{productName(n.payment_product_id)}{n.payment_amount != null ? ` · $${Number(n.payment_amount).toFixed(2)}` : ''}</Badge>}
+                  {!n["is_active"] && <Badge variant="secondary">Disabled</Badge>}
+                  {n["target_branches"]?.length ? n["target_branches"].map((b: string) => <Badge key={b} variant="outline">{branchName(b)}</Badge>) : <Badge variant="outline">All branches</Badge>}
+                  {n["payment_product_id"] && <Badge>{productName(n["payment_product_id"])}{n["payment_amount"] != null ? ` · $${Number(n["payment_amount"]).toFixed(2)}` : ''}</Badge>}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">Created {formatDate(n.created_at)}{n.delete_on ? ` · deletes on ${formatDate(n.delete_on)}` : ''}</p>
+                <p className="text-xs text-muted-foreground mt-1">Created {formatDate(n["created_at"])}{n["delete_on"] ? ` · deletes on ${formatDate(n["delete_on"])}` : ''}</p>
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 <Button size="icon" variant="ghost" className="h-8 w-8" disabled={i === 0} aria-label="Move up" onClick={() => move(i, -1)}><ArrowUp className="h-4 w-4" /></Button>
                 <Button size="icon" variant="ghost" className="h-8 w-8" disabled={i === notices.length - 1} aria-label="Move down" onClick={() => move(i, 1)}><ArrowDown className="h-4 w-4" /></Button>
-                <Switch checked={n.is_active} onCheckedChange={(v) => call('access_notice_set_active', { p_id: n.id, p_active: v })} aria-label="Active" />
+                <Switch checked={n["is_active"]} onCheckedChange={(v) => call('access_notice_set_active', { p_id: n["id"], p_active: v })} aria-label="Active" />
                 <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openForm(n)} aria-label="Edit notice"><Pencil className="h-4 w-4" /></Button>
-                <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Delete notice" onClick={() => confirm('Delete this notice?') && call('access_notice_delete', { p_id: n.id })}><Trash2 className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Delete notice" onClick={() => confirm('Delete this notice?') && call('access_notice_delete', { p_id: n["id"] })}><Trash2 className="h-4 w-4" /></Button>
               </div>
             </div>
           </CardContent>

@@ -50,7 +50,7 @@ const StudentProfileCompletionDialog: React.FC<StudentProfileCompletionDialogPro
   const photoInputRef = useRef<HTMLInputElement>(null);
 
   const missingFields = REQUIRED_FIELDS.filter(f => !student[f.key]);
-  const missingPhoto = !student.passport_photo_url;
+  const missingPhoto = !student["passport_photo_url"];
   const totalChecks = REQUIRED_FIELDS.length + 1; // +1 for photo
   const filledCount = totalChecks - missingFields.length - (missingPhoto ? 1 : 0);
   const progressPercent = Math.round((filledCount / totalChecks) * 100);

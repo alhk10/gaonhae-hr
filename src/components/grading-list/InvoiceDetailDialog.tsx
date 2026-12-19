@@ -31,11 +31,11 @@ import InvoicePaymentsList from './InvoicePaymentsList';
 
 interface Props {
   invoiceId: string | null;
-  invoiceNumber?: string | null;
+  invoiceNumber?: string | null | undefined;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Hide edit/delete/payment/refund actions (view-only access). */
-  readOnly?: boolean;
+  readOnly?: boolean | undefined;
 }
 
 export const InvoiceDetailDialog: React.FC<Props> = ({
@@ -51,7 +51,7 @@ export const InvoiceDetailDialog: React.FC<Props> = ({
   const [number, setNumber] = useState<string | null>(invoiceNumber ?? null);
   const [summary, setSummary] = useState<string>('');
   const [detail, setDetail] = useState<any>(null);
-  const [pending, setPending] = useState<{ edit_pending: boolean; delete_pending: boolean; refund_item_ids?: string[] }>({ edit_pending: false, delete_pending: false });
+  const [pending, setPending] = useState<{ edit_pending: boolean; delete_pending: boolean; refund_item_ids?: string[] | undefined }>({ edit_pending: false, delete_pending: false });
   const [refundOpen, setRefundOpen] = useState(false);
   const [action, setAction] = useState<null | 'edit' | 'delete'>(null);
   const [text, setText] = useState('');

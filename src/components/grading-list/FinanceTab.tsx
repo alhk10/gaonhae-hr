@@ -31,12 +31,12 @@ interface Props { branches: { id: string; name: string }[] }
 const SG_GROUP = ['Balmoral', 'Jurong West', 'Kembangan', 'Yishun', 'Bukit Merah'];
 const AU_GROUP = ['Morley', 'Greenwood', 'Yokine', 'Floreat'];
 const GROUPS: Record<string, { label: string; names: string[] }> = { 'sg-all': { label: 'All Singapore', names: SG_GROUP }, 'au-all': { label: 'All Australia', names: AU_GROUP } };
-type BranchRow = JournalRow & { branch_id?: string; branch_name?: string };
+type BranchRow = JournalRow & { branch_id?: string | undefined; branch_name?: string | undefined };
 
 const monthStart = () => { const d = new Date(); return toISODate(new Date(d.getFullYear(), d.getMonth(), 1)); };
 const monthEnd = () => { const d = new Date(); return toISODate(new Date(d.getFullYear(), d.getMonth() + 1, 0)); };
 
-interface Draft { id?: string; branch_id?: string; entry_date: string; direction: 'in' | 'out'; category: string; description: string; amount: string; remark: string; file: File | null }
+interface Draft { id?: string | undefined; branch_id?: string | undefined; entry_date: string; direction: 'in' | 'out'; category: string; description: string; amount: string; remark: string; file: File | null }
 const emptyDraft = (): Draft => ({ entry_date: toISODate(new Date()), direction: 'out', category: 'Other expense', description: '', amount: '', remark: '', file: null });
 
 const FinanceTab: React.FC<Props> = (props) => {
@@ -126,7 +126,8 @@ const JournalView: React.FC<Props> = ({ branches }) => {
     const { error } = await rpc('access_branch_journal_delete', { p_password: accessPw(), p_id: l.id });
     if (error) return toast.error(error.message);
     toast.success('Deleted'); qc.invalidateQueries({ queryKey: ['branch-journal'] });
-  };
+  return undefined;
+};
 
   const exportRows = () => [
     ['', '', 'Opening balance', '', '', '', j.opening.toFixed(2), ''],
@@ -158,8 +159,8 @@ const JournalView: React.FC<Props> = ({ branches }) => {
               {(['sg-all', 'au-all'] as const).map((g) => (
                 <SelectGroup key={g}>
                   <SelectLabel className="text-xs">{g === 'sg-all' ? 'Singapore' : 'Australia'}</SelectLabel>
-                  <SelectItem value={g}>{GROUPS[g].label}</SelectItem>
-                  {GROUPS[g].names.map(byName).filter(Boolean).map((b) => <SelectItem key={b!.id} value={b!.id}>{b!.name}</SelectItem>)}
+                  <SelectItem value={g}>{GROUPS[g]!.label}</SelectItem>
+                  {GROUPS[g]!.names.map(byName).filter(Boolean).map((b) => <SelectItem key={b!.id} value={b!.id}>{b!.name}</SelectItem>)}
                 </SelectGroup>
               ))}
               {others.length > 0 && <SelectGroup><SelectLabel className="text-xs">Other</SelectLabel>

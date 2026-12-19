@@ -13,7 +13,7 @@ import { supabase } from '@/integrations/supabase/client';
 
 export const rememberStudentContact = async (
   studentId: string,
-  contact: { email?: string | null; phone?: string | null },
+  contact: { email?: string | null | undefined; phone?: string | null | undefined },
 ): Promise<void> => {
   if (!studentId) return;
   if (!contact.email && !contact.phone) return;

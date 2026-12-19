@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { helloBack, helloForward, finishHelloAdjustment, helloPayAmountChanged } from '@/lib/helloNavigation';
 import TermWeekStrip from '@/components/shared/TermWeekStrip';
 import { taxInclusiveFor } from '@/utils/taxMode';
@@ -14,7 +15,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getPublicCompetitionEvents } from '@/services/competitionPaymentSubmissionService';
 import { isPastDeadline } from '@/utils/competitionDeadline';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { CheckCircle2, MessageCircleQuestion, ArrowRight, ChevronLeft, CalendarClock, Receipt, Download, UserCog, X, Copy } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -107,12 +108,12 @@ type CartItem = {
   product: ChatProduct;
   size: string | null;
   qty: number;
-  selectedOptions?: Record<string, string | null>;
-  gradingSlotId?: string | null;
-  termId?: string | null;
-  termName?: string | null;
-  plan?: FeePaymentPlan;
-  discount?: number;
+  selectedOptions?: Record<string, string | null> | undefined;
+  gradingSlotId?: string | null | undefined;
+  termId?: string | null | undefined;
+  termName?: string | null | undefined;
+  plan?: FeePaymentPlan | undefined;
+  discount?: number | undefined;
 };
 
 const getVariantArray = (product: ChatProduct, key: string): string[] => {
@@ -128,7 +129,7 @@ const getDisplayPrice = (product: ChatProduct, _country?: string | null, termId?
   return tp != null ? tp : Number(product.branch_price || 0);
 };
 
-const isPreorderProduct = (product: ChatProduct): boolean => product.metadata?.is_preorder === true;
+const isPreorderProduct = (product: ChatProduct): boolean => product.metadata?.["is_preorder"] === true;
 
 const formatGradingSlotLabel = (slot: PublicGradingSlot): string => {
   const time = slot.start_time ? ` ${String(slot.start_time).slice(0, 5)}` : '';
@@ -173,7 +174,7 @@ const Bubble: React.FC<BubbleProps> = ({ who, children }) => (
   <div className={cn('flex', who === 'user' ? 'justify-end' : 'justify-start')}>
     <div
       className={cn(
-        'max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-sm',
+        'max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-xs',
         who === 'user'
           ? 'bg-primary text-primary-foreground rounded-br-sm'
           : 'bg-muted text-foreground rounded-bl-sm',
@@ -294,7 +295,7 @@ const PublicHelloChat: React.FC = () => {
   const [selectedGradingSlotId, setSelectedGradingSlotId] = useState('');
   const [selectedFoundationLevels, setSelectedFoundationLevels] = useState<Set<string>>(new Set());
   // Per-product draft state for non-grading flow (picked + variant + term selections)
-  type RowDraft = { picked: boolean; size: string; color: string; gender: string; termId: string; qty: number; plan?: FeePaymentPlan };
+  type RowDraft = { picked: boolean; size: string; color: string; gender: string; termId: string; qty: number; plan?: FeePaymentPlan | undefined };
   const [rowDrafts, setRowDrafts] = useState<Record<string, RowDraft>>({});
   const feePreferenceAppliedRef = useRef(false);
   // School fees: sibling discount and 4-week plan locks per term
@@ -310,11 +311,11 @@ const PublicHelloChat: React.FC = () => {
   const [pendingPreorder, setPendingPreorder] = useState<{
     product: ChatProduct;
     size: string | null;
-    selectedOptions?: Record<string, string | null>;
-    gradingSlotId?: string | null;
-    termId?: string | null;
-    termName?: string | null;
-    qty?: number;
+    selectedOptions?: Record<string, string | null> | undefined;
+    gradingSlotId?: string | null | undefined;
+    termId?: string | null | undefined;
+    termName?: string | null | undefined;
+    qty?: number | undefined;
   } | null>(null);
 
   // Lesson schedule/reschedule (calendar-based)
@@ -406,9 +407,9 @@ const PublicHelloChat: React.FC = () => {
     if (bid) setBranchId(bid);
     if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) {
       const [y, m, day] = d.split('-');
-      setDobYear(y);
-      setDobMonth(String(parseInt(m) - 1));
-      setDobDay(String(parseInt(day)));
+      setDobYear(y!);
+      setDobMonth(String(parseInt(m!) - 1));
+      setDobDay(String(parseInt(day!)));
     }
     // Staff "Open /hello" link: pre-fill only, no automatic identify; clear details from the address bar.
     if (params.get('prefill') === '1') {
@@ -461,7 +462,7 @@ const PublicHelloChat: React.FC = () => {
       const raw = await getChatProducts(branchId, payCategory!.id, sessionId, matched?.id);
       // Limited Edition items are ordered only via their pop-up, where design and size are required.
       const leIds = new Set(limitedEditions.map((l) => l.product_id).filter(Boolean));
-      const list = raw.filter((p) => !leIds.has(p.product_id) && !(p.metadata as Record<string, unknown> | null)?.limited_edition);
+      const list = raw.filter((p) => !leIds.has(p.product_id) && !(p.metadata as Record<string, unknown> | null)?.["limited_edition"]);
       if (payCategory!.id !== PROTECTION_CATEGORY_ID) return list;
       // Guard packages are bundles (not catalogue products) priced per branch.
       const guards = await getPublicGuardsProducts(branchId).catch(() => []);
@@ -723,11 +724,11 @@ const PublicHelloChat: React.FC = () => {
           total_amount: item.total_amount,
           tax_rate: item.tax_rate || 0,
           tax_amount: item.tax_amount || 0,
-          metadata: item.metadata,
+          metadata: item.metadata!,
           term_info: item.term_info || undefined,
           grading_info: item.grading_info || undefined,
         })),
-        template,
+        template: template!,
       };
       await downloadInvoicePDF(pdfData);
       toast.success('Invoice PDF downloaded');
@@ -970,9 +971,9 @@ const PublicHelloChat: React.FC = () => {
   const { gstShown: gstAmount, total: totalWithTax } = helloCartTotals(
     cart.map(c => ({
       amount: Math.max(0, getDisplayPrice(c.product, branch?.country, c.termId) * c.qty - (c.discount || 0)),
-      gstIncluded: !!c.product.metadata?.membership_tier,
+      gstIncluded: !!c.product.metadata?.["membership_tier"],
     })), GST_RATE, gstInclusive);
-  const cartHasMembership = cart.some(c => !!c.product.metadata?.membership_tier);
+  const cartHasMembership = cart.some(c => !!c.product.metadata?.["membership_tier"]);
   const gstLabel = `GST (${Math.round(GST_RATE * 100)}%${gstInclusive ? ' incl.' : ''})${cartHasMembership && !gstInclusive ? ' on other items only' : ''}`;
   const payableTotal = totalWithTax;
   const creditToUse = Math.max(0, Math.min(Number(availableCredit) || 0, payableTotal));
@@ -1199,7 +1200,7 @@ const PublicHelloChat: React.FC = () => {
       );
       if (idx >= 0) {
         const next = [...c];
-        next[idx] = { ...next[idx], qty: next[idx].qty + qty };
+        next[idx] = loose({ ...next[idx], qty: next[idx]!.qty + qty });
         return next;
       }
       return [...c, { product: p, size, selectedOptions, gradingSlotId, termId, termName, qty }];
@@ -1221,8 +1222,8 @@ const PublicHelloChat: React.FC = () => {
         branch_id: branchId,
         category: payCategory.label,
         items: cart.map(c => ({
-          product_id: c.product.metadata?.package_key ? null : c.product.product_id,
-          package_key: c.product.metadata?.package_key ?? null,
+          product_id: c.product.metadata?.["package_key"] ? null : c.product.product_id,
+          package_key: c.product.metadata?.["package_key"] ?? null,
           product_name: c.product.product_name,
           size: c.size,
           size_variant: c.size,
@@ -1498,7 +1499,7 @@ const PublicHelloChat: React.FC = () => {
   // Team Gaonhae / Private Lesson slots are only bookable when the package
   // explicitly allows that class type (e.g. Little Gaonhae packages must not
   // expose Team Gaonhae classes; Private Lessons only for Private Lesson packages).
-  const isSlotAllowedForPackage = (slot: { class_type?: string | null }) => {
+  const isSlotAllowedForPackage = (slot: { class_type?: string | null | undefined }) => {
     const ct = normalise(slot.class_type || '');
     if (!ct) return false;
     if (ct.startsWith('private lesson')) return !!planClassTypes?.has('private lesson');
@@ -1524,7 +1525,7 @@ const PublicHelloChat: React.FC = () => {
     const m: Record<number, typeof planSlots> = {};
     relevantPlanSlots.forEach(s => {
       if (s.weekday == null) return;
-      if (planLessonDays && !planLessonDays.has(WEEKDAY_NAMES[s.weekday])) return;
+      if (planLessonDays && !planLessonDays.has(WEEKDAY_NAMES[s.weekday]!)) return;
       (m[s.weekday] ||= [] as any).push(s);
     });
     return m;
@@ -1626,20 +1627,20 @@ const PublicHelloChat: React.FC = () => {
       const colors = getVariantArray(p, 'colors');
       const genders = getVariantArray(p, 'genders');
       const showTerms = p.is_term_based && (chatTerms || []).some(t => !t.is_paid);
-      if (p.requires_size && sizes.length > 0 && !d.size) { toast.error(`Pick size for ${p.product_name}`); return null; }
-      if (colors.length > 0 && !d.color) { toast.error(`Pick colour for ${p.product_name}`); return null; }
-      if (genders.length > 0 && !d.gender) { toast.error(`Pick gender for ${p.product_name}`); return null; }
-      if (showTerms && !d.termId) { toast.error(`Pick term for ${p.product_name}`); return null; }
-      const selectedOptions = { size: d.size || null, color: d.color || null, gender: d.gender || null };
-      const sizeVariant = [d.size, d.color, d.gender].filter(Boolean).join(' / ') || null;
-      const term = showTerms ? (chatTerms.find(t => t.term_id === d.termId) || null) : null;
+      if (p.requires_size && sizes.length > 0 && !d!.size) { toast.error(`Pick size for ${p.product_name}`); return null; }
+      if (colors.length > 0 && !d!.color) { toast.error(`Pick colour for ${p.product_name}`); return null; }
+      if (genders.length > 0 && !d!.gender) { toast.error(`Pick gender for ${p.product_name}`); return null; }
+      if (showTerms && !d!.termId) { toast.error(`Pick term for ${p.product_name}`); return null; }
+      const selectedOptions = { size: d!.size || null, color: d!.color || null, gender: d!.gender || null };
+      const sizeVariant = [d!.size, d!.color, d!.gender].filter(Boolean).join(' / ') || null;
+      const term = showTerms ? (chatTerms.find(t => t.term_id === d!.termId) || null) : null;
       const termName = term?.term_name ?? null;
-      const locked = d.termId ? lockedPlans[d.termId] : null;
-      const plan: FeePaymentPlan = locked === 'four_weeks' ? 'four_weeks' : (d.plan || 'term');
+      const locked = d!.termId ? lockedPlans[d!.termId] : null;
+      const plan: FeePaymentPlan = locked === 'four_weeks' ? 'four_weeks' : (d!.plan || 'term');
       const weeks = plan === 'four_weeks' ? FOUR_WEEK_WEEKS : Math.max(1, term?.remaining_weeks ?? term?.total_weeks ?? 1);
       const fullWeeks = term?.remaining_weeks ?? term?.total_weeks ?? null;
       const partialLine = !!fullWeeks && weeks < fullWeeks;
-      const siblingForLine = showTerms && (partialLine || !(d.termId && siblingUsedTerms[d.termId])) ? siblingAmountFor(weeks, fullWeeks, siblingDiscount || 0) : 0;
+      const siblingForLine = showTerms && (partialLine || !(d!.termId && siblingUsedTerms[d!.termId])) ? siblingAmountFor(weeks, fullWeeks, siblingDiscount || 0) : 0;
       const planDiscount = showTerms
         ? (plan === 'term' ? earlyPaymentDiscountFor(term?.start_date, weeks, term?.total_weeks, undefined, branchId) : 0) + siblingForLine
         : 0;
@@ -1648,11 +1649,11 @@ const PublicHelloChat: React.FC = () => {
         size: sizeVariant,
         selectedOptions,
         gradingSlotId: null,
-        termId: showTerms ? d.termId : null,
+        termId: showTerms ? d!.termId : null,
         termName,
         plan: showTerms ? plan : undefined,
         discount: planDiscount,
-        qty: showTerms ? weeks : (payCategory?.id === SCHOOL_FEES_CATEGORY_ID ? Math.max(1, d.qty || 1) : 1),
+        qty: showTerms ? weeks : (payCategory?.id === SCHOOL_FEES_CATEGORY_ID ? Math.max(1, d!.qty || 1) : 1),
       });
     }
     return newCart;
@@ -1779,7 +1780,7 @@ const PublicHelloChat: React.FC = () => {
       const draft = buildProductCart();
       const term = draft?.find(c => !!c.termId);
       const t = term ? chatTerms.find(x => x.term_id === term.termId) : undefined;
-      if (t && String(t.start_date || '').startsWith('2027') && !draft!.some(c => c.product.metadata?.membership_tier)) {
+      if (t && String(t.start_date || '').startsWith('2027') && !draft!.some(c => c.product.metadata?.["membership_tier"])) {
         setMembershipAsk({ kind: 'fees', withSchedule });
         return;
       }
@@ -1829,7 +1830,7 @@ const PublicHelloChat: React.FC = () => {
     if (selectedTermId) return;
     if (invoicedTerms.length === 0) return;
     const current = invoicedTerms.find(t => t.is_current) || invoicedTerms[0];
-    setSelectedTermId(current.term_id);
+    setSelectedTermId(current!.term_id);
   }, [invoicedTerms, selectedTermId]);
 
   const { data: termCtx, isLoading: termCtxLoading, isError: termCtxError } = useQuery({
@@ -2234,7 +2235,7 @@ const PublicHelloChat: React.FC = () => {
                     onChange={(event) => setBranchId(event.target.value)}
                     disabled={branchesLoading || branchesError}
                     aria-label="Branch"
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground ring-offset-background focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <option value="" disabled>
                       {branchesLoading ? 'Loading branches…' : branchesError ? 'Branches unavailable' : 'Choose your branch'}
@@ -2980,7 +2981,7 @@ const PublicHelloChat: React.FC = () => {
                                 if (locked) return;
                                 const next = new Set<string>();
                                 const upto = checked ? idx - 1 : idx;
-                                for (let i = startIdx; i <= upto; i++) next.add(levels[i]);
+                                for (let i = startIdx; i <= upto; i++) next.add(levels[i]!);
                                 setSelectedFoundationLevels(next);
                               };
                               return (
@@ -3106,8 +3107,8 @@ const PublicHelloChat: React.FC = () => {
 
                   <Calendar
                     mode="single"
-                    selected={planPickedDate}
-                    month={planCalMonth}
+                    selected={loose(planPickedDate)}
+                    month={loose(planCalMonth)}
                     onMonthChange={setPlanCalMonth}
                     onSelect={(d) => setPlanPickedDate(d ?? undefined)}
                     disabled={isPlanDateDisabled}
@@ -3750,7 +3751,7 @@ const PublicHelloChat: React.FC = () => {
                               const iso2 = toIso(pickedDate);
                               setCancellations(prev => {
                                 const n = { ...prev };
-                                Object.keys(n).forEach(k => { if (n[k].date === iso2) delete n[k]; });
+                                Object.keys(n).forEach(k => { if (n[k]!.date === iso2) delete n[k]; });
                                 return n;
                               });
                               setNewBookings(prev => {
@@ -3837,21 +3838,21 @@ const PublicHelloChat: React.FC = () => {
   );
 };
 
-type RowDraftShape = { picked: boolean; size: string; color: string; gender: string; termId: string; qty: number; plan?: FeePaymentPlan };
+type RowDraftShape = { picked: boolean; size: string; color: string; gender: string; termId: string; qty: number; plan?: FeePaymentPlan | undefined };
 
 const ProductRow: React.FC<{
   product: ChatProduct;
-  branchCountry?: string | null;
-  terms?: ChatTerm[];
-  defaultGender?: string;
-  isLessonCategory?: boolean;
-  isSchoolFees?: boolean;
-  siblingDiscount?: number;
-  earlyBranch?: string;
-  siblingUsedTerms?: Record<string, boolean>;
-  lockedPlans?: Record<string, FeePaymentPlan | null>;
-  studentId?: string | null;
-  draft?: RowDraftShape;
+  branchCountry?: string | null | undefined;
+  terms?: ChatTerm[] | undefined;
+  defaultGender?: string | undefined;
+  isLessonCategory?: boolean | undefined;
+  isSchoolFees?: boolean | undefined;
+  siblingDiscount?: number | undefined;
+  earlyBranch?: string | undefined;
+  siblingUsedTerms?: Record<string, boolean> | undefined;
+  lockedPlans?: Record<string, FeePaymentPlan | null> | undefined;
+  studentId?: string | null | undefined;
+  draft?: RowDraftShape | undefined;
   onDraftChange: (d: RowDraftShape) => void;
 }> = ({ product, branchCountry, terms, defaultGender, isLessonCategory, isSchoolFees, siblingDiscount: siblingDiscountRaw = 0, earlyBranch, siblingUsedTerms = {}, lockedPlans = {}, studentId, draft, onDraftChange }) => {
   const sizes = product.requires_size ? (product.available_sizes || getVariantArray(product, 'sizes')) : [];

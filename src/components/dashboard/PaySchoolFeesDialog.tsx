@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import TermWeekStrip from '@/components/shared/TermWeekStrip';
 import React, { useState, useEffect, useMemo } from 'react';
 import { formatDate, formatMonthShort, toISODate } from '@/utils/dateFormat';
@@ -50,14 +51,14 @@ interface PaySchoolFeesDialogProps {
     id: string;
     first_name: string;
     last_name: string;
-    branch_id?: string;
-    date_of_birth?: string;
-    current_belt?: string;
+    branch_id?: string | undefined;
+    date_of_birth?: string | undefined;
+    current_belt?: string | undefined;
   };
   availableTerms: Term[];
   previousEnrollment: any | null;
-  gradingSlots?: GradingSlot[];
-  readOnly?: boolean;
+  gradingSlots?: GradingSlot[] | undefined;
+  readOnly?: boolean | undefined;
 }
 
 // Calculate age in decimal years (e.g., 4.5 for 4 years 6 months)
@@ -450,7 +451,7 @@ const PaySchoolFeesDialog: React.FC<PaySchoolFeesDialogProps> = ({
       const { data: timetables } = await supabase
         .from('branch_timetables')
         .select('id, weekday')
-        .in('id', prevTimetableIds)
+        .in('id', loose(prevTimetableIds))
         .eq('branch_id', student.branch_id!)
         .eq('is_active', true);
 
@@ -512,7 +513,7 @@ const PaySchoolFeesDialog: React.FC<PaySchoolFeesDialogProps> = ({
     }
     const today = toISODate(new Date());
     const upcoming = unpaidTerms.find(t => t.start_date > today);
-    setSelectedTermId((upcoming || unpaidTerms[0]).id);
+    setSelectedTermId((upcoming || unpaidTerms[0])!.id);
   }, [unpaidTerms, selectedTermId, currentTermLock, currentTermForRemaining]);
 
   // Auto-reset grading opt-in when not eligible
@@ -523,7 +524,7 @@ const PaySchoolFeesDialog: React.FC<PaySchoolFeesDialogProps> = ({
   // Auto-select first grading slot when opting in
   useEffect(() => {
     if (includeGrading && gradingSlots.length > 0 && !selectedGradingSlotId) {
-      setSelectedGradingSlotId(gradingSlots[0].id);
+      setSelectedGradingSlotId(gradingSlots[0]!.id);
     }
   }, [includeGrading, gradingSlots, selectedGradingSlotId]);
 
@@ -776,7 +777,7 @@ const PaySchoolFeesDialog: React.FC<PaySchoolFeesDialogProps> = ({
             {unpaidTerms.length === 0 && (
               <Card className="bg-amber-50 border-amber-200">
                 <CardContent className="p-4 flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                  <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm font-medium text-amber-800">All terms are paid</p>
                     <p className="text-sm text-amber-700 mt-1">
@@ -922,9 +923,9 @@ const PaySchoolFeesDialog: React.FC<PaySchoolFeesDialogProps> = ({
                       selectedSlots={selectedClassSlots}
                       onSlotsChange={setSelectedClassSlots}
                       term={selectedTerm}
-                      lessonsPerWeek={selectedProduct?.lessons_per_week}
-                      allowedClassTypes={selectedProduct?.allowed_class_types}
-                      allowedDays={selectedProduct?.lesson_days}
+                      lessonsPerWeek={selectedProduct?.lessons_per_week!}
+                      allowedClassTypes={selectedProduct?.allowed_class_types!}
+                      allowedDays={selectedProduct?.lesson_days!}
                     />
                   </div>
                 )}

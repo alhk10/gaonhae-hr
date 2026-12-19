@@ -1,10 +1,11 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Trial Details Page
  * View and manage trial registration details with conversion to student
  */
 
 import React, { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from '@/lib/router-compat';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import ResponsiveLayout from '@/components/layout/ResponsiveLayout';
 import AuthGuard from '@/components/auth/AuthGuard';
@@ -38,7 +39,7 @@ const TrialDetails: React.FC = () => {
 
   // Update mutation
   const updateMutation = useMutation({
-    mutationFn: (data: Partial<Student>) => updateStudent(id!, data),
+    mutationFn: (data: Partial<Student>) => updateStudent(id!, loose(data)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['trial', id] });
       queryClient.invalidateQueries({ queryKey: ['trials'] });

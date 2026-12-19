@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
 
@@ -5,7 +6,7 @@ export interface SystemAllowance {
   id: number;
   name: string;
   default_amount: number;
-  description?: string;
+  description?: string | undefined;
   created_at: string;
 }
 
@@ -13,7 +14,7 @@ export interface SystemDeduction {
   id: number;
   name: string;
   default_amount: number;
-  description?: string;
+  description?: string | undefined;
   created_at: string;
 }
 
@@ -30,7 +31,7 @@ export const getSystemAllowances = async (): Promise<SystemAllowance[]> => {
     }
     
     logger.debug(`Fetched ${data?.length || 0} system allowances`);
-    return data || [];
+    return loose(data || []);
   } catch (error) {
     logger.error('Exception in getSystemAllowances', error);
     throw error;
@@ -40,7 +41,7 @@ export const getSystemAllowances = async (): Promise<SystemAllowance[]> => {
 export const addSystemAllowance = async (allowance: Omit<SystemAllowance, 'id' | 'created_at'>) => {
   const { data, error } = await supabase
     .from('system_allowances')
-    .insert([allowance])
+    .insert([loose(allowance)])
     .select()
     .single();
   
@@ -51,7 +52,7 @@ export const addSystemAllowance = async (allowance: Omit<SystemAllowance, 'id' |
 export const updateSystemAllowance = async (id: number, updates: Partial<Omit<SystemAllowance, 'id' | 'created_at'>>) => {
   const { data, error } = await supabase
     .from('system_allowances')
-    .update(updates)
+    .update(loose(updates))
     .eq('id', id)
     .select()
     .single();
@@ -82,7 +83,7 @@ export const getSystemDeductions = async (): Promise<SystemDeduction[]> => {
     }
     
     logger.debug(`Fetched ${data?.length || 0} system deductions`);
-    return data || [];
+    return loose(data || []);
   } catch (error) {
     logger.error('Exception in getSystemDeductions', error);
     throw error;
@@ -92,7 +93,7 @@ export const getSystemDeductions = async (): Promise<SystemDeduction[]> => {
 export const addSystemDeduction = async (deduction: Omit<SystemDeduction, 'id' | 'created_at'>) => {
   const { data, error } = await supabase
     .from('system_deductions')
-    .insert([deduction])
+    .insert([loose(deduction)])
     .select()
     .single();
   
@@ -103,7 +104,7 @@ export const addSystemDeduction = async (deduction: Omit<SystemDeduction, 'id' |
 export const updateSystemDeduction = async (id: number, updates: Partial<Omit<SystemDeduction, 'id' | 'created_at'>>) => {
   const { data, error } = await supabase
     .from('system_deductions')
-    .update(updates)
+    .update(loose(updates))
     .eq('id', id)
     .select()
     .single();

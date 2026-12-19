@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -588,7 +589,7 @@ const SlotBookingManagementContent = () => {
             <Calendar
               mode="single"
               selected={selectedDate}
-              onSelect={setSelectedDate}
+              onSelect={loose(setSelectedDate)}
               className="w-full max-w-full border-0 p-0"
               classNames={{
                 months: "flex flex-col w-full max-w-full",
@@ -624,7 +625,7 @@ const SlotBookingManagementContent = () => {
                         onClick={() => handleDateClick(date)}
                       >
                         <div className="w-full h-full flex flex-col overflow-hidden">
-                          <span className={`font-medium text-left flex-shrink-0 ${isMobile ? 'text-[10px]' : 'text-xs'}`}>{date.getDate()}</span>
+                          <span className={`font-medium text-left shrink-0 ${isMobile ? 'text-[10px]' : 'text-xs'}`}>{date.getDate()}</span>
                           {hasBookings && (
                             <div className="flex flex-col gap-px w-full flex-1 overflow-hidden">
                               {dayBookings.slice(0, maxVisible).map((booking, idx) => {
@@ -638,7 +639,7 @@ const SlotBookingManagementContent = () => {
                                       e.stopPropagation();
                                       handleApprovalClick(booking, e);
                                     }}
-                                    className={`px-0.5 rounded text-white truncate hover:opacity-80 transition-opacity cursor-pointer flex-shrink-0 ${isMobile ? 'text-[8px] leading-[1.2]' : 'text-[10px] leading-tight'}`}
+                                    className={`px-0.5 rounded text-white truncate hover:opacity-80 transition-opacity cursor-pointer shrink-0 ${isMobile ? 'text-[8px] leading-[1.2]' : 'text-[10px] leading-tight'}`}
                                      style={{ 
                                        backgroundColor: convertTailwindColorToHex(branch?.color || '#6b7280'),
                                        ...(booking.status === 'pending' && { border: '1px solid #fbbf24' }),
@@ -659,7 +660,7 @@ const SlotBookingManagementContent = () => {
                                 );
                               })}
                               {dayBookings.length > maxVisible && (
-                                <span className={`text-muted-foreground flex-shrink-0 ${isMobile ? 'text-[7px]' : 'text-[9px]'}`}>+{dayBookings.length - maxVisible}</span>
+                                <span className={`text-muted-foreground shrink-0 ${isMobile ? 'text-[7px]' : 'text-[9px]'}`}>+{dayBookings.length - maxVisible}</span>
                               )}
                             </div>
                           )}

@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { format } from 'date-fns';
 import { v4 as uuidv4 } from 'uuid';
@@ -32,12 +33,12 @@ export interface PayrollContextType {
   getEligibleCasualEmployeesForPayroll: () => Promise<any[]>;
   isLoading: boolean;
   // Additional methods needed by PayrollProcessing
-  updateEmployeeSalary?: (employeeId: string, salary: number) => void;
+  updateEmployeeSalary?: ((employeeId: string, salary: number) => void) | undefined;
   updateEmployeeAllowances: (employeeId: string, allowances: EmployeeAllowance[]) => void;
   updateEmployeeDeductions: (employeeId: string, deductions: EmployeeDeduction[]) => void;
-  updateCasualEmployeeHours?: (employeeId: string, hours: number) => void;
-  updateCasualEmployeeHourlyRate?: (employeeId: string, rate: number) => void;
-  updateCasualEmployeeMonthlySalary?: (employeeId: string, salary: number) => void;
+  updateCasualEmployeeHours?: ((employeeId: string, hours: number) => void) | undefined;
+  updateCasualEmployeeHourlyRate?: ((employeeId: string, rate: number) => void) | undefined;
+  updateCasualEmployeeMonthlySalary?: ((employeeId: string, salary: number) => void) | undefined;
 }
 
 export const PayrollContext = createContext<PayrollContextType | undefined>(undefined);
@@ -82,14 +83,14 @@ export const PayrollProvider: React.FC<{ children: React.ReactNode }> = ({ child
         if (period.includes('-')) return period;
         const [monthName, year] = period.split(' ');
         const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-        const monthIndex = monthNames.indexOf(monthName);
+        const monthIndex = monthNames.indexOf(monthName!);
         if (monthIndex === -1) return period;
         return `${year}-${(monthIndex + 1).toString().padStart(2, '0')}`;
       };
       
       const formattedPeriod = formatPeriodForCheck(payrollState.currentPeriod);
       const [year, month] = formattedPeriod.split('-').map(Number);
-      const isNovember2025OrLater = (year > 2025) || (year === 2025 && month >= 11);
+      const isNovember2025OrLater = (year! > 2025) || (year === 2025 && month! >= 11);
       
       if (isNovember2025OrLater) {
         logger.debug('November 2025+ detected - skipping auto-load', { period: payrollState.currentPeriod });
@@ -111,7 +112,8 @@ export const PayrollProvider: React.FC<{ children: React.ReactNode }> = ({ child
       
       return () => clearTimeout(timeoutId);
     }
-  }, [payrollState.currentPeriod, loadPayrollFromSupabase]);
+  return undefined;
+}, [payrollState.currentPeriod, loadPayrollFromSupabase]);
 
 
   const addFullTimeEmployee = useCallback((employee: Omit<FullTimeEmployee, 'id' | 'netPay' | 'grossPay' | 'cpfEmployee' | 'cpfEmployer'>) => {
@@ -207,7 +209,7 @@ export const PayrollProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }));
   }, []);
 
-  const addCasualEmployee = useCallback(async (employee: Omit<CasualEmployee, 'id' | 'totalPay' | 'grossPay' | 'employeeCPF' | 'employerCPF'> & { claims?: number }, periodOverride?: string, prefetchedProfile?: EmployeeProfile) => {
+  const addCasualEmployee = useCallback(async (employee: Omit<CasualEmployee, 'id' | 'totalPay' | 'grossPay' | 'employeeCPF' | 'employerCPF'> & { claims?: number | undefined }, periodOverride?: string, prefetchedProfile?: EmployeeProfile) => {
     const id = uuidv4();
     const effectivePeriod = periodOverride || payrollState.currentPeriod;
     
@@ -257,8 +259,8 @@ export const PayrollProvider: React.FC<{ children: React.ReactNode }> = ({ child
             id: empData.id,
             name: empData.name,
             type: empData.type as 'Full-Time' | 'Casual',
-            baseSalary: empData.base_salary,
-            hourlyRate: empData.hourly_rate,
+            baseSalary: empData.base_salary!,
+            hourlyRate: empData.hourly_rate!,
             paymentType: empData.payment_type as 'Monthly' | 'Hourly' | 'Daily',
             nric: empData.nric,
             dateOfBirth: empData.date_of_birth,
@@ -269,7 +271,7 @@ export const PayrollProvider: React.FC<{ children: React.ReactNode }> = ({ child
             phone: empData.phone || '',
             address: empData.address || '',
             email: empData.email || '',
-            joinDate: empData.join_date,
+            joinDate: empData.join_date!,
             qualifications: (empData.qualifications || {}) as any,
             allowances,
             deductions,
@@ -532,8 +534,8 @@ export const PayrollProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
       // Group allowances and deductions by employee_id
       const allowancesByEmployee = (allowancesResult.data || []).reduce((acc, allowance) => {
-        if (!acc[allowance.employee_id]) acc[allowance.employee_id] = [];
-        acc[allowance.employee_id].push({
+        if (!acc[allowance.employee_id!]) acc[allowance.employee_id!] = [];
+        acc[allowance.employee_id!]!.push({
           id: allowance.id.toString(),
           name: allowance.name,
           amount: allowance.amount,
@@ -543,8 +545,8 @@ export const PayrollProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }, {} as Record<string, EmployeeAllowance[]>);
 
       const deductionsByEmployee = (deductionsResult.data || []).reduce((acc, deduction) => {
-        if (!acc[deduction.employee_id]) acc[deduction.employee_id] = [];
-        acc[deduction.employee_id].push({
+        if (!acc[deduction.employee_id!]) acc[deduction.employee_id!] = [];
+        acc[deduction.employee_id!]!.push({
           id: deduction.id.toString(),
           name: deduction.name,
           amount: deduction.amount,
@@ -553,7 +555,7 @@ export const PayrollProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return acc;
       }, {} as Record<string, EmployeeDeduction[]>);
 
-      const availableEmployees: EmployeeProfile[] = allEmployees.map(emp => ({
+      const availableEmployees: EmployeeProfile[] = loose(allEmployees.map(emp => ({
         id: emp.id,
         name: emp.name,
         nric: emp.nric || '',
@@ -594,7 +596,7 @@ export const PayrollProvider: React.FC<{ children: React.ReactNode }> = ({ child
           cctvMonitoring: false,
           socialMedia: false
         }
-       })) || [];
+       })) || []);
 
       logger.debug('Processed availableEmployees', { count: availableEmployees.length });
 
@@ -770,18 +772,18 @@ export const PayrollProvider: React.FC<{ children: React.ReactNode }> = ({ child
       // Group attendance by employee
       const employeeAttendance = attendanceData?.reduce((acc, record) => {
         const employeeId = record.employee_id;
-        if (!acc[employeeId]) {
-          acc[employeeId] = {
+        if (!acc[employeeId!]) {
+          acc[employeeId!] = {
             employee: record.employees,
             records: [],
             totalHours: 0,
             totalDays: 0
           };
         }
-        acc[employeeId].records.push(record);
-        acc[employeeId].totalHours += record.hours_worked || 0;
+        acc[employeeId!].records.push(record);
+        acc[employeeId!].totalHours += record.hours_worked || 0;
         if (record.status !== 'Absent') {
-          acc[employeeId].totalDays += 1;
+          acc[employeeId!].totalDays += 1;
         }
         return acc;
       }, {} as any) || {};

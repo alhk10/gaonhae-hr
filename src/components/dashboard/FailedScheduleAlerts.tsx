@@ -52,7 +52,7 @@ const loadForAccess = async (): Promise<Failure[]> => {
   return (data || []) as Failure[];
 };
 
-const FailedScheduleAlerts: React.FC<{ mode?: 'superadmin' | 'access' }> = ({ mode = 'superadmin' }) => {
+const FailedScheduleAlerts: React.FC<{ mode?: 'superadmin' | 'access' | undefined }> = ({ mode = 'superadmin' }) => {
   const { data: failures = [] } = useQuery({
     queryKey: ['planned-schedule-failures', mode],
     queryFn: mode === 'access' ? loadForAccess : loadForSuperadmin,

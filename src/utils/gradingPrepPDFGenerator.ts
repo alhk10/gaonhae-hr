@@ -66,10 +66,10 @@ export function generateGradingPrepPDF({ students, branchName, termName }: Gradi
     let x = marginL;
     cols.forEach((c, i) => {
       const lines = wrapped[i];
-      const totalTextH = lines.length * lineH;
+      const totalTextH = lines!.length * lineH;
       const startY = y + (headerH - totalTextH) / 2 + lineH - 0.6;
       const tx = c.align === 'center' ? x + c.w / 2 : x + 1.5;
-      lines.forEach((ln, li) => {
+      lines!.forEach((ln, li) => {
         doc.text(ln, tx, startY + li * lineH, { align: c.align });
       });
       x += c.w;

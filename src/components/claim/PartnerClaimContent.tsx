@@ -114,7 +114,7 @@ const PartnerClaimContent: React.FC<PartnerClaimContentProps> = ({ currentEmploy
             setBranches(branchData);
             // Auto-select if only one branch
             if (branchData.length === 1) {
-              setFormData(prev => ({ ...prev, branch_id: branchData[0].id }));
+              setFormData(prev => ({ ...prev, branch_id: branchData[0]!.id }));
             }
           }
         } else {

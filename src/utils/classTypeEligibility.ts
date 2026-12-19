@@ -70,12 +70,12 @@ export function isBeltEligible(
  * @returns true if the student is eligible
  */
 export function isStudentEligibleForClass(options: {
-  studentAge?: number;
-  studentDob?: string | null;
-  studentAllowedClassTypes?: string[] | null;
-  classType?: string;
-  timetableAgeFrom?: number | null;
-  timetableAgeTo?: number | null;
+  studentAge?: number | undefined;
+  studentDob?: string | null | undefined;
+  studentAllowedClassTypes?: string[] | null | undefined;
+  classType?: string | undefined;
+  timetableAgeFrom?: number | null | undefined;
+  timetableAgeTo?: number | null | undefined;
 }): boolean {
   const {
     studentAge: providedAge,
@@ -110,14 +110,14 @@ export function isStudentEligibleForClass(options: {
  * Returns { eligible: boolean, reason?: string } for diagnostics.
  */
 export function checkFullEligibility(options: {
-  studentDob?: string | null;
-  studentBelt?: string | null;
-  studentAllowedClassTypes?: string[] | null;
-  classType?: string;
-  timetableAgeFrom?: number | null;
-  timetableAgeTo?: number | null;
-  beltLevels?: string[] | null;
-}): { eligible: boolean; reason?: string } {
+  studentDob?: string | null | undefined;
+  studentBelt?: string | null | undefined;
+  studentAllowedClassTypes?: string[] | null | undefined;
+  classType?: string | undefined;
+  timetableAgeFrom?: number | null | undefined;
+  timetableAgeTo?: number | null | undefined;
+  beltLevels?: string[] | null | undefined;
+}): { eligible: boolean; reason?: string | undefined } {
   const {
     studentDob,
     studentBelt,

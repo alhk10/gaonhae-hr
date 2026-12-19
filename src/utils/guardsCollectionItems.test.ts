@@ -6,7 +6,7 @@ assert.equal(collectionSelectionValid(row,[]),false);
 assert.equal(collectionSelectionValid(row,['inv:a']),true);
 row.collected_items={'inv:a':{at:'2026-12-18',by:'staff'}};
 assert.deepEqual(collectionProgress(row),{total:2,collected:1});
-assert.equal(collectionItems(row)[0].collected,true);
+assert.equal(collectionItems(row)[0]!.collected,true);
 assert.equal(collectionSelectionValid(row,['inv:a']),false);
 assert.equal(collectionSelectionValid(row,['inv:b']),true);
 row.collected_items['inv:b']={at:'2026-12-19',by:'staff'};

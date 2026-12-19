@@ -148,8 +148,8 @@ const SlotBooking = () => {
       if (filteredBranches.length > 0) {
         const currentBranchHasSlots = filteredBranches.some(b => b.id === selectedBranch);
         if (!currentBranchHasSlots) {
-          setSelectedBranch(filteredBranches[0].id);
-          console.log('SlotBooking: Auto-selected first available branch:', filteredBranches[0].id);
+          setSelectedBranch(filteredBranches[0]!.id);
+          console.log('SlotBooking: Auto-selected first available branch:', filteredBranches[0]!.id);
         }
       }
       
@@ -348,7 +348,7 @@ const SlotBooking = () => {
     const [year, month] = selectedMonth.split('-').map(Number);
     const filtered = employeeBookings.filter(booking => {
       const bookingDate = new Date(booking.date);
-      return bookingDate.getFullYear() === year && bookingDate.getMonth() === month - 1;
+      return bookingDate.getFullYear() === year && bookingDate.getMonth() === month! - 1;
     });
     
     setFilteredBookings(filtered);
@@ -664,7 +664,7 @@ const SlotBooking = () => {
           <Card>
             <CardContent className="p-6">
               <div className="flex items-center gap-3 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <AlertCircle className="w-6 h-6 text-blue-600 flex-shrink-0" />
+                <AlertCircle className="w-6 h-6 text-blue-600 shrink-0" />
                 <div>
                   <p className="font-medium text-blue-800">Slot Booking Unavailable</p>
                   <p className="text-blue-700 text-sm mt-1">

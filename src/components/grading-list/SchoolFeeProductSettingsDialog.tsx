@@ -32,7 +32,7 @@ import {
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  actor?: string | null;
+  actor?: string | null | undefined;
 }
 
 interface DraftRow {
@@ -103,19 +103,19 @@ const SchoolFeeProductSettingsDialog: React.FC<Props> = ({ open, onOpenChange, a
     try {
       for (const id of dirtyIds) {
         const d = draft[id];
-        const raw = d.price.trim();
+        const raw = d!.price.trim();
         const price = raw === '' ? null : Number(raw);
         if (price !== null && (Number.isNaN(price) || price < 0)) {
           throw new Error('Enter a valid price');
         }
         const p = (products as BranchClassProduct[]).find((x) => x.product_id === id)!;
         const original = p.price_override === null ? '' : String(p.price_override);
-        if (d.available !== p.is_available || d.price.trim() !== original) {
-          await setClassProductBranchPricing(branchId, id, d.available, price, actor);
+        if (d!.available !== p.is_available || d!.price.trim() !== original) {
+          await setClassProductBranchPricing(branchId, id, d!.available, price, actor);
         }
-        if (ageDirty(p, d)) {
-          const mn = d.minAge.trim() === '' ? null : parseInt(d.minAge, 10);
-          const mx = d.maxAge.trim() === '' ? null : parseInt(d.maxAge, 10);
+        if (ageDirty(p, d!)) {
+          const mn = d!.minAge.trim() === '' ? null : parseInt(d!.minAge, 10);
+          const mx = d!.maxAge.trim() === '' ? null : parseInt(d!.maxAge, 10);
           if ((mn !== null && Number.isNaN(mn)) || (mx !== null && Number.isNaN(mx))) throw new Error('Enter a valid age');
           await setClassProductAgeRange(id, mn, mx, actor);
         }

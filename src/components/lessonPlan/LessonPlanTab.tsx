@@ -16,7 +16,7 @@ import { termWeeks, weekOfDate } from '@/utils/lessonPlanWeeks';
 import { deleteLessonPlan, getLessonPlans, saveLessonPlan, type LessonPlan } from '@/services/lessonPlanService';
 import LessonPlanDialog from './LessonPlanDialog';
 
-interface Props { lockedBranchId?: string; branches: { id: string; name: string }[]; canEdit: boolean }
+interface Props { lockedBranchId?: string | undefined; branches: { id: string; name: string }[]; canEdit: boolean }
 
 const LessonPlanTab: React.FC<Props> = ({ lockedBranchId, branches, canEdit }) => {
   const qc = useQueryClient();
@@ -36,8 +36,8 @@ const LessonPlanTab: React.FC<Props> = ({ lockedBranchId, branches, canEdit }) =
     if (!terms.length || terms.some((t) => t.id === termId)) return;
     const cur = terms.find((t) => today >= t.start_date && today <= t.end_date)
       || terms.find((t) => t.start_date > today) || terms[terms.length - 1];
-    setTermId(cur.id);
-    setWeek(weekOfDate(termWeeks(cur.start_date, cur.end_date, cur.breaks, cur.total_weeks), today));
+    setTermId(cur!.id);
+    setWeek(weekOfDate(termWeeks(cur!.start_date, cur!.end_date, cur!.breaks, cur!.total_weeks), today));
   }, [terms, termId, today]);
 
   const term = terms.find((t) => t.id === termId);
@@ -50,8 +50,8 @@ const LessonPlanTab: React.FC<Props> = ({ lockedBranchId, branches, canEdit }) =
   const save = async (p: LessonPlan) => { await saveLessonPlan(branchId, p); toast.success('Lesson plan saved'); refresh(); };
   const copyPrev = async () => {
     try {
-      for (const p of prevPlans) await saveLessonPlan(branchId, { ...p, id: undefined, week_number: wk.week });
-      toast.success(`Copied ${prevPlans.length} plan(s) from week ${wk.week - 1}`); refresh();
+      for (const p of prevPlans) await saveLessonPlan(branchId, { ...p, id: undefined, week_number: wk!.week });
+      toast.success(`Copied ${prevPlans.length} plan(s) from week ${wk!.week - 1}`); refresh();
     } catch (e: any) { toast.error(e.message); }
   };
   const doDelete = async () => {

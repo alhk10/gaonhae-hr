@@ -19,9 +19,9 @@ import { relationshipOptions } from '@/constants/formOptions';
 import { toISODate } from '@/utils/dateFormat';
 
 interface AddTrialDialogProps {
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  onTrialAdded?: () => void;
+  open?: boolean | undefined;
+  onOpenChange?: ((open: boolean) => void) | undefined;
+  onTrialAdded?: (() => void) | undefined;
 }
 
 const AddTrialDialog: React.FC<AddTrialDialogProps> = ({

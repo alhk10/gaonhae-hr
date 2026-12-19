@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Inventory Order Service
  * Handles purchase order workflow with approval and average cost calculations
@@ -11,38 +12,38 @@ export interface InventoryOrder {
   order_number: string;
   product_id: string;
   location_id: string;
-  size_variant?: string | null;
+  size_variant?: string | null | undefined;
   quantity: number;
   unit_cost: number;
   total_cost: number;
   status: 'pending' | 'approved' | 'rejected' | 'received';
-  notes?: string | null;
+  notes?: string | null | undefined;
   requested_by: string;
-  requested_by_email?: string | null;
-  approved_by?: string | null;
-  approved_at?: string | null;
-  received_at?: string | null;
+  requested_by_email?: string | null | undefined;
+  approved_by?: string | null | undefined;
+  approved_at?: string | null | undefined;
+  received_at?: string | null | undefined;
   created_at: string;
   updated_at: string;
   // Joined fields
   product?: {
     name: string;
     sku: string;
-  };
+  } | undefined;
   location?: {
     name: string;
-  };
+  } | undefined;
 }
 
 export interface CreateOrderInput {
   product_id: string;
   location_id: string;
-  size_variant?: string;
+  size_variant?: string | undefined;
   quantity: number;
   unit_cost: number;
-  notes?: string;
+  notes?: string | undefined;
   requested_by: string;
-  requested_by_email?: string;
+  requested_by_email?: string | undefined;
 }
 
 /**
@@ -81,9 +82,9 @@ export const createInventoryOrder = async (input: CreateOrderInput): Promise<Inv
  * Get all inventory orders with optional filters
  */
 export const getInventoryOrders = async (filters?: {
-  status?: string;
-  requested_by?: string;
-  location_id?: string;
+  status?: string | undefined;
+  requested_by?: string | undefined;
+  location_id?: string | undefined;
 }): Promise<InventoryOrder[]> => {
   try {
     let query = supabase
@@ -263,13 +264,13 @@ export const rejectInventoryOrder = async (
   try {
     const { error } = await supabase
       .from('inventory_orders')
-      .update({
+      .update(loose({
         status: 'rejected',
         approved_by: rejectedBy,
         approved_at: new Date().toISOString(),
         notes: reason ? `Rejected: ${reason}` : undefined,
         updated_at: new Date().toISOString()
-      })
+      }))
       .eq('id', orderId)
       .eq('status', 'pending');
 

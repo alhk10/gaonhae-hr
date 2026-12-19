@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Payment Service
  * Handles all payment-related database operations for the Sales Module
@@ -16,20 +17,20 @@ export interface Payment {
   amount: number;
   payment_date: string;
   payment_method: 'cash' | 'bank_transfer' | 'credit_card' | 'cheque' | 'digital_wallet' | 'paynow' | 'credit';
-  reference_number?: string;
-  proof_of_payment_url?: string;
-  proof_scan_amount?: number | null;
+  reference_number?: string | undefined;
+  proof_of_payment_url?: string | undefined;
+  proof_scan_amount?: number | null | undefined;
   proof_scan_details?: any;
-  notes?: string;
-  processed_by?: string;
+  notes?: string | undefined;
+  processed_by?: string | undefined;
   created_at: string;
   updated_at: string;
-  created_by?: string;
-  updated_by?: string;
+  created_by?: string | undefined;
+  updated_by?: string | undefined;
   // Joined fields
-  invoice_number?: string;
-  student_name?: string;
-  invoice_total?: number;
+  invoice_number?: string | undefined;
+  student_name?: string | undefined;
+  invoice_total?: number | undefined;
 }
 
 export interface PaymentsResponse {
@@ -42,11 +43,11 @@ export interface CreatePaymentData {
   amount: number;
   payment_date: string;
   payment_method: Payment['payment_method'];
-  reference_number?: string;
-  proof_of_payment_url?: string;
-  notes?: string;
+  reference_number?: string | undefined;
+  proof_of_payment_url?: string | undefined;
+  notes?: string | undefined;
   /** Set for payments that need no proof check (student credit): saved as verified by this name. */
-  verified_by?: string;
+  verified_by?: string | undefined;
 }
 
 export interface PaymentStats {
@@ -210,7 +211,7 @@ export const createPayment = async (paymentData: CreatePaymentData): Promise<Pay
 
     const { data: paymentData2, error: paymentError } = await supabase
       .from('payments')
-      .insert([{
+      .insert([loose({
         payment_number: '',
         invoice_id: paymentData.invoice_id,
         amount: paymentData.amount,
@@ -220,7 +221,7 @@ export const createPayment = async (paymentData: CreatePaymentData): Promise<Pay
         proof_of_payment_url: paymentData.proof_of_payment_url,
         notes: paymentData.notes,
         ...(paymentData.verified_by ? { is_verified: true, verification_status: 'verified', verified_by: paymentData.verified_by, verified_at: new Date().toISOString() } : {}),
-      }])
+      })])
       .select(`
         *,
         invoices(
@@ -274,7 +275,7 @@ export const createPayment = async (paymentData: CreatePaymentData): Promise<Pay
 
         if (invoiceData) {
           await addOverpaymentCredit(
-            invoiceData.student_id,
+            invoiceData.student_id!,
             overpaymentAmount,
             payment.id,
             invoiceData.invoice_number
@@ -325,10 +326,10 @@ export const updatePayment = async (
   try {
     const { data, error } = await supabase
       .from('payments')
-      .update({
+      .update(loose({
         ...updates,
         updated_at: new Date().toISOString()
-      })
+      }))
       .eq('id', paymentId)
       .select(`
         *,
@@ -568,7 +569,7 @@ const generatePaymentNumber = async (): Promise<string> => {
 
   let nextNumber = 1;
   if (data && data.length > 0) {
-    const lastNumber = data[0].payment_number.replace(prefix, '');
+    const lastNumber = data[0]!.payment_number.replace(prefix, '');
     const parsed = parseInt(lastNumber);
     if (!isNaN(parsed)) {
       nextNumber = parsed + 1;

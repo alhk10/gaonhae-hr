@@ -33,7 +33,7 @@ import {
 import { useState } from 'react';
 
 interface InventoryOrderListProps {
-  showApprovalActions?: boolean;
+  showApprovalActions?: boolean | undefined;
 }
 
 const InventoryOrderList: React.FC<InventoryOrderListProps> = ({ 

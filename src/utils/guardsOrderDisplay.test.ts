@@ -26,7 +26,7 @@ assert.deepEqual(guardsOrderDisplayLines([{
 });
 assert.deepEqual(guardsOrderDisplayLines([
   { key: 'inv:line-2', label: 'Gaonhae White T-Shirt', qty: 1 },
-], null, {})[0].missing, ['Size']);
+], null, {})[0]!.missing, ['Size']);
 
 // A mixed cart does not hide its limited-edition lines behind invoice lines.
 assert.deepEqual(guardsOrderDisplayLines([
@@ -52,14 +52,14 @@ const packageLines = guardsOrderDisplayLines([{ key: 'adidas_set', label: 'Adida
 });
 assert.deepEqual(packageLines.map((line) => line.name), ['Adidas Chestguard', 'Adidas Headgear']);
 assert.deepEqual(packageLines.map((line) => line.quantity), [2, 2]);
-assert.equal(packageLines[0].size, 'Size 2');
-assert.equal(packageLines[1].color, 'Red');
+assert.equal(packageLines[0]!.size, 'Size 2');
+assert.equal(packageLines[1]!.color, 'Red');
 assert.deepEqual(packageLines.map((line) => line.missing), [[], []]);
 
 // Missing package choices are explicit, including groin-guard gender.
 const incomplete = guardsOrderDisplayLines([{ key: 'adidas_set', label: 'Adidas Set', qty: 1 }], null, {});
-assert.deepEqual(incomplete[0].missing, ['Size']);
-assert.deepEqual(incomplete[1].missing, ['Size', 'Colour']);
+assert.deepEqual(incomplete[0]!.missing, ['Size']);
+assert.deepEqual(incomplete[1]!.missing, ['Size', 'Colour']);
 const groin = guardsOrderDisplayLines([{ key: 'gaonhae_set', label: 'Guard Set', qty: 1 }], null, {})
   .find((line) => line.name === 'Gaonhae Groin Guard');
 assert.deepEqual(groin?.missing, ['Size', 'Gender']);

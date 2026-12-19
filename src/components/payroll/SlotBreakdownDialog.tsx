@@ -15,12 +15,12 @@ export interface SlotBreakdownItem {
   branchName: string;
   pay: number;
   hasAttendance: boolean;
-  checkIn?: string | null;
-  checkOut?: string | null;
-  hoursWorked?: number | null;
-  attendanceId?: number | null;
-  expectedHours?: number | null;
-  fullSlotRate?: number | null;
+  checkIn?: string | null | undefined;
+  checkOut?: string | null | undefined;
+  hoursWorked?: number | null | undefined;
+  attendanceId?: number | null | undefined;
+  expectedHours?: number | null | undefined;
+  fullSlotRate?: number | null | undefined;
 }
 
 const formatTime = (time: string | null | undefined): string => {
@@ -28,7 +28,7 @@ const formatTime = (time: string | null | undefined): string => {
   // Time is in HH:MM:SS format
   const parts = time.split(':');
   if (parts.length >= 2) {
-    const hours = parseInt(parts[0], 10);
+    const hours = parseInt(parts[0]!, 10);
     const minutes = parts[1];
     const ampm = hours >= 12 ? 'PM' : 'AM';
     const displayHours = hours % 12 || 12;
@@ -62,7 +62,7 @@ const calculateHoursWorked = (checkIn: string | null, checkOut: string | null): 
   
   const parseTime = (time: string): number => {
     const parts = time.split(':');
-    return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+    return parseInt(parts[0]!) * 60 + parseInt(parts[1]!);
   };
   
   const inMinutes = parseTime(checkIn);
@@ -81,11 +81,11 @@ interface SlotBreakdownDialogProps {
   breakdown: SlotBreakdownItem[];
   totalPay: number;
   totalSlots: number;
-  fullSlotRate?: number;
-  rateBreakdown?: Array<{ item: string; amount: number }>;
-  milestoneBonus?: number;
-  milestoneBonusThreshold?: number;
-  onUpdate?: () => void;
+  fullSlotRate?: number | undefined;
+  rateBreakdown?: Array<{ item: string; amount: number }> | undefined;
+  milestoneBonus?: number | undefined;
+  milestoneBonusThreshold?: number | undefined;
+  onUpdate?: (() => void) | undefined;
 }
 
 export function SlotBreakdownDialog({
@@ -114,7 +114,7 @@ export function SlotBreakdownDialog({
       if (!time) return '';
       const parts = time.split(':');
       if (parts.length >= 2) {
-        return `${parts[0].padStart(2, '0')}:${parts[1]}`;
+        return `${parts[0]!.padStart(2, '0')}:${parts[1]}`;
       }
       return '';
     };

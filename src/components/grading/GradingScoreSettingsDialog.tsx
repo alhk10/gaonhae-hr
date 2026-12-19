@@ -10,7 +10,7 @@ import { X } from 'lucide-react';
 
 export interface BranchScoreSettings { extra_fields: string[]; hide_body_metrics: boolean; print_scorecard: boolean }
 
-const BranchRow: React.FC<{ branch: { id: string; name: string }; settings?: BranchScoreSettings; onChanged: () => void; partnerPaid: boolean; onPartnerChanged: () => void }> = ({ branch, settings, onChanged, partnerPaid, onPartnerChanged }) => {
+const BranchRow: React.FC<{ branch: { id: string; name: string }; settings?: BranchScoreSettings | undefined; onChanged: () => void; partnerPaid: boolean; onPartnerChanged: () => void }> = ({ branch, settings, onChanged, partnerPaid, onPartnerChanged }) => {
   const setPartner = async (v: boolean) => {
     const { error } = await (supabase.rpc as any)('access_branch_term_fees_external_set', {
       p_password: sessionStorage.getItem('access_pw_v1') || '', p_branch_id: branch.id, p_value: v,

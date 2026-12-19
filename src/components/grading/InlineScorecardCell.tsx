@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * InlineScorecardCell
  *
@@ -68,12 +69,12 @@ export const InlineScorecardCell: React.FC<Props> = ({ registrationId, label, sc
 
       // Auto-recompute the result unless the examiner has manually overridden it.
       if (!(row as any)?.result_manual_override) {
-        updates.result = computeAutoResult(arr);
+        updates["result"] = computeAutoResult(arr);
       }
 
       const { error: updErr } = await supabase
         .from('grading_registrations')
-        .update(updates)
+        .update(loose(updates))
         .eq('id', registrationId);
       if (updErr) throw updErr;
       lastSaved.current = next;

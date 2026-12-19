@@ -21,7 +21,7 @@ interface SetPinDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   employeeId: string;
-  onPinSet?: () => void;
+  onPinSet?: (() => void) | undefined;
 }
 
 export const SetPinDialog = ({

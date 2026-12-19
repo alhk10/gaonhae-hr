@@ -25,11 +25,11 @@ interface BulkActionsProps {
   employees: EmployeeProfile[];
   selectedEmployees: Set<string>;
   onSelectionChange: (selectedIds: Set<string>) => void;
-  onBulkDelete?: (employeeIds: string[]) => void;
-  onBulkExport?: (employeeIds: string[]) => void;
-  onBulkEmail?: (employeeIds: string[]) => void;
-  onBulkStatusChange?: (employeeIds: string[], status: 'active' | 'inactive') => void;
-  isSuperAdmin?: boolean;
+  onBulkDelete?: ((employeeIds: string[]) => void) | undefined;
+  onBulkExport?: ((employeeIds: string[]) => void) | undefined;
+  onBulkEmail?: ((employeeIds: string[]) => void) | undefined;
+  onBulkStatusChange?: ((employeeIds: string[], status: 'active' | 'inactive') => void) | undefined;
+  isSuperAdmin?: boolean | undefined;
 }
 
 const BulkActions: React.FC<BulkActionsProps> = ({

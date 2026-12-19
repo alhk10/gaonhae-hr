@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Invoice Template Service
  * Handles CRUD operations for invoice templates
@@ -7,66 +8,66 @@ import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
 
 export interface TemplateItem {
-  category_id?: string;
-  product_id?: string;
-  quantity?: number;
-  unit_price?: number;
-  description?: string;
+  category_id?: string | undefined;
+  product_id?: string | undefined;
+  quantity?: number | undefined;
+  unit_price?: number | undefined;
+  description?: string | undefined;
 }
 
 export interface InvoiceTemplate {
   id: string;
   name: string;
-  description?: string;
+  description?: string | undefined;
   default_payment_terms_days: number;
-  default_notes?: string;
-  default_internal_notes?: string;
-  footer_text?: string;
+  default_notes?: string | undefined;
+  default_internal_notes?: string | undefined;
+  footer_text?: string | undefined;
   template_items: TemplateItem[];
   is_active: boolean;
-  branch_id?: string;
-  country?: string;
-  paynow_qr_url?: string | null;
-  logo_url?: string;
-  letterhead_url?: string;
-  bank_transfer_info?: string | null;
-  created_by?: string;
-  updated_by?: string;
+  branch_id?: string | undefined;
+  country?: string | undefined;
+  paynow_qr_url?: string | null | undefined;
+  logo_url?: string | undefined;
+  letterhead_url?: string | undefined;
+  bank_transfer_info?: string | null | undefined;
+  created_by?: string | undefined;
+  updated_by?: string | undefined;
   created_at: string;
   updated_at: string;
 }
 
 export interface CreateTemplateData {
   name: string;
-  description?: string;
-  default_payment_terms_days?: number;
-  default_notes?: string;
-  default_internal_notes?: string;
-  footer_text?: string;
-  template_items?: TemplateItem[];
-  branch_id?: string;
-  country?: string;
-  paynow_qr_url?: string | null;
-  logo_url?: string;
-  letterhead_url?: string;
-  bank_transfer_info?: string | null;
+  description?: string | undefined;
+  default_payment_terms_days?: number | undefined;
+  default_notes?: string | undefined;
+  default_internal_notes?: string | undefined;
+  footer_text?: string | undefined;
+  template_items?: TemplateItem[] | undefined;
+  branch_id?: string | undefined;
+  country?: string | undefined;
+  paynow_qr_url?: string | null | undefined;
+  logo_url?: string | undefined;
+  letterhead_url?: string | undefined;
+  bank_transfer_info?: string | null | undefined;
 }
 
 export interface UpdateTemplateData {
-  name?: string;
-  description?: string;
-  default_payment_terms_days?: number;
-  default_notes?: string;
-  default_internal_notes?: string;
-  footer_text?: string;
-  template_items?: TemplateItem[];
-  is_active?: boolean;
-  branch_id?: string;
-  country?: string;
-  paynow_qr_url?: string | null;
-  logo_url?: string;
-  letterhead_url?: string;
-  bank_transfer_info?: string | null;
+  name?: string | undefined;
+  description?: string | undefined;
+  default_payment_terms_days?: number | undefined;
+  default_notes?: string | undefined;
+  default_internal_notes?: string | undefined;
+  footer_text?: string | undefined;
+  template_items?: TemplateItem[] | undefined;
+  is_active?: boolean | undefined;
+  branch_id?: string | undefined;
+  country?: string | undefined;
+  paynow_qr_url?: string | null | undefined;
+  logo_url?: string | undefined;
+  letterhead_url?: string | undefined;
+  bank_transfer_info?: string | null | undefined;
 }
 
 /**
@@ -135,7 +136,7 @@ export const createInvoiceTemplate = async (templateData: CreateTemplateData): P
   try {
     const { data, error } = await supabase
       .from('invoice_templates')
-      .insert([{
+      .insert([loose({
         name: templateData.name,
         description: templateData.description,
         default_payment_terms_days: templateData.default_payment_terms_days || 30,
@@ -150,7 +151,7 @@ export const createInvoiceTemplate = async (templateData: CreateTemplateData): P
         logo_url: templateData.logo_url,
         letterhead_url: templateData.letterhead_url,
         is_active: true
-      }])
+      })])
       .select()
       .single();
 
@@ -183,12 +184,12 @@ export const updateInvoiceTemplate = async (
     };
     
     if (updates.template_items) {
-      updatePayload.template_items = JSON.parse(JSON.stringify(updates.template_items));
+      updatePayload["template_items"] = JSON.parse(JSON.stringify(updates.template_items));
     }
 
     const { data, error } = await supabase
       .from('invoice_templates')
-      .update(updatePayload)
+      .update(loose(updatePayload))
       .eq('id', templateId)
       .select()
       .single();

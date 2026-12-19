@@ -17,11 +17,11 @@ interface ClassScheduleSelectorProps {
   selectedSlots: string[]; // Format: "classId_YYYY-MM-DD"
   onSlotsChange: (slots: string[]) => void;
   term: Term;
-  lessonsPerWeek?: number; // Max lessons allowed per week (from product config)
-  allowedClassTypes?: string[]; // Filter to only show these class types
-  allowedDays?: string[]; // Filter to only show these days (e.g., ["Monday", "Tuesday"])
-  studentAllowedClassTypes?: string[]; // Student-level age exception overrides
-  classesLoader?: () => Promise<any[]>; // Override for password-only /access sessions
+  lessonsPerWeek?: number | undefined; // Max lessons allowed per week (from product config)
+  allowedClassTypes?: string[] | undefined; // Filter to only show these class types
+  allowedDays?: string[] | undefined; // Filter to only show these days (e.g., ["Monday", "Tuesday"])
+  studentAllowedClassTypes?: string[] | undefined; // Student-level age exception overrides
+  classesLoader?: (() => Promise<any[]>) | undefined; // Override for password-only /access sessions
 }
 
 const WEEKDAYS = [

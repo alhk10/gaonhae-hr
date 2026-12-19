@@ -17,7 +17,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { commonNationalities, commonLanguages } from '@/constants/studentOptions';
 import { relationshipOptions, trainingGoalOptions } from '@/constants/formOptions';
 import { getDefaultBeltForNewStudent } from '@/constants/beltLevels';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { matchStudentByIdentity, type MatchedStudent } from '@/services/publicChatService';
 import { formatDate } from '@/utils/dateFormat';
 import {
@@ -167,7 +167,7 @@ const StudentRegistration = () => {
     const canvas = canvasRef.current!;
     const rect = canvas.getBoundingClientRect();
     if ('touches' in e) {
-      return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
+      return { x: e.touches[0]!.clientX - rect.left, y: e.touches[0]!.clientY - rect.top };
     }
     return { x: e.nativeEvent.offsetX, y: e.nativeEvent.offsetY };
   };

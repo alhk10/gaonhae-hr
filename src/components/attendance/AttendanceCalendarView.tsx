@@ -123,8 +123,8 @@ const AttendanceCalendarView = () => {
     const [inHours, inMinutes] = checkIn.split(':').map(Number);
     const [outHours, outMinutes] = checkOut.split(':').map(Number);
     
-    const inTime = inHours * 60 + inMinutes;
-    const outTime = outHours * 60 + outMinutes;
+    const inTime = inHours! * 60 + inMinutes!;
+    const outTime = outHours! * 60 + outMinutes!;
     
     if (outTime <= inTime) return 0;
     
@@ -134,7 +134,7 @@ const AttendanceCalendarView = () => {
   const determineStatus = (checkIn: string): string => {
     if (!checkIn) return 'Absent';
     const [hours, minutes] = checkIn.split(':').map(Number);
-    const checkInMinutes = hours * 60 + minutes;
+    const checkInMinutes = hours! * 60 + minutes!;
     const nineAM = 9 * 60; // 9:00 AM in minutes
     
     return checkInMinutes > nineAM ? 'Late' : 'Present';
@@ -151,7 +151,7 @@ const AttendanceCalendarView = () => {
       await updateAttendanceRecord(selectedRecord.id, {
         checkIn: formData.checkIn || null,
         checkOut: formData.checkOut || null,
-        location: formData.location || null,
+        location: (formData.location || null)!,
         hoursWorked,
         status
       });

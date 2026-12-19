@@ -32,10 +32,10 @@ const TIMES = Array.from({ length: 34 }, (_, i) => {
 });
 const hoursBetween = (a: string, b: string) => {
   const [ah, am] = a.split(':').map(Number); const [bh, bm] = b.split(':').map(Number);
-  return (bh * 60 + bm - ah * 60 - am) / 60;
+  return (bh! * 60 + bm! - ah! * 60 - am!) / 60;
 };
 
-interface Row { date?: Date; start: string; end: string }
+interface Row { date?: Date | undefined; start: string; end: string }
 
 const PublicStudioRental: React.FC = () => {
   const [branchId, setBranchId] = useState('');

@@ -3,12 +3,12 @@ import { Card } from '@/components/ui/card';
 import { Heart, MessageCircle, Send, Bookmark } from 'lucide-react';
 
 interface Props {
-  mediaUrl?: string | null;
-  mediaType?: 'image' | 'video' | null;
-  caption?: string;
-  cta?: string;
-  hashtags?: string[];
-  branchName?: string;
+  mediaUrl?: string | null | undefined;
+  mediaType?: 'image' | 'video' | null | undefined;
+  caption?: string | undefined;
+  cta?: string | undefined;
+  hashtags?: string[] | undefined;
+  branchName?: string | undefined;
 }
 
 export const InstagramPreview: React.FC<Props> = ({

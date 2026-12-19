@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import { EmployeeProfile, AdminAccessPermissions, EmployeePageAccessPermissions } from '@/types/employee';
 import { createSingleSupabaseAuthUser } from './bulkUserCreationService';
@@ -276,7 +277,7 @@ export const getCasualEmployees = async (): Promise<EmployeeProfile[]> => {
     logger.error('Error fetching page access:', pageAccessError);
   }
 
-  return employees?.map(emp => {
+  return loose(employees?.map(emp => {
     const pageAccess = pageAccessData?.find(pa => pa.employee_id === emp.id);
     
     return {
@@ -358,7 +359,7 @@ export const getCasualEmployees = async (): Promise<EmployeeProfile[]> => {
         socialMedia: false
       }
     };
-  }) || [];
+  }) || []);
 };
 
 export const getEmployeeById = async (id: string): Promise<EmployeeProfile | null> => {
@@ -433,14 +434,14 @@ export const getEmployeeById = async (id: string): Promise<EmployeeProfile | nul
       amount: Number(d.amount),
       type: (d.type || 'Fixed') as 'Fixed' | 'Percentage' | 'Manual'
     })) || [],
-    certificates: employee.certificates?.map(cert => ({
+    certificates: loose(employee.certificates?.map(cert => ({
       id: cert.id,
       name: cert.name,
       fileName: cert.file_name,
       uploadDate: cert.upload_date,
       fileSize: cert.file_size,
       fileType: cert.file_type
-    })) || [],
+    })) || []),
     adminAccess: employee.admin_access?.length > 0 ? {
       employees: employee.admin_access[0]?.employees || false,
       payroll: employee.admin_access[0]?.payroll || false,
@@ -670,7 +671,7 @@ export const updateEmployee = async (id: string, employeeData: any) => {
 
   const { data: employee, error } = await supabase
     .from('employees')
-    .update(updateData)
+    .update(loose(updateData))
     .eq('id', id)
     .select()
     .single();

@@ -12,9 +12,9 @@ import { formatDate } from '@/utils/dateFormat';
 
 interface PayrollHistoryActionsProps {
   record: PayrollRecord;
-  onLockToggle?: (recordId: string, isLocked: boolean) => Promise<void>;
-  onDelete?: (recordId: string) => Promise<void>;
-  onDownload?: (record: PayrollRecord) => void;
+  onLockToggle?: ((recordId: string, isLocked: boolean) => Promise<void>) | undefined;
+  onDelete?: ((recordId: string) => Promise<void>) | undefined;
+  onDownload?: ((record: PayrollRecord) => void) | undefined;
 }
 
 const PayrollHistoryActions: React.FC<PayrollHistoryActionsProps> = ({

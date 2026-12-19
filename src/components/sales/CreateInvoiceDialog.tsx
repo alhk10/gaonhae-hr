@@ -8,8 +8,8 @@ import InvoiceDialog from './InvoiceDialog';
 
 interface CreateInvoiceDialogProps {
   trigger: React.ReactNode;
-  onInvoiceCreated?: () => void;
-  branchId?: string;
+  onInvoiceCreated?: (() => void) | undefined;
+  branchId?: string | undefined;
 }
 
 const CreateInvoiceDialog: React.FC<CreateInvoiceDialogProps> = ({ trigger, onInvoiceCreated, branchId }) => {

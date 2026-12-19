@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage, PDFImage } from 'pdf-lib';
 import QRCode from 'qrcode';
 
@@ -100,14 +101,14 @@ function drawHalf(page: PDFPage, x0: number, halfW: number, H: number, items: Pr
   const innerW = halfW - m * 2;
   const title = 'GRADING VENUES';
   const ts = 20;
-  page.drawText(title, { x: x0 + (halfW - bold.widthOfTextAtSize(title, ts)) / 2, y: H - 46, size: ts, font: bold, color: COLORS[0] });
+  page.drawText(title, loose({ x: x0 + (halfW - bold.widthOfTextAtSize(title, ts)) / 2, y: H - 46, size: ts, font: bold, color: COLORS[0] }));
   const top = H - 64, bottom = 40;
   const cardH = (top - bottom) / items.length;
   const qrSize = Math.min(52, cardH * 0.3);
   items.forEach((it, i) => {
     const yTop = top - i * cardH;
     const color = COLORS[i % COLORS.length];
-    page.drawText(it.b.name.toUpperCase(), { x: x0 + m, y: yTop - 14, size: 11, font: bold, color });
+    page.drawText(it.b.name.toUpperCase(), loose({ x: x0 + m, y: yTop - 14, size: 11, font: bold, color }));
     const lines = wrap(it.b.address || '', reg, 7.5, innerW - qrSize - 10).slice(0, 3);
     lines.forEach((l, k) => page.drawText(l, { x: x0 + m, y: yTop - 26 - k * 9, size: 7.5, font: reg, color: rgb(0.2, 0.2, 0.2) }));
     page.drawImage(it.qr, { x: x0 + m + innerW - qrSize, y: yTop - qrSize - 2, width: qrSize, height: qrSize });
@@ -118,7 +119,7 @@ function drawHalf(page: PDFPage, x0: number, halfW: number, H: number, items: Pr
       const y = mapTop - mapH;
       if (it.map) page.drawImage(it.map, { x: x0 + m, y, width: innerW, height: mapH });
       else page.drawText('Scan the QR code for directions', { x: x0 + m + 10, y: y + mapH / 2, size: 9, font: reg, color: rgb(0.4, 0.4, 0.4) });
-      page.drawRectangle({ x: x0 + m, y, width: innerW, height: mapH, borderColor: color, borderWidth: 1 });
+      page.drawRectangle(loose({ x: x0 + m, y, width: innerW, height: mapH, borderColor: color, borderWidth: 1 }));
     }
   });
   const credit = 'Map data © OpenStreetMap contributors';
@@ -131,7 +132,7 @@ export async function buildGradingInfoSheet(branches: InfoSheetBranch[]): Promis
   const doc = await PDFDocument.create();
   const [front] = await doc.copyPages(src, [0]);
   doc.addPage(front);
-  const { width: W, height: H } = front.getSize();
+  const { width: W, height: H } = front!.getSize();
   const page = doc.addPage([W, H]);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const reg = await doc.embedFont(StandardFonts.Helvetica);

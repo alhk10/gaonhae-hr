@@ -22,10 +22,10 @@ export type AccessApprovalKind =
 
 interface Props {
   /** Show only these request kinds (one card per group in Approval Requests); all kinds when omitted. */
-  kinds?: AccessApprovalKind[];
-  title?: string;
+  kinds?: AccessApprovalKind[] | undefined;
+  title?: string | undefined;
   /** Reports every waiting request of every kind, for the Approval Requests total. */
-  onCount?: (n: number) => void;
+  onCount?: ((n: number) => void) | undefined;
 }
 
 const AccessExtraApprovals: React.FC<Props> = ({ kinds, title, onCount }) => {

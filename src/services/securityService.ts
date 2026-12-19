@@ -92,8 +92,8 @@ export const logSecurityEvent = async (params: {
   user_email: string;
   action: string;
   details?: any;
-  ip_address?: string;
-  user_agent?: string;
+  ip_address?: string | undefined;
+  user_agent?: string | undefined;
 }): Promise<void> => {
   logger.info('Logging security event', { action: params.action, email: params.user_email });
   

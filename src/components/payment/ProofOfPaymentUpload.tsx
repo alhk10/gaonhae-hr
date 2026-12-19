@@ -14,14 +14,14 @@ import { cn } from '@/lib/utils';
 interface ProofOfPaymentUploadProps {
   value: File | null;
   onChange: (file: File | null) => void;
-  required?: boolean;
-  acceptPdf?: boolean;
-  maxSizeMB?: number;
-  label?: string;
-  compact?: boolean;
-  disabled?: boolean;
-  className?: string;
-  labelClassName?: string;
+  required?: boolean | undefined;
+  acceptPdf?: boolean | undefined;
+  maxSizeMB?: number | undefined;
+  label?: string | undefined;
+  compact?: boolean | undefined;
+  disabled?: boolean | undefined;
+  className?: string | undefined;
+  labelClassName?: string | undefined;
 }
 
 const formatBytes = (bytes: number) => {
@@ -58,7 +58,8 @@ const ProofOfPaymentUpload: React.FC<ProofOfPaymentUploadProps> = ({
       return () => URL.revokeObjectURL(url);
     }
     setPreviewUrl(null);
-  }, [value]);
+  return undefined;
+}, [value]);
 
   const validateAndSet = useCallback(
     (file: File | null | undefined) => {
@@ -223,7 +224,7 @@ const ProofOfPaymentUpload: React.FC<ProofOfPaymentUploadProps> = ({
           onPaste={handlePaste}
           className={cn(
             'relative cursor-pointer rounded-md border-2 border-dashed text-center transition-colors',
-            'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+            'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
             compact ? 'p-3' : 'p-4 sm:p-6',
             isDragging
               ? 'border-primary bg-primary/5'

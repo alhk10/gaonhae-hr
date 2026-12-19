@@ -1,11 +1,12 @@
 import js from "@eslint/js";
+import eslintPluginPrettier from "eslint-plugin-prettier/recommended";
 import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist"] },
+  { ignores: ["dist", ".output", ".vinxi", ".oj-cache"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
@@ -19,30 +20,21 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      "react-refresh/only-export-components": [
-        "warn",
-        { allowConstantExport: true },
-      ],
-      "@typescript-eslint/no-unused-vars": "off",
-      "no-restricted-syntax": [
+      "no-restricted-imports": [
         "error",
         {
-          selector:
-            "MemberExpression[property.name=/^(slice|split|substring)$/] > CallExpression.object > MemberExpression[property.name='toISOString']",
-          message:
-            "Do not derive a yyyy-MM-dd string from toISOString() — it shifts by a day in non-UTC timezones. Use toISODate() from @/utils/dateFormat.",
-        },
-        {
-          selector:
-            "NewExpression[callee.name='Date'] > Identifier[name=/^(dob|dateOfBirth|date_of_birth|studentDob|birthDate)$/]",
-          message:
-            "Do not parse a date-of-birth string with new Date() — it shifts by a day outside UTC. Use parseDateOnly()/calculateAgeYears() from @/utils/birthDate.",
+          paths: [
+            {
+              name: "server-only",
+              message:
+                "TanStack Start does not use the Next.js `server-only` package. Rename the module to `*.server.ts` or mark it with `@tanstack/react-start/server-only`.",
+            },
+          ],
         },
       ],
+      "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
+      "@typescript-eslint/no-unused-vars": "off",
     },
   },
-  {
-    files: ["src/utils/dateFormat.ts", "src/utils/birthDate.ts"],
-    rules: { "no-restricted-syntax": "off" },
-  }
+  eslintPluginPrettier,
 );

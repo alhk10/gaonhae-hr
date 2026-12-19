@@ -15,7 +15,7 @@ import { getClaimTypes, type ClaimType } from '@/services/claimTypesService';
 interface Employee {
   id: string;
   name: string;
-  display_name?: string;
+  display_name?: string | undefined;
   type: string;
 }
 

@@ -22,10 +22,10 @@ export const createEditRequest = async (params: {
   requestType: 'cancel' | 'swap' | 'branch_change';
   requestedBy: string;
   reason: string;
-  newEmployeeId?: string;
-  newEmployeeName?: string;
-  newBranchId?: string;
-  newBranchName?: string;
+  newEmployeeId?: string | undefined;
+  newEmployeeName?: string | undefined;
+  newBranchId?: string | undefined;
+  newBranchName?: string | undefined;
 }): Promise<void> => {
   const { error } = await supabase
     .from('slot_booking_edit_requests' as any)
@@ -100,8 +100,8 @@ export const approveEditRequest = async (requestId: string, reviewedBy: string):
     const { error: swapError } = await supabase
       .from('slot_bookings_new')
       .update({
-        employee_id: req.new_employee_id,
-        employee_name: req.new_employee_name,
+        employee_id: req.new_employee_id!,
+        employee_name: req.new_employee_name!,
         notes: `Swapped via approved edit request: ${req.reason}`,
       })
       .eq('id', req.booking_id);
@@ -111,8 +111,8 @@ export const approveEditRequest = async (requestId: string, reviewedBy: string):
     const { error: branchError } = await supabase
       .from('slot_bookings_new')
       .update({
-        branch_id: req.new_branch_id,
-        branch_name: req.new_branch_name,
+        branch_id: req.new_branch_id!,
+        branch_name: req.new_branch_name!,
         notes: `Branch changed via approved edit request: ${req.reason}`,
       })
       .eq('id', req.booking_id);

@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Service for managing student profile update requests
  */
@@ -19,9 +20,9 @@ export interface StudentUpdateRequest {
 }
 
 export interface StudentUpdateRequestWithDetails extends StudentUpdateRequest {
-  student_name?: string;
-  student_email?: string;
-  reviewer_name?: string;
+  student_name?: string | undefined;
+  student_email?: string | undefined;
+  reviewer_name?: string | undefined;
 }
 
 /**
@@ -46,7 +47,7 @@ export const createUpdateRequest = async (
     throw new Error('Failed to submit update request');
   }
 
-  return data;
+  return loose(data);
 };
 
 /**
@@ -68,11 +69,11 @@ export const getPendingRequestsByBranch = async (branchId: string): Promise<Stud
     return [];
   }
 
-  return data?.map(item => ({
+  return loose(data?.map(item => ({
     ...item,
     student_name: `${(item.students as any)?.first_name || ''} ${(item.students as any)?.last_name || ''}`.trim(),
     student_email: (item.students as any)?.email
-  })) || [];
+  })) || []);
 };
 
 /**
@@ -93,11 +94,11 @@ export const getAllPendingRequests = async (): Promise<StudentUpdateRequestWithD
     return [];
   }
 
-  return data?.map(item => ({
+  return loose(data?.map(item => ({
     ...item,
     student_name: `${(item.students as any)?.first_name || ''} ${(item.students as any)?.last_name || ''}`.trim(),
     student_email: (item.students as any)?.email
-  })) || [];
+  })) || []);
 };
 
 /**
@@ -115,7 +116,7 @@ export const getStudentRequests = async (studentId: string): Promise<StudentUpda
     return [];
   }
 
-  return data || [];
+  return loose(data || []);
 };
 
 /**
@@ -148,7 +149,7 @@ export const approveRequest = async (
     
   const { error: updateError } = await supabase
     .from('students')
-    .update(changes)
+    .update(loose(changes))
     .eq('id', request.student_id);
 
   if (updateError) {

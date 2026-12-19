@@ -1,7 +1,7 @@
 type DetailLine = {
   id: string;
-  size_variant?: string | null;
-  color_variant?: string | null;
+  size_variant?: string | null | undefined;
+  color_variant?: string | null | undefined;
   metadata?: any;
 };
 
@@ -15,13 +15,13 @@ export function invoiceDetailChanges(original: DetailLine[], edited: DetailLine[
     const meta = line.metadata || {};
     const size = line.size_variant || '';
     const color = line.color_variant || meta.color_variant || meta.design || '';
-    if (size !== (old.size_variant || oldMeta.size || '')) change.size = size;
-    if (color !== (oldMeta.color_variant || oldMeta.design || '')) change.color = color;
+    if (size !== (old.size_variant || oldMeta.size || '')) change["size"] = size;
+    if (color !== (oldMeta.color_variant || oldMeta.design || '')) change["color"] = color;
     const term = meta.term_id || meta.term_ids?.[0];
     const oldTerm = oldMeta.term_id || oldMeta.term_ids?.[0];
-    if (term && term !== oldTerm) change.term_id = term;
-    if (meta.grading_slot_id && meta.grading_slot_id !== oldMeta.grading_slot_id) change.grading_slot_id = meta.grading_slot_id;
-    if (slots[line.id] && JSON.stringify(slots[line.id]) !== JSON.stringify(oldMeta.selected_class_slots || [])) change.class_slots = slots[line.id];
+    if (term && term !== oldTerm) change["term_id"] = term;
+    if (meta.grading_slot_id && meta.grading_slot_id !== oldMeta.grading_slot_id) change["grading_slot_id"] = meta.grading_slot_id;
+    if (slots[line.id] && JSON.stringify(slots[line.id]) !== JSON.stringify(oldMeta.selected_class_slots || [])) change["class_slots"] = slots[line.id];
     return Object.keys(change).length > 1 ? [change] : [];
   });
 }

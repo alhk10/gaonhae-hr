@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 
 import * as React from "react"
 import { CalendarIcon } from "lucide-react"
@@ -13,12 +14,12 @@ import {
 } from "@/components/ui/popover"
 
 interface DatePickerProps {
-  id?: string
-  onSelect?: (date: Date | undefined) => void
-  selected?: Date
-  disabled?: boolean
-  placeholder?: string
-  className?: string
+  id?: string | undefined
+  onSelect?: ((date: Date | undefined) => void) | undefined
+  selected?: Date | undefined
+  disabled?: boolean | undefined
+  placeholder?: string | undefined
+  className?: string | undefined
 }
 
 export function DatePicker({
@@ -49,8 +50,8 @@ export function DatePicker({
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar
           mode="single"
-          selected={selected}
-          onSelect={onSelect}
+          selected={loose(selected)}
+          onSelect={loose(onSelect)}
           initialFocus
           className={cn("p-3 pointer-events-auto")}
         />

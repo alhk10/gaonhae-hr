@@ -19,9 +19,9 @@ export interface GradingDefaultResult {
     | 'no_match'
     | 'all_stages_done';
   message: string;
-  nextStageNumber?: number;
-  completedInBand?: number;
-  totalInBand?: number;
+  nextStageNumber?: number | undefined;
+  completedInBand?: number | undefined;
+  totalInBand?: number | undefined;
 }
 
 const STAGE_BANDS: Record<string, { from: number; to: number; nextBelt: string }> = {
@@ -36,7 +36,7 @@ const STAGE_BANDS: Record<string, { from: number; to: number; nextBelt: string }
 const parseStageRange = (name: string): { from: number; to: number } | null => {
   const m = name.trim().match(/^stage\s+(\d+)(?:\s*-\s*(\d+))?/i);
   if (!m) return null;
-  const from = parseInt(m[1], 10);
+  const from = parseInt(m[1]!, 10);
   const to = m[2] ? parseInt(m[2], 10) : from;
   return { from, to: Math.max(from, to) };
 };
@@ -163,6 +163,6 @@ export const foundationStartLevel = (currentBelt: string | null, paidFromBelts: 
   let i = currentBelt ? FOUNDATION_ORDER.indexOf(currentBelt) : -1;
   if (i < 0) return currentBelt;
   const paid = new Set(paidFromBelts);
-  while (i < FOUNDATION_ORDER.length && paid.has(FOUNDATION_ORDER[i])) i++;
+  while (i < FOUNDATION_ORDER.length && paid.has(FOUNDATION_ORDER[i]!)) i++;
   return FOUNDATION_ORDER[i] ?? null;
 };

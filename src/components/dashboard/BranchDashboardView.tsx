@@ -27,7 +27,7 @@ const BranchDashboardView: React.FC = () => {
     if (availableBranches.length === 0) return;
     const isValid = selectedBranch && availableBranches.some(b => b.id === selectedBranch);
     if (!isValid && availableBranches.length === 1) {
-      setSelectedBranch(availableBranches[0].id);
+      setSelectedBranch(availableBranches[0]!.id);
     } else if (!isValid && selectedBranch) {
       setSelectedBranch('');
     }

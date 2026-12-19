@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
 import { toISODate } from '@/utils/dateFormat';
@@ -11,8 +12,8 @@ export interface Claim {
   date: string;
   status: 'Pending' | 'Approved' | 'Rejected';
   description: string;
-  receipt_url?: string;
-  branch_id?: string;
+  receipt_url?: string | undefined;
+  branch_id?: string | undefined;
 }
 
 // Partner claim types that should flow to Branch P&L
@@ -103,7 +104,7 @@ export const getEmployeeClaims = async (employeeId: string): Promise<Claim[]> =>
   }
 };
 
-export const createClaim = async (claim: Omit<Claim, 'id'> & { receipt_url?: string }, requireReceipt: boolean = true): Promise<void> => {
+export const createClaim = async (claim: Omit<Claim, 'id'> & { receipt_url?: string | undefined }, requireReceipt: boolean = true): Promise<void> => {
   try {
     logger.debug('Creating new claim', { claim });
 
@@ -147,18 +148,18 @@ export const createClaim = async (claim: Omit<Claim, 'id'> & { receipt_url?: str
 
 export const updateClaim = async (
   id: number,
-  updates: { type?: string; amount?: number; description?: string; date?: string }
+  updates: { type?: string | undefined; amount?: number | undefined; description?: string | undefined; date?: string | undefined }
 ): Promise<void> => {
   try {
     logger.debug('Updating claim', { id, updates });
     const { date, ...rest } = updates;
     const payload: Record<string, any> = { ...rest };
     if (date) {
-      payload.submitted_date = new Date(`${date}T00:00:00`).toISOString();
+      payload["submitted_date"] = new Date(`${date}T00:00:00`).toISOString();
     }
     const { error } = await supabase
       .from('claims')
-      .update(payload)
+      .update(loose(payload))
       .eq('id', id);
     if (error) throw error;
     logger.info('Claim updated successfully');

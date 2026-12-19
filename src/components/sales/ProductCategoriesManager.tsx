@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Product Categories Management Component
  * Manages product categories with CRUD operations
@@ -26,12 +27,12 @@ import { ProductCategoryDialog } from './ProductCategoryDialog';
 interface ProductCategory {
   id: string;
   name: string;
-  description?: string;
-  sort_order?: number;
+  description?: string | undefined;
+  sort_order?: number | undefined;
   is_active: boolean;
   created_at: string;
   updated_at: string;
-  product_count?: number;
+  product_count?: number | undefined;
 }
 
 const ProductCategoriesManager: React.FC = () => {
@@ -71,7 +72,7 @@ const ProductCategoriesManager: React.FC = () => {
           )
         : categoriesWithCount;
 
-      setCategories(filteredCategories);
+      setCategories(loose(filteredCategories));
     } catch (error) {
       console.error('Error loading categories:', error);
       toast.error('Failed to load categories');
@@ -227,7 +228,7 @@ const ProductCategoriesManager: React.FC = () => {
                           variant="outline"
                           size="sm"
                           onClick={() => handleDelete(category)}
-                          disabled={category.product_count && category.product_count > 0}
+                          disabled={loose(category.product_count && category.product_count > 0)}
                         >
                           <Trash2 className="w-3 h-3" />
                         </Button>

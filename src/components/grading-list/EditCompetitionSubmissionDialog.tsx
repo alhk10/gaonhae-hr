@@ -26,7 +26,7 @@ import { SignedImage } from '@/components/common/SignedMedia';
 interface Props {
   submissionId: string | null;
   onClose: () => void;
-  onSaved?: () => void;
+  onSaved?: (() => void) | undefined;
 }
 
 const POOMSAE_OPTIONS = [

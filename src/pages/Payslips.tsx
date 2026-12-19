@@ -20,18 +20,18 @@ import PayslipManagementContent from '@/components/payroll/PayslipManagementCont
 
 interface PayslipDisplayData extends PayrollData {
   month: string;
-  employeeType?: string;
+  employeeType?: string | undefined;
   slotBreakdown?: Array<{
     date: string;
     branchName: string;
     pay: number;
-    hasAttendance?: boolean;
-    checkIn?: string | null;
-    checkOut?: string | null;
-    hoursWorked?: number;
-  }>;
-  slotBookingPay?: number;
-  calculationMethod?: string;
+    hasAttendance?: boolean | undefined;
+    checkIn?: string | null | undefined;
+    checkOut?: string | null | undefined;
+    hoursWorked?: number | undefined;
+  }> | undefined;
+  slotBookingPay?: number | undefined;
+  calculationMethod?: string | undefined;
 }
 
 const PayslipsContent = () => {

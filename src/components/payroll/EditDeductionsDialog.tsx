@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -56,7 +57,7 @@ const EditDeductionsDialog = ({
         .order('name');
 
       if (error) throw error;
-      setSystemDeductions(data || []);
+      setSystemDeductions(loose(data || []));
     } catch (error) {
       console.error('Error loading system deductions:', error);
       toast.error('Failed to load system deductions');

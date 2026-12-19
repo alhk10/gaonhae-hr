@@ -212,7 +212,7 @@ const accessDecide = async (id: string, approve: boolean) => {
 };
 
 /** mode "access": same card for the all-branch /access password (the database refuses other passwords). */
-export const SubmissionEditApprovals: React.FC<{ mode?: 'superadmin' | 'access' }> = ({ mode = 'superadmin' }) => {
+export const SubmissionEditApprovals: React.FC<{ mode?: 'superadmin' | 'access' | undefined }> = ({ mode = 'superadmin' }) => {
   const qc = useQueryClient();
   const access = mode === 'access';
 
@@ -287,7 +287,7 @@ export const SubmissionEditApprovals: React.FC<{ mode?: 'superadmin' | 'access' 
           requests.map((r) => (
             <div key={r.id} className="rounded border p-2 space-y-1 text-xs" data-testid={`correction-request-${r.id}`}>
               <div className="flex flex-wrap items-center gap-1">
-                <Badge variant="outline" className="text-[10px]">{SOURCE_LABELS[r.source] ?? r.source}</Badge>
+                <Badge variant="outline" className="text-[10px]">{(SOURCE_LABELS as Record<string, string>)[r.source] ?? r.source}</Badge>
                 {(() => {
                   const ctx = ctxById.get(r.id);
                   return (

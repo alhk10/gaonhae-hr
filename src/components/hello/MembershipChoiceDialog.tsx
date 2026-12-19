@@ -3,13 +3,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/button';
 import { MEMBERSHIP_TIERS, type MembershipTier } from '@/utils/membership';
 
-export interface MembershipOption { tier: MembershipTier; price: number; product_id?: string; product_name?: string }
+export interface MembershipOption { tier: MembershipTier; price: number; product_id?: string | undefined; product_name?: string | undefined }
 
 interface Props {
   open: boolean;
   studentName: string;
-  options?: MembershipOption[];
-  saving?: boolean;
+  options?: MembershipOption[] | undefined;
+  saving?: boolean | undefined;
   onPick: (tier: MembershipTier) => void;
   onLater: () => void;
 }

@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /** Cents-exact check that the selected payments add up to the bank transfer. */
 export const toCents = (n: number) => Math.round(Number(n) * 100);
 export function selectionTotal(amounts: number[]): number {
@@ -28,7 +29,7 @@ export function exactCombos<T extends { amount: number }>(items: T[], target: nu
     if (out.length >= limit) return;
     if (sum === goal && pick.length > 1) { out.push([...pick]); return; }
     if (i >= list.length || sum > goal) return;
-    walk(i + 1, sum + toCents(list[i].amount), [...pick, list[i]]);
+    walk(i + 1, sum + toCents(list[i]!.amount), [...pick, list[i]!]);
     walk(i + 1, sum, pick);
   };
   walk(0, 0, []);

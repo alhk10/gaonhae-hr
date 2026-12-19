@@ -20,13 +20,13 @@ import { formatDate } from '@/utils/dateFormat';
 interface Props { open: boolean; onOpenChange: (o: boolean) => void }
 
 type Draft = {
-  id?: string; name: string; description: string; image_urls: string[]; sizes: string; designs: string;
+  id?: string | undefined; name: string; description: string; image_urls: string[]; sizes: string; designs: string;
   price: string; branch_ids: string[]; is_active: boolean; starts_on: string; ends_on: string; stock_limit: string;
 };
 const empty: Draft = { name: '', description: '', image_urls: [], sizes: 'XS, S, M, L, XL', designs: '', price: '', branch_ids: [], is_active: true, starts_on: '', ends_on: '', stock_limit: '' };
 const toList = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
 // Dates are typed DD/MM/YYYY and stored as ISO.
-const toIso = (s: string) => { const m = s.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : ''; };
+const toIso = (s: string) => { const m = s.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? `${m[3]}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}` : ''; };
 const fromIso = (s: string | null) => (s ? formatDate(s) : '');
 
 const LimitedEditionSettingsDialog: React.FC<Props> = ({ open, onOpenChange }) => {
@@ -69,7 +69,8 @@ const LimitedEditionSettingsDialog: React.FC<Props> = ({ open, onOpenChange }) =
       setDraft(null);
       refresh();
     } catch (e: any) { toast.error(e?.message || 'Save failed'); } finally { setSaving(false); }
-  };
+  return undefined;
+};
 
   const remove = async (r: LimitedEditionProduct) => {
     if (!confirm(`Delete ${r.name}? Past orders stay in the purchase list.`)) return;

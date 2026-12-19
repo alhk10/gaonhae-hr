@@ -33,9 +33,9 @@ interface Props {
   pending: DeleteKind | null;
   onOpenChange: (open: boolean) => void;
   onConfirm: (reason: string) => void;
-  loading?: boolean;
+  loading?: boolean | undefined;
   /** When true the action is only a request; a superadmin must approve it. */
-  requireApproval?: boolean;
+  requireApproval?: boolean | undefined;
 }
 
 const titleFor = (k: DeleteKind | null) => {

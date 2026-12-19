@@ -33,11 +33,11 @@ interface RefundAsCreditDialogProps {
   invoiceId: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onRefunded?: () => void;
+  onRefunded?: (() => void) | undefined;
   /** Optionally preselect a single line (used by the invoice dialog icon) */
-  initialItemId?: string | null;
+  initialItemId?: string | null | undefined;
   /** Public /access pages: read and submit through public RPCs */
-  publicMode?: boolean;
+  publicMode?: boolean | undefined;
 }
 
 const RefundAsCreditDialog: React.FC<RefundAsCreditDialogProps> = ({
@@ -111,7 +111,7 @@ const RefundAsCreditDialog: React.FC<RefundAsCreditDialogProps> = ({
 
   // Never more than what is left on the invoice.
   const selectedTotal = Math.min(
-    items.filter(i => selected.includes(i.id)).reduce((sum, i) => sum + lineRefundAmount(i), 0),
+    items.filter((i: any) => selected.includes(i.id)).reduce((sum: number, i: any) => sum + lineRefundAmount(i), 0),
     Math.max(0, Number(invoice?.total_amount || 0)),
   );
 

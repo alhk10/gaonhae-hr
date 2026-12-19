@@ -36,7 +36,8 @@ const ManualBankMatch: React.FC<{ txnId: string; receivedAt: string; remaining: 
     setBusy(false);
     if (error) return toast.error(error.message);
     setHits((data ?? []) as Hit[]);
-  };
+  return undefined;
+};
   const amounts = Object.values(sel);
   const total = Math.round(amounts.reduce((t, n) => t + (Number(n) || 0), 0) * 100) / 100;
   const ok = amounts.length > 0 && allocationFits(amounts, remaining);
@@ -58,7 +59,8 @@ const ManualBankMatch: React.FC<{ txnId: string; receivedAt: string; remaining: 
     const rem = Number(data?.remaining ?? 0);
     toast.success(rem > 0.004 ? `Allocated; ${sgd(rem)} still open` : 'Fully matched; payer remembered');
     setSel({}); setHits(null); onDone();
-  };
+  return undefined;
+};
 
   return (
     <div className="rounded border border-dashed p-2 space-y-2">

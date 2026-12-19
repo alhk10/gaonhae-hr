@@ -137,14 +137,15 @@ const PublicPerthComp: React.FC = () => {
         id: String(r.id), total: Number(r.total_amount), unit: Number(r.unit_price),
         matched: !!r.is_gaonhae_student, claimed: isGaonhae,
         name: `${first.trim()} ${last.trim()}`, club: effectiveClub.trim(), grade, email: email.trim(), phone: phone.trim(),
-        seminars: [...seminars], events: [...events], division: age ? ageDivision(age) : '',
+        seminars: [...seminars], events: [...events], division: (age ? ageDivision(age) : '')!,
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e: any) {
       toast.error(e?.message || 'Submission failed, please try again');
       loadAvail();
     } finally { setSubmitting(false); }
-  };
+  return undefined;
+};
 
   const [competitorsLoading, setCompetitorsLoading] = useState(false);
   const downloadCompetitorsPdf = async () => {
@@ -177,7 +178,7 @@ const PublicPerthComp: React.FC = () => {
         if (y > pageH - 40) { doc.addPage(); y = 14; }
         doc.setFont('helvetica', 'normal');
         const evFull = String(eventLabel(ev.code)); const evParts = evFull.split(/\s[–—-]\s/); const pattern = evParts.length > 1 ? evParts.slice(1).join(' – ') : evFull;
-        const gradePart = evParts.length > 1 ? evParts[0].replace(/(\d+)\s*&\s*(\d+)/, (m, a, b) => (Number(a) > Number(b) ? `${b} & ${a}` : m)) : '';
+        const gradePart = evParts.length > 1 ? evParts[0]!.replace(/(\d+)\s*&\s*(\d+)/, (m, a, b) => (Number(a) > Number(b) ? `${b} & ${a}` : m)) : '';
         const gOrd = (g: string) => (/^f/i.test(g || '') ? 0 : /^m/i.test(g || '') ? 1 : 2);
         const gName = (g: string) => (/^f/i.test(g || '') ? 'Female' : /^m/i.test(g || '') ? 'Male' : 'Gender not set');
         const groups = new Map<string, { d: string; g: string; grade: string; rank: number; list: any[] }>();
@@ -454,7 +455,8 @@ const PerthLogDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => vo
     setLoading(false);
     if (error) return toast.error('Incorrect password');
     setRows(((data as any[]) || []).map((r) => ({ ...r, comp_events: normalizeCompEvents(r.comp_events || []) })));
-  };
+  return undefined;
+};
 
   const removeRow = async (r: any) => {
     if (!window.confirm(`Permanently delete the registration for ${r.first_name} ${r.last_name}? This cannot be undone.`)) return;
@@ -462,7 +464,8 @@ const PerthLogDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => vo
     if (error) return toast.error(error.message?.includes('Invalid password') ? 'Incorrect password' : 'Delete failed');
     setRows((prev) => (prev || []).filter((x) => x.id !== r.id));
     toast.success('Registration deleted');
-  };
+  return undefined;
+};
 
   const [editing, setEditing] = useState<any | null>(null);
   const proofScanner = usePaymentProofScan();
@@ -481,7 +484,7 @@ const PerthLogDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => vo
   const counts = useMemo(() => {
     const c: Record<string, number> = { comp: 0 };
     SEMINARS.forEach((s) => (c[s.code] = 0));
-    (rows || []).forEach((r) => { if (r.comp_events?.length) c.comp++; r.seminars?.forEach((s: string) => (c[s] = (c[s] || 0) + 1)); });
+    (rows || []).forEach((r) => { if (r.comp_events?.length) c["comp"]!++; r.seminars?.forEach((s: string) => (c[s] = (c[s] || 0) + 1)); });
     return c;
   }, [rows]);
 
@@ -586,7 +589,7 @@ const PerthLogDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => vo
         ) : (
           <div className="space-y-3 text-xs">
             <div className="flex flex-wrap gap-2 items-center">
-              <span className="font-semibold">Competition {counts.comp}/100</span>
+              <span className="font-semibold">Competition {counts["comp"]}/100</span>
               {SEMINARS.map((s) => <span key={s.code}>{s.short} {counts[s.code]}/{s.cap}</span>)}
             </div>
             <div className="flex flex-wrap gap-2 items-center border-b pb-2">
@@ -683,7 +686,7 @@ const PerthEntryDialog: React.FC<{ pw: string; row: any; onClose: () => void; on
           <div><Label>Gender</Label><Select value={f.gender} onValueChange={(v) => set('gender', v)}><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
             <SelectContent><SelectItem value="male">Male</SelectItem><SelectItem value="female">Female</SelectItem></SelectContent></Select></div>
           <div><Label>Date of birth (DD/MM/YYYY)</Label><Input placeholder="DD/MM/YYYY" defaultValue={f.date_of_birth ? formatDate(f.date_of_birth) : ''}
-            onChange={(e) => { const m = e.target.value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); set('date_of_birth', m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : ''); }} /></div>
+            onChange={(e) => { const m = e.target.value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); set('date_of_birth', m ? `${m[3]}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}` : ''); }} /></div>
           <div><Label>Club</Label><Input value={f.club} onChange={(e) => set('club', e.target.value)} /></div>
           <div><Label>Grade</Label><Select value={f.grade} onValueChange={(v) => set('grade', v)}><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
             <SelectContent>{GRADES.map((g: any) => <SelectItem key={g.code ?? g.value} value={g.code ?? g.value}>{gradeLabel(g.code ?? g.value)}</SelectItem>)}</SelectContent></Select></div>

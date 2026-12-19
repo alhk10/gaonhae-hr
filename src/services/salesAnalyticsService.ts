@@ -282,10 +282,10 @@ const getStudentEnrollmentData = async (startDate: Date, endDate: Date): Promise
 
     Object.keys(monthlyEnrollments).sort().forEach(month => {
       const newStudents = monthlyEnrollments[month];
-      totalStudents += newStudents;
+      totalStudents += newStudents!;
       result.push({
         month,
-        newStudents,
+        newStudents: newStudents!,
         totalStudents
       });
     });
@@ -429,8 +429,8 @@ const getTopStudentsData = async (startDate: Date, endDate: Date): Promise<TopSt
       const studentName = `${student.first_name} ${student.last_name}`;
       const studentId = payment.invoices.student_id;
 
-      if (!studentData[studentId]) {
-        studentData[studentId] = {
+      if (!studentData[studentId!]) {
+        studentData[studentId!] = {
           totalSpent: 0,
           invoiceCount: 0,
           lastPayment: payment.payment_date,
@@ -438,11 +438,11 @@ const getTopStudentsData = async (startDate: Date, endDate: Date): Promise<TopSt
         };
       }
 
-      studentData[studentId].totalSpent += payment.amount;
-      studentData[studentId].invoiceCount += 1;
+      studentData[studentId!]!.totalSpent += payment.amount;
+      studentData[studentId!]!.invoiceCount += 1;
       
-      if (payment.payment_date > studentData[studentId].lastPayment) {
-        studentData[studentId].lastPayment = payment.payment_date;
+      if (payment.payment_date > studentData[studentId!]!.lastPayment) {
+        studentData[studentId!]!.lastPayment = payment.payment_date;
       }
     });
 

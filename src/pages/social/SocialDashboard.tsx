@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router-compat';
 import { Loader2, Plus, Clock, CheckCircle2, FileText } from 'lucide-react';
 import SocialLayout from '@/components/layout/SocialLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -129,7 +129,7 @@ const SocialDashboard = () => {
 
 const StatCard = ({
   label, value, icon: Icon, accent = '',
-}: { label: string; value: number; icon: any; accent?: string }) => (
+}: { label: string; value: number; icon: any; accent?: string | undefined }) => (
   <Card>
     <CardContent className="pt-6 flex items-center justify-between">
       <div>

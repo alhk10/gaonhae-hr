@@ -1,6 +1,6 @@
 /** One status selection for the staff competition screen and both print actions. */
 export type CompetitionStatusFilter = 'all' | 'pending' | 'paid' | 'rejected' | 'cancelled_refunded';
-type CompetitionStatuses = { paid_status?: string | null; status?: string | null; invoice_status?: string | null };
+type CompetitionStatuses = { paid_status?: string | null | undefined; status?: string | null | undefined; invoice_status?: string | null | undefined };
 const statusKey = (value?: string | null) => (value || '').trim().toLowerCase().replace(/[\s&-]+/g, '_');
 const cancelledStatuses = new Set(['cancelled', 'canceled', 'refunded', 'cancelled_refunded', 'cancelled_and_refunded', 'canceled_refunded']);
 export function competitionStatusMatches(row: CompetitionStatuses, filter: CompetitionStatusFilter): boolean {

@@ -34,19 +34,19 @@ interface ViewPayslipDialogProps {
 
 interface PayslipDisplayData extends PayrollData {
   month: string;
-  employeeType?: string;
+  employeeType?: string | undefined;
   slotBreakdown?: Array<{
     date: string;
     branchName: string;
     pay: number;
-    hasAttendance?: boolean;
-    checkIn?: string | null;
-    checkOut?: string | null;
-    hoursWorked?: number;
-    fullSlotRate?: number;
-    expectedHours?: number;
-  }>;
-  slotBookingPay?: number;
+    hasAttendance?: boolean | undefined;
+    checkIn?: string | null | undefined;
+    checkOut?: string | null | undefined;
+    hoursWorked?: number | undefined;
+    fullSlotRate?: number | undefined;
+    expectedHours?: number | undefined;
+  }> | undefined;
+  slotBookingPay?: number | undefined;
 }
 
 const ViewPayslipDialog: React.FC<ViewPayslipDialogProps> = ({
@@ -209,12 +209,12 @@ const ViewPayslipDialog: React.FC<ViewPayslipDialogProps> = ({
     
     // Try "yyyy-MM" format first
     if (/^\d{4}-\d{2}$/.test(monthStr)) {
-      payslipYear = parseInt(monthStr.split('-')[0], 10);
+      payslipYear = parseInt(monthStr.split('-')[0]!, 10);
     } else {
       // Try "Month Year" format (e.g., "January 2026")
       const parts = monthStr.split(' ');
       if (parts.length === 2) {
-        payslipYear = parseInt(parts[1], 10);
+        payslipYear = parseInt(parts[1]!, 10);
       }
     }
     
@@ -227,7 +227,7 @@ const ViewPayslipDialog: React.FC<ViewPayslipDialogProps> = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[85vh] overflow-hidden flex flex-col p-0">
-        <DialogHeader className="p-4 pb-2 border-b flex-shrink-0">
+        <DialogHeader className="p-4 pb-2 border-b shrink-0">
           <DialogTitle className="flex items-center gap-2">
             <FileText className="w-5 h-5" />
             My Payslips

@@ -11,13 +11,13 @@ export const MEMBERSHIP_TIERS: { tier: MembershipTier; label: string; price: num
 
 export interface HelloMembershipOffer {
   eligible: boolean;
-  needs_payment?: boolean;
-  paid?: boolean;
-  exempt?: boolean;
-  open_invoice_id?: string;
-  open_invoice_number?: string;
-  open_balance_due?: number;
-  options?: { tier: MembershipTier; price: number; product_id?: string; product_name?: string }[];
+  needs_payment?: boolean | undefined;
+  paid?: boolean | undefined;
+  exempt?: boolean | undefined;
+  open_invoice_id?: string | undefined;
+  open_invoice_number?: string | undefined;
+  open_balance_due?: number | undefined;
+  options?: { tier: MembershipTier; price: number; product_id?: string | undefined; product_name?: string | undefined }[] | undefined;
 }
 
 export type MembershipPaymentAction =
@@ -49,7 +49,7 @@ const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
  * GST-included, even when the rest of the cart has GST added on top.
  * `gstShown` is the GST added on top (what the breakdown lists); `gst` is all GST in the total.
  */
-export const helloCartTotals = (lines: { amount: number; gstIncluded?: boolean }[], rate: number, inclusive: boolean) => {
+export const helloCartTotals = (lines: { amount: number; gstIncluded?: boolean | undefined }[], rate: number, inclusive: boolean) => {
   const all = lines.reduce((s, l) => s + l.amount, 0);
   if (inclusive || rate <= 0) {
     const gst = rate > 0 ? taxRound(all - all / (1 + rate)) : 0;

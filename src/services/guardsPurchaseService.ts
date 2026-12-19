@@ -58,14 +58,14 @@ export interface GuardsCartItem {
   qty: number;
   unit_price_inc: number;
   /** Set for individual catalogue products (null for the bundled packages). */
-  product_id?: string | null;
+  product_id?: string | null | undefined;
   /** Variant requirements carried through so staff can pick sizes/colours later. */
-  requires_size?: boolean;
-  sizes?: string[];
-  requires_color?: boolean;
+  requires_size?: boolean | undefined;
+  sizes?: string[] | undefined;
+  requires_color?: boolean | undefined;
   /** Limited edition lines carry the chosen size/design directly. */
-  size?: string | null;
-  design?: string | null;
+  size?: string | null | undefined;
+  design?: string | null | undefined;
 }
 
 /** An item offered on /guards for a given branch. */
@@ -94,9 +94,9 @@ export interface GuardsBranchAdminItem {
   default_price: number;
   is_available: boolean;
   price_override: number | null;
-  min_age?: number | null;
-  max_age?: number | null;
-  allowed_belt_levels?: string[] | null;
+  min_age?: number | null | undefined;
+  max_age?: number | null | undefined;
+  allowed_belt_levels?: string[] | null | undefined;
 }
 
 /** Items available for purchase on the public page for a branch. */
@@ -205,13 +205,13 @@ export interface SubmitGuardsPurchaseInput {
   proof_file: File;
   is_singapore: boolean;
   /** Stable id per form attempt — retries with the same ref return the original row. */
-  client_ref?: string;
+  client_ref?: string | undefined;
 }
 
 export interface VariantSelection {
-  size?: string;
-  color?: string;
-  gender?: 'male' | 'female';
+  size?: string | undefined;
+  color?: string | undefined;
+  gender?: 'male' | 'female' | undefined;
 }
 
 export type VariantSelectionsMap = Record<string, VariantSelection>;
@@ -226,7 +226,7 @@ export interface GuardsPurchaseRow {
   last_name: string;
   date_of_birth: string | null;
   branch_id: string | null;
-  branch_name?: string | null;
+  branch_name?: string | null | undefined;
   gender: string | null;
   current_belt: string | null;
   email: string | null;
@@ -247,17 +247,17 @@ export interface GuardsPurchaseRow {
   variant_selections: VariantSelectionsMap | null;
   created_at: string;
   updated_at: string;
-  invoice_status?: string | null;
-  invoice_number?: string | null;
-  collected_signature_url?: string | null;
-  collected_items?: Record<string, { at: string; by: string | null }>;
-  has_signature?: boolean;
+  invoice_status?: string | null | undefined;
+  invoice_number?: string | null | undefined;
+  collected_signature_url?: string | null | undefined;
+  collected_items?: Record<string, { at: string; by: string | null }> | undefined;
+  has_signature?: boolean | undefined;
   /** The linked invoice has a payment waiting to be checked. */
-  invoice_payment_pending?: boolean | null;
+  invoice_payment_pending?: boolean | null | undefined;
   /** Linked invoice figures: total, payments recorded (rejected excluded) and balance still owed. */
-  invoice_total?: number | null;
-  invoice_paid?: number | null;
-  invoice_balance?: number | null;
+  invoice_total?: number | null | undefined;
+  invoice_paid?: number | null | undefined;
+  invoice_balance?: number | null | undefined;
 }
 
 export interface PurchaseComponentSpec {
@@ -265,7 +265,7 @@ export interface PurchaseComponentSpec {
   name: string;
   sizes: string[];
   colors: string[]; // empty array => no color choice required
-  genderChoice?: boolean; // when true, staff must pick male/female
+  genderChoice?: boolean | undefined; // when true, staff must pick male/female
 }
 
 /** Numeric size ranges for uniform products (used for legacy rows without stored sizes). */
@@ -540,7 +540,7 @@ export const setGuardsVariantSelections = async (
 
 export const setGuardsCollected = async (
   id: string, collected: boolean, by: string | null,
-  opts?: { collectedAt?: string | null; signatureUrl?: string | null; itemKeys?: string[] },
+  opts?: { collectedAt?: string | null | undefined; signatureUrl?: string | null | undefined; itemKeys?: string[] | undefined },
 ) : Promise<Partial<GuardsPurchaseRow>> => {
   const { data, error } = await supabase.rpc('public_collect_guards_items' as any, {
     p_id: id,
@@ -702,8 +702,8 @@ interface BuildLineItemsResult {
     description: string;
     quantity: number;
     unit_price: number;
-    size_variant?: string;
-    metadata?: Record<string, any>;
+    size_variant?: string | undefined;
+    metadata?: Record<string, any> | undefined;
   }>;
   /** Adjustment to apply so post-GST total matches collected price. */
   adjustment: number;
@@ -830,8 +830,8 @@ export const createInvoiceForPurchase = async (
     description: string;
     quantity: number;
     unit_price: number;
-    size_variant?: string;
-    metadata?: Record<string, any>;
+    size_variant?: string | undefined;
+    metadata?: Record<string, any> | undefined;
   }> = [];
   let totalAdjustment = 0;
   for (const ci of cart) {

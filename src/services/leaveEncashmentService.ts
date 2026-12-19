@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
 
@@ -120,7 +121,7 @@ export const calculateUnusedLeave = async (
     
     const result = data && data.length > 0 ? data[0] : null;
     logger.debug('Calculated unused leave', { employeeId, result });
-    return result;
+    return loose(result);
   } catch (error) {
     logger.error('Exception in calculateUnusedLeave', error);
     return null;
@@ -134,11 +135,11 @@ export const processLeaveEncashment = async (
   processedBy?: string
 ): Promise<string | null> => {
   try {
-    const { data, error } = await supabase.rpc('process_leave_encashment', {
+    const { data, error } = await supabase.rpc('process_leave_encashment', loose({
       p_employee_id: employeeId,
       p_year: year,
       p_processed_by: processedBy
-    });
+    }));
 
     if (error) {
       logger.error('Error processing leave encashment', error);

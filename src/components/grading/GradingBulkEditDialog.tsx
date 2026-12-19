@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * GradingBulkEditDialog
  * Shared bulk-edit dialog for grading registrations. Used by both:
@@ -46,7 +47,7 @@ interface Props {
   selectedTermId: string;
   termStarted: boolean;
   /** Query keys to invalidate after a successful save. */
-  invalidateKeys?: any[][];
+  invalidateKeys?: any[][] | undefined;
 }
 
 const RESULT_OPTIONS = [
@@ -104,12 +105,12 @@ const GradingBulkEditDialog: React.FC<Props> = ({
 
       for (const student of students) {
         const updates: Record<string, any> = {};
-        if (slotPayload !== undefined) updates.grading_slot_id = slotPayload;
+        if (slotPayload !== undefined) updates["grading_slot_id"] = slotPayload;
 
         // Result only applies to paid grading rows (mirrors per-row inline rule)
         if (resultMode === 'manual' && student.grading_paid === 'paid') {
-          updates.result = manualResultPayload;
-          updates.result_manual_override = manualResultPayload !== null;
+          updates["result"] = manualResultPayload;
+          updates["result_manual_override"] = manualResultPayload !== null;
         } else if (resultMode === 'auto' && student.grading_paid === 'paid') {
           // Pull current scorecard, recompute, clear override flag.
           if (student.registration_id) {
@@ -121,22 +122,22 @@ const GradingBulkEditDialog: React.FC<Props> = ({
             const rows: ScorecardRow[] = Array.isArray((reg as any)?.scorecard)
               ? ((reg as any).scorecard as any[]).map(r => ({ label: String(r?.label ?? ''), value: String(r?.value ?? '') }))
               : [];
-            updates.result = computeAutoResult(rows);
+            updates["result"] = computeAutoResult(rows);
           } else {
-            updates.result = null;
+            updates["result"] = null;
           }
-          updates.result_manual_override = false;
+          updates["result_manual_override"] = false;
         }
 
         // Lazy DB sync: if the term has started and the row has no result,
         // converge ready_for_grading to true on this save.
-        const finalResult = updates.result !== undefined ? updates.result : student.result;
+        const finalResult = updates["result"] !== undefined ? updates["result"] : student.result;
         if (
           termStarted &&
           !student.ready_for_grading &&
           !finalResult
         ) {
-          updates.ready_for_grading = true;
+          updates["ready_for_grading"] = true;
         }
 
         if (Object.keys(updates).length === 0) continue;
@@ -145,7 +146,7 @@ const GradingBulkEditDialog: React.FC<Props> = ({
           ops.push(
             supabase
               .from('grading_registrations')
-              .update(updates)
+              .update(loose(updates))
               .eq('id', student.registration_id)
               .then(({ error }) => { if (error) throw error; }) as Promise<any>
           );
@@ -161,10 +162,10 @@ const GradingBulkEditDialog: React.FC<Props> = ({
                 student_id: student.student_id,
                 current_belt: currentBelt,
                 target_belt: nextBelt,
-                grading_slot_id: updates.grading_slot_id ?? null,
-                ready_for_grading: updates.ready_for_grading ?? (termStarted && !updates.result),
-                result: updates.result ?? null,
-                result_manual_override: updates.result_manual_override ?? false,
+                grading_slot_id: updates["grading_slot_id"] ?? null,
+                ready_for_grading: updates["ready_for_grading"] ?? (termStarted && !updates["result"]),
+                result: updates["result"] ?? null,
+                result_manual_override: updates["result_manual_override"] ?? false,
                 term_id: selectedTermId || null,
               }])
               .then(({ error }) => { if (error) throw error; }) as Promise<any>

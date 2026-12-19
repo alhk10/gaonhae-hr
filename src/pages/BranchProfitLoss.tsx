@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import React, { useState, useEffect, useCallback } from 'react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
@@ -28,7 +29,7 @@ interface Branch {
 interface PartnerBranchShare {
   branch_id: string;
   share_percentage: number;
-  branch?: Branch;
+  branch?: Branch | undefined;
 }
 
 interface PLCategory {
@@ -40,7 +41,7 @@ interface PLCategory {
 }
 
 interface ProfitLossData {
-  id?: string;
+  id?: string | undefined;
   category: string;
   subcategory: string;
   description: string;
@@ -268,9 +269,9 @@ const BranchProfitLoss = () => {
                 // Auto-select first published report if available
                 if (publishedData.length > 0) {
                   const firstPublished = publishedData[0];
-                  setSelectedBranch(firstPublished.branch_id);
-                  setSelectedMonth(firstPublished.month.toString());
-                  setSelectedYear(firstPublished.year.toString());
+                  setSelectedBranch(firstPublished!.branch_id);
+                  setSelectedMonth(firstPublished!.month.toString());
+                  setSelectedYear(firstPublished!.year.toString());
                 }
               }
             }
@@ -428,12 +429,12 @@ const BranchProfitLoss = () => {
         // Publish
         const { error } = await supabase
           .from('published_pl_reports')
-          .insert({
+          .insert(loose({
             branch_id: selectedBranch,
             month: parseInt(selectedMonth),
             year: parseInt(selectedYear),
             published_by: user?.email
-          });
+          }));
 
         if (error) throw error;
         setIsPublished(true);
@@ -516,7 +517,7 @@ const BranchProfitLoss = () => {
 
       const { data: inserted, error: insertError } = await supabase
         .from('branch_profit_loss_entries')
-        .insert(newEntries)
+        .insert(loose(newEntries))
         .select();
 
       if (insertError) throw insertError;
@@ -586,12 +587,12 @@ const BranchProfitLoss = () => {
       
       const { data, error } = await supabase
         .from('pl_categories')
-        .insert({
+        .insert(loose({
           name: newCategoryName.trim(),
           type,
           default_cost_price: costPrice,
           created_by: user?.email
-        })
+        }))
         .select()
         .single();
       
@@ -665,11 +666,11 @@ const BranchProfitLoss = () => {
       
       const { error } = await supabase
         .from('pl_categories')
-        .update({
+        .update(loose({
           name: editingCategory.name.trim(),
           default_cost_price: costPrice,
           updated_by: user?.email
-        })
+        }))
         .eq('id', editingCategory.id);
       
       if (error) throw error;
@@ -715,7 +716,7 @@ const BranchProfitLoss = () => {
       for (const cat of reordered) {
         const { error } = await supabase
           .from('pl_categories')
-          .update({ sort_order: cat.sort_order, updated_by: user?.email })
+          .update(loose({ sort_order: cat.sort_order, updated_by: user?.email }))
           .eq('id', cat.id);
         if (error) throw error;
       }
@@ -796,7 +797,7 @@ const BranchProfitLoss = () => {
     .filter(item => item.type === 'revenue')
     .reduce((acc, item) => {
       if (!acc[item.category]) acc[item.category] = [];
-      acc[item.category].push(item);
+      acc[item.category]!.push(item);
       return acc;
     }, {} as Record<string, ProfitLossData[]>);
 
@@ -804,7 +805,7 @@ const BranchProfitLoss = () => {
     .filter(item => item.type === 'expense')
     .reduce((acc, item) => {
       if (!acc[item.category]) acc[item.category] = [];
-      acc[item.category].push(item);
+      acc[item.category]!.push(item);
       return acc;
     }, {} as Record<string, ProfitLossData[]>);
 
@@ -886,7 +887,7 @@ const BranchProfitLoss = () => {
     let xPos = margin;
     revenueHeaders.forEach((header, i) => {
       doc.text(header, xPos, yPos);
-      xPos += revColWidths[i];
+      xPos += revColWidths[i]!;
     });
     yPos += 4;
 
@@ -915,19 +916,19 @@ const BranchProfitLoss = () => {
       }
       xPos = margin;
       doc.text(item.subcategory.substring(0, 34), xPos, yPos);
-      xPos += revColWidths[0];
+      xPos += revColWidths[0]!;
       doc.text((item.description || '-').substring(0, 15), xPos, yPos);
-      xPos += revColWidths[1];
+      xPos += revColWidths[1]!;
       doc.text(item.cost_price ? formatCurrency(item.cost_price) : '-', xPos, yPos);
-      xPos += revColWidths[2];
+      xPos += revColWidths[2]!;
       doc.text(item.quantity.toString(), xPos, yPos);
-      xPos += revColWidths[3];
+      xPos += revColWidths[3]!;
       doc.text(item.sales_amount ? formatCurrency(item.sales_amount) : '-', xPos, yPos);
-      xPos += revColWidths[4];
+      xPos += revColWidths[4]!;
       doc.text(item.discount_percentage ? `${item.discount_percentage}%` : '-', xPos, yPos);
-      xPos += revColWidths[5];
+      xPos += revColWidths[5]!;
       doc.text(formatCurrency(item.amount), xPos, yPos);
-      xPos += revColWidths[6];
+      xPos += revColWidths[6]!;
       doc.text(formatCurrency(item.amount * item.share_percentage / 100), xPos, yPos);
       yPos += 4;
     });
@@ -959,7 +960,7 @@ const BranchProfitLoss = () => {
     xPos = margin;
     expenseHeaders.forEach((header, i) => {
       doc.text(header, xPos, yPos);
-      xPos += expColWidths[i];
+      xPos += expColWidths[i]!;
     });
     yPos += 4;
 
@@ -978,11 +979,11 @@ const BranchProfitLoss = () => {
       }
       xPos = margin;
       doc.text(item.subcategory.substring(0, 25), xPos, yPos);
-      xPos += expColWidths[0];
+      xPos += expColWidths[0]!;
       doc.text((item.description || '-').substring(0, 30), xPos, yPos);
-      xPos += expColWidths[1];
+      xPos += expColWidths[1]!;
       doc.text(formatCurrency(item.amount), xPos, yPos);
-      xPos += expColWidths[2];
+      xPos += expColWidths[2]!;
       doc.text(formatCurrency(item.amount * item.share_percentage / 100), xPos, yPos);
       yPos += 4;
     });
@@ -1002,7 +1003,7 @@ const BranchProfitLoss = () => {
     doc.setFontSize(11);
     doc.setFont('helvetica', 'bold');
     const profitColor = netProfit >= 0 ? [16, 185, 129] : [239, 68, 68];
-    doc.setTextColor(profitColor[0], profitColor[1], profitColor[2]);
+    doc.setTextColor(profitColor[0]!, profitColor[1]!, profitColor[2]!);
     doc.text(`Partner's Share of Net Profit: ${formatCurrency(netProfit)}`, margin, yPos);
     doc.setTextColor(0, 0, 0);
 
@@ -1058,7 +1059,7 @@ const BranchProfitLoss = () => {
       
       const { error } = await supabase
         .from('branch_profit_loss_entries')
-        .update({
+        .update(loose({
           category: editData.category,
           subcategory: editData.subcategory,
           description: editData.description,
@@ -1069,7 +1070,7 @@ const BranchProfitLoss = () => {
           amount: calculatedAmount,
           share_percentage: parseFloat(editData.share_percentage) || 100,
           updated_by: user?.email
-        })
+        }))
         .eq('id', editData.id);
 
       if (error) throw error;
@@ -1146,7 +1147,7 @@ const BranchProfitLoss = () => {
 
       const { data, error } = await supabase
         .from('branch_profit_loss_entries')
-        .insert(entryData)
+        .insert(loose(entryData))
         .select()
         .single();
 
@@ -1712,7 +1713,7 @@ const BranchProfitLoss = () => {
         </div>
 
         {/* Filters */}
-        <Card className="shadow-sm">
+        <Card className="shadow-xs">
           <CardContent className="p-4">
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex-1">

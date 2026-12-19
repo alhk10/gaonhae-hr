@@ -12,7 +12,7 @@ import InvoiceDetailDialog from '@/components/grading-list/InvoiceDetailDialog';
 import DeletionRefundDialog from '@/components/common/DeletionRefundDialog';
 
 /** Pending credit refunds + invoice deletions. Renders only for the all-branch password (RPC refuses others). */
-const PendingApprovalsList: React.FC<{ hideWhenEmpty?: boolean; onCount?: (n: number) => void }> = ({ hideWhenEmpty, onCount }) => {
+const PendingApprovalsList: React.FC<{ hideWhenEmpty?: boolean | undefined; onCount?: ((n: number) => void) | undefined }> = ({ hideWhenEmpty, onCount }) => {
   const qc = useQueryClient();
   const [profileId, setProfileId] = React.useState<string | null>(null);
   const [invoiceView, setInvoiceView] = React.useState<{ id: string; number: string } | null>(null);
@@ -25,7 +25,7 @@ const PendingApprovalsList: React.FC<{ hideWhenEmpty?: boolean; onCount?: (n: nu
     queryFn: async () => {
       const { data, error } = await (supabase as any).rpc('access_pending_approvals', { p_password: pw() });
       if (error) throw error;
-      return data as { refunds: any[]; deletions: any[]; edits?: any[]; item_refunds?: any[]; discounts?: any[] };
+      return data as { refunds: any[]; deletions: any[]; edits?: any[] | undefined; item_refunds?: any[] | undefined; discounts?: any[] | undefined };
     },
   });
   const waiting = data ? ['refunds', 'deletions', 'edits', 'item_refunds', 'discounts'].reduce((n, k) => n + ((data as any)[k]?.length || 0), 0) : 0;

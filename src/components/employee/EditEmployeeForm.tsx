@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -117,13 +118,13 @@ const EditEmployeeForm: React.FC<EditEmployeeFormProps> = ({ employee, onSave, o
   const [showAddAllowance, setShowAddAllowance] = useState(false);
   const [showAddDeduction, setShowAddDeduction] = useState(false);
 
-  const [branches, setBranches] = useState([]);
+  const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
     const loadBranches = async () => {
       try {
         const branchData = await getBranches();
-        setBranches(branchData);
+        setBranches(loose(branchData));
       } catch (error) {
         console.error('Error loading branches:', error);
       }

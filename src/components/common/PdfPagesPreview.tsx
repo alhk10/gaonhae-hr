@@ -14,7 +14,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 const withTimeout = <T,>(p: Promise<T>, ms: number) =>
   Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 
-export const PdfPagesPreview = ({ url, className }: { url: string; className?: string }) => {
+export const PdfPagesPreview = ({ url, className }: { url: string; className?: string | undefined }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -46,7 +46,7 @@ export const PdfPagesPreview = ({ url, className }: { url: string; className?: s
           canvas.height = vp.height;
           canvas.style.width = '100%';
           canvas.style.display = 'block';
-          canvas.className = 'mb-2 bg-background shadow-sm';
+          canvas.className = 'mb-2 bg-background shadow-xs';
           await withTimeout(page.render({ canvasContext: canvas.getContext('2d')!, viewport: vp }).promise, 10000);
           if (cancelled) return;
           box.appendChild(canvas);

@@ -53,18 +53,18 @@ const PASSWORDS = ['Hp97533488', 'Hp96706488', 'Hp89234866', 'Hp84944041', 'Hp84
 const SS_KEY = 'guards_list_unlocked_v1';
 
 interface PublicGuardsPurchaseListProps {
-  embedded?: boolean;
-  canDelete?: boolean;
+  embedded?: boolean | undefined;
+  canDelete?: boolean | undefined;
   /** Branch NAME to preselect (resolved to branch id internally). 'all' clears. */
-  initialBranchName?: string;
+  initialBranchName?: string | undefined;
   /** When set, the branch is fixed and the selector is disabled */
-  lockedBranchId?: string;
+  lockedBranchId?: string | undefined;
   /** 'no' = uncollected only, 'yes' = collected only */
-  initialCollectedFilter?: string;
-  initialStatusFilter?: string;
+  initialCollectedFilter?: string | undefined;
+  initialStatusFilter?: string | undefined;
   /** Bump to re-apply the initial filters above */
-  drillNonce?: number;
-  onRequestDelete?: (id: string, studentName: string) => void;
+  drillNonce?: number | undefined;
+  onRequestDelete?: ((id: string, studentName: string) => void) | undefined;
 }
 
 const PublicGuardsPurchaseList: React.FC<PublicGuardsPurchaseListProps> = ({ embedded = false, canDelete: canDeleteProp, initialBranchName, lockedBranchId, initialCollectedFilter, initialStatusFilter, drillNonce, onRequestDelete }) => {
@@ -105,7 +105,7 @@ const PublicGuardsPurchaseList: React.FC<PublicGuardsPurchaseListProps> = ({ emb
   const [refundInvoiceId, setRefundInvoiceId] = useState<string | null>(null);
   const [detailsRow, setDetailsRow] = useState<GuardsPurchaseRow | null>(null);
   const [profileId, setProfileId] = useState<string | null>(null);
-  const [invoiceView, setInvoiceView] = useState<{ id: string; number?: string | null } | null>(null);
+  const [invoiceView, setInvoiceView] = useState<{ id: string; number?: string | null | undefined } | null>(null);
   const canDelete = canDeleteProp ?? false;
   const { data: guardFlags } = useSubmissionFlags('guards');
 
@@ -343,7 +343,7 @@ const PublicGuardsPurchaseList: React.FC<PublicGuardsPurchaseListProps> = ({ emb
                       selections,
                     }) === 'blocked';
 
-                    const updateSelection = async (productId: string, patch: { size?: string; color?: string; gender?: 'male' | 'female' }) => {
+                    const updateSelection = async (productId: string, patch: { size?: string | undefined; color?: string | undefined; gender?: 'male' | 'female' | undefined }) => {
                       const next: VariantSelectionsMap = {
                         ...selections,
                         [productId]: { ...selections[productId], ...patch },

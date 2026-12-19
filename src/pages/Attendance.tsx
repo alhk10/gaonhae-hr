@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 
 import { useState, useEffect } from 'react';
 import { useSessionState } from '@/hooks/useSessionState';
@@ -78,7 +79,7 @@ const Attendance = () => {
       }));
 
       setAttendanceRecords(recordsWithEmployees);
-      setEmployees(employeesData);
+      setEmployees(loose(employeesData));
       console.log('📊 Loaded attendance records:', recordsWithEmployees.length);
       console.log('👥 Loaded employees:', employeesData.length);
     } catch (error) {

@@ -38,7 +38,7 @@ export async function downloadMediaBundle(
   if (files.length === 0) return;
 
   if (files.length === 1) {
-    triggerDownload(files[0].blob, files[0].name);
+    triggerDownload(files[0]!.blob, files[0]!.name);
     return;
   }
 

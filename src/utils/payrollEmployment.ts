@@ -6,7 +6,7 @@ import { formatPeriodForAPI } from './periodUtils';
  * (so the final month is still paid).
  */
 export function isEmployedInPeriod(
-  emp: { resignDate?: string | null } | null | undefined,
+  emp: { resignDate?: string | null | undefined } | null | undefined,
   period: string,
 ): boolean {
   if (!emp) return false;

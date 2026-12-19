@@ -19,7 +19,7 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   sourceBranch: CopyBranchOption | null;
   destinations: CopyBranchOption[];
-  actor?: string | null;
+  actor?: string | null | undefined;
   onCopied: () => void;
 }
 

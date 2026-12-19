@@ -4,8 +4,8 @@ import { earlyPaymentDiscountFor, siblingAmountFor } from '@/utils/schoolFeePlan
 export interface SplitCoverageLine {
   id: string;
   weeks: number;
-  coverageStart?: string | null;
-  label?: string;
+  coverageStart?: string | null | undefined;
+  label?: string | undefined;
 }
 
 const lineName = (line: SplitCoverageLine) => line.label || 'This class line';
@@ -27,7 +27,7 @@ export interface SplitCoverageResult {
   /** Resolved first and last teaching-week dates for every resolvable line. */
   starts: Record<string, string>;
   ends: Record<string, string>;
-  error?: string;
+  error?: string | undefined;
 }
 
 /**
@@ -77,12 +77,12 @@ export interface SplitDiscountLine {
 }
 
 export interface SplitDiscountOptions {
-  termWeeks?: number | null;
-  termStartDate?: string | null;
+  termWeeks?: number | null | undefined;
+  termStartDate?: string | null | undefined;
   /** Full sibling discount available to this student, or 0. */
-  siblingAmount?: number;
-  branch?: string | null;
-  now?: Date;
+  siblingAmount?: number | undefined;
+  branch?: string | null | undefined;
+  now?: Date | undefined;
 }
 
 export interface SplitDiscountAmounts {
@@ -106,7 +106,7 @@ export const splitTermDiscounts = (lines: SplitDiscountLine[], options: SplitDis
   const completesTerm = lines.length > 1 && !!termWeeks && combined >= termWeeks;
 
   if (completesTerm) {
-    result[lines[0].id] = {
+    result[lines[0]!.id] = {
       early: earlyPaymentDiscountFor(options.termStartDate, combined, termWeeks, options.now, options.branch || undefined),
       sibling: siblingAmountFor(combined, termWeeks, siblingFull),
     };

@@ -8,7 +8,7 @@ import { getActivePricingConfig, SlotPricingConfig } from '@/services/slotPricin
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface PricingSettingsTabProps {
-  onConfigChange?: (config: Partial<SlotPricingConfig>) => void;
+  onConfigChange?: ((config: Partial<SlotPricingConfig>) => void) | undefined;
 }
 
 const PricingSettingsTab: React.FC<PricingSettingsTabProps> = ({ onConfigChange }) => {

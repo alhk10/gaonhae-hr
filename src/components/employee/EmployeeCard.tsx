@@ -21,13 +21,13 @@ import { EmployeeProfile } from '@/types/employee';
 interface EmployeeCardProps {
   employee: EmployeeProfile;
   onView: (id: string) => void;
-  onEdit?: (id: string) => void;
-  onDelete?: (id: string, name: string) => void;
-  onResetPassword?: (name: string, email: string) => void;
-  showActions?: boolean;
-  isSuperAdmin?: boolean;
-  isSelected?: boolean;
-  onSelect?: (id: string, selected: boolean) => void;
+  onEdit?: ((id: string) => void) | undefined;
+  onDelete?: ((id: string, name: string) => void) | undefined;
+  onResetPassword?: ((name: string, email: string) => void) | undefined;
+  showActions?: boolean | undefined;
+  isSuperAdmin?: boolean | undefined;
+  isSelected?: boolean | undefined;
+  onSelect?: ((id: string, selected: boolean) => void) | undefined;
 }
 
 const EmployeeCard: React.FC<EmployeeCardProps> = ({
@@ -68,7 +68,7 @@ const EmployeeCard: React.FC<EmployeeCardProps> = ({
       <CardContent className="p-6">
         <div className="flex items-start space-x-4">
           {/* Avatar */}
-          <div className="flex-shrink-0">
+          <div className="shrink-0">
             <Avatar className="h-16 w-16">
               <AvatarImage src={employee.profilePhoto} alt={employee.display_name || employee.name} />
               <AvatarFallback className={`text-lg font-bold ${
@@ -104,7 +104,7 @@ const EmployeeCard: React.FC<EmployeeCardProps> = ({
                 </div>
                 {employee.position && (
                   <div className="flex items-center text-sm text-gray-600 mb-2">
-                    <Briefcase className="w-4 h-4 mr-2 flex-shrink-0" />
+                    <Briefcase className="w-4 h-4 mr-2 shrink-0" />
                     <span className="truncate">{employee.position}</span>
                   </div>
                 )}
@@ -115,46 +115,46 @@ const EmployeeCard: React.FC<EmployeeCardProps> = ({
             <div className="space-y-2 text-sm text-gray-600 mb-4">
               {employee.email && (
                 <div className="flex items-center space-x-2 min-w-0">
-                  <Mail className="w-4 h-4 flex-shrink-0 text-gray-400" />
+                  <Mail className="w-4 h-4 shrink-0 text-gray-400" />
                   <span className="truncate">{employee.email}</span>
                 </div>
               )}
               
               {employee.phone && (
                 <div className="flex items-center space-x-2 min-w-0">
-                  <Phone className="w-4 h-4 flex-shrink-0 text-gray-400" />
+                  <Phone className="w-4 h-4 shrink-0 text-gray-400" />
                   <span className="truncate">{employee.phone}</span>
                 </div>
               )}
               
               {employee.branch && (
                 <div className="flex items-center space-x-2 min-w-0">
-                  <MapPin className="w-4 h-4 flex-shrink-0 text-gray-400" />
+                  <MapPin className="w-4 h-4 shrink-0 text-gray-400" />
                   <span className="truncate">{employee.branch}</span>
                 </div>
               )}
 
               {employee.department && (
                 <div className="flex items-center space-x-2 min-w-0">
-                  <Building className="w-4 h-4 flex-shrink-0 text-gray-400" />
+                  <Building className="w-4 h-4 shrink-0 text-gray-400" />
                   <span className="truncate">{employee.department}</span>
                 </div>
               )}
 
               <div className="flex items-center space-x-2">
-                <CreditCard className="w-4 h-4 flex-shrink-0 text-gray-400" />
+                <CreditCard className="w-4 h-4 shrink-0 text-gray-400" />
                 <span>{getSalaryDisplay()}</span>
               </div>
 
               {employee.joinDate && (
                 <div className="flex items-center space-x-2">
-                  <Calendar className="w-4 h-4 flex-shrink-0 text-gray-400" />
+                  <Calendar className="w-4 h-4 shrink-0 text-gray-400" />
                   <span>Joined: {formatDate(new Date(employee.joinDate))}</span>
                 </div>
               )}
 
               <div className="flex items-center space-x-2">
-                <User className="w-4 h-4 flex-shrink-0 text-gray-400" />
+                <User className="w-4 h-4 shrink-0 text-gray-400" />
                 <span>ID: {employee.id}</span>
               </div>
             </div>

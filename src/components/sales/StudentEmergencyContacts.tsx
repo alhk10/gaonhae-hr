@@ -11,7 +11,7 @@ import { StudentEmergencyContact } from '@/services/studentService';
 
 interface StudentEmergencyContactsProps {
   contacts: StudentEmergencyContact[];
-  loading?: boolean;
+  loading?: boolean | undefined;
 }
 
 export const StudentEmergencyContacts: React.FC<StudentEmergencyContactsProps> = ({

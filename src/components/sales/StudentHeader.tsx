@@ -19,8 +19,8 @@ interface StudentHeaderProps {
     attendanceRate: number;
     activeSessions: number;
     outstandingBalance: number;
-    creditBalance?: number;
-  };
+    creditBalance?: number | undefined;
+  } | undefined;
 }
 
 export const StudentHeader: React.FC<StudentHeaderProps> = ({ student, stats }) => {

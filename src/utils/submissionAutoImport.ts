@@ -26,7 +26,7 @@ export const isBenignAutoImportError = (message?: string | null): boolean => {
 
 export interface AutoImportOutcome {
   imported: boolean;
-  error?: string;
+  error?: string | undefined;
 }
 
 /**

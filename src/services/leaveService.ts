@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
 import { toISODate } from '@/utils/dateFormat';
@@ -13,9 +14,9 @@ export interface LeaveRequest {
   status: 'Pending' | 'Approved' | 'Rejected';
   reason: string;
   appliedOn: string;
-  approvedBy?: string;
-  approvedOn?: string;
-  medicalCertificate?: string;
+  approvedBy?: string | undefined;
+  approvedOn?: string | undefined;
+  medicalCertificate?: string | undefined;
 }
 
 export const getAllLeaveRequests = async (): Promise<LeaveRequest[]> => {
@@ -79,7 +80,7 @@ export const addLeaveRequest = async (leave: Omit<LeaveRequest, 'id'>): Promise<
 
     const { error } = await supabase
       .from('leave_requests')
-      .insert([insertData]);
+      .insert([loose(insertData)]);
 
     if (error) {
       logger.error('Error inserting leave request:', error);

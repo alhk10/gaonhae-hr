@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 
 import { logger } from '@/utils/logger';
@@ -12,8 +13,8 @@ export type SlotBooking = {
   branchId: string;
   branchName: string;
   status: 'pending' | 'approved' | 'rejected' | 'cancelled';
-  notes?: string | null;
-  calculatedPay?: number; // Calculated pay for the slot (from November 2024 onwards)
+  notes?: string | null | undefined;
+  calculatedPay?: number | undefined; // Calculated pay for the slot (from November 2024 onwards)
 };
 
 export type Branch = {
@@ -101,7 +102,7 @@ export const getBranches = async (): Promise<Branch[]> => {
       return [];
     }
 
-    return data || [];
+    return loose(data || []);
   } catch (error) {
     logger.error('Error in getBranches', error);
     return [];
@@ -115,7 +116,7 @@ export const addSlotBooking = async (booking: {
   branchId: string;
   branchName: string;
   date: string;
-  status?: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  status?: 'pending' | 'approved' | 'rejected' | 'cancelled' | undefined;
 }): Promise<string> => {
   try {
     logger.info('Adding slot booking', { booking });
@@ -232,8 +233,8 @@ export const addAdminSlotBooking = async (booking: {
   branchId: string;
   branchName: string;
   date: string;
-  notes?: string;
-  allowRebook?: boolean;
+  notes?: string | undefined;
+  allowRebook?: boolean | undefined;
 }): Promise<string> => {
   try {
     logger.info('Adding admin slot booking', { booking });
@@ -326,11 +327,11 @@ export const forceBookJasonSlots = async (): Promise<{ success: boolean; booking
           date: date,
           notes: 'Emergency fix - Admin force booking for Jason Lu'
         });
-        result.bookings.push(bookingId);
+        result.bookings.push(loose(bookingId));
         logger.info(`Successfully force booked Jason Lu for ${date}`, { bookingId });
       } catch (error) {
-        const errorMsg = `Failed to book ${date}: ${error.message}`;
-        result.errors.push(errorMsg);
+        const errorMsg = `Failed to book ${date}: ${(error as Error).message}`;
+        result.errors.push(loose(errorMsg));
         logger.error(errorMsg);
         result.success = false;
       }
@@ -341,7 +342,7 @@ export const forceBookJasonSlots = async (): Promise<{ success: boolean; booking
   } catch (error) {
     logger.error('Error in forceBookJasonSlots', error);
     result.success = false;
-    result.errors.push(error.message);
+    result.errors.push(loose((error as Error).message));
     return result;
   }
 };
@@ -354,7 +355,7 @@ export const createEmergencyBooking = async (
   branchName: string,
   date: string,
   notes?: string
-): Promise<{ success: boolean; bookingId?: string; error?: string }> => {
+): Promise<{ success: boolean; bookingId?: string | undefined; error?: string | undefined }> => {
   try {
     logger.info(`Creating emergency booking for ${employeeName} at ${branchName} on ${date}`);
     
@@ -375,7 +376,7 @@ export const createEmergencyBooking = async (
       const existing = existingBookings[0];
       return { 
         success: false, 
-        error: `Employee already has a ${existing.status} booking for ${date} at ${existing.branch_name}` 
+        error: `Employee already has a ${existing!.status} booking for ${date} at ${existing!.branch_name}` 
       };
     }
 
@@ -465,7 +466,7 @@ export const updateBranchColors = async (): Promise<void> => {
 };
 
 // Function to verify if employee exists
-export const verifyEmployeeExists = async (employeeId: string): Promise<{ exists: boolean; employeeName?: string }> => {
+export const verifyEmployeeExists = async (employeeId: string): Promise<{ exists: boolean; employeeName?: string | undefined }> => {
   try {
     const { data, error } = await supabase
       .from('employees')
@@ -503,7 +504,7 @@ export const getAvailableSlotsForDate = async (date: string, branchId: string): 
     }
 
     // Handle null values as 0 slots
-    const totalSlots = configData[dayName] ?? 0;
+    const totalSlots = (configData as Record<string, any>)[dayName] ?? 0;
     logger.debug(`Total ${dayName} slots for ${branchId}`, { totalSlots });
 
     // Only count non-cancelled bookings
@@ -728,11 +729,11 @@ export const getEmployeeAttendanceStatus = async (
       return [];
     }
 
-    const attendanceStatus: EmployeeAttendanceStatus[] = (data || []).map(record => ({
+    const attendanceStatus: EmployeeAttendanceStatus[] = loose((data || []).map(record => ({
       employeeId: record.employee_id,
       date: record.date,
       hasClockedIn: !!record.check_in
-    }));
+    })));
 
     logger.debug('Employee attendance status fetched successfully');
     return attendanceStatus;

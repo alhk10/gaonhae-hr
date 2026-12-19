@@ -7,7 +7,7 @@
  */
 export interface RefundLineInput {
   unitPrice: number; quantity: number; taxRate: number; taxAmount: number; totalAmount: number;
-  customerLineTotal?: number | null; linkedDiscountTotal?: number; // linked discounts are negative
+  customerLineTotal?: number | null | undefined; linkedDiscountTotal?: number | undefined; // linked discounts are negative
 }
 const r2 = (n: number) => Math.round(n * 100) / 100;
 export function lineRefundGross(i: RefundLineInput): number {

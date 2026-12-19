@@ -12,7 +12,7 @@ interface Row { id: string; employee_name: string; branch_id: string; branch_nam
 const hm = (t: string | null) => (t ? t.slice(0, 5) : '—');
 
 /** Booked staff per day with clock times. Branch passwords see their branch; all-branch password sees all. */
-const StaffOnDutyCard: React.FC<{ branchId?: string | null }> = ({ branchId }) => {
+const StaffOnDutyCard: React.FC<{ branchId?: string | null | undefined }> = ({ branchId }) => {
   const [day, setDay] = React.useState(() => new Date());
   const [filter, setFilter] = React.useState('all');
   const iso = toISODate(day);

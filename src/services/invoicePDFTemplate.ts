@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import type { InvoiceTemplate } from '@/utils/invoicePDFGenerator';
 
@@ -19,5 +20,5 @@ export async function getInvoicePDFTemplate(country: string | null | undefined):
     .maybeSingle();
   if (error) throw new Error(`Could not load ${code} invoice template: ${error.message}`);
   if (!data) throw new Error(`No active ${code} invoice template is set up`);
-  return data;
+  return loose(data);
 }

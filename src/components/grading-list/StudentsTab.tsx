@@ -38,7 +38,7 @@ import {
 } from '@/services/studentDirectoryService';
 import { getPublicBranches } from '@/services/gradingPaymentSubmissionService';
 import { BELT_LEVELS_ARRAY } from '@/constants/beltLevels';
-const sortByName = <T extends { first_name?: string | null; last_name?: string | null; is_employee?: boolean | null }>(rows: T[]): T[] =>
+const sortByName = <T extends { first_name?: string | null | undefined; last_name?: string | null | undefined; is_employee?: boolean | null | undefined }>(rows: T[]): T[] =>
   [...rows].sort((a, b) => (Number(!!a.is_employee) - Number(!!b.is_employee)) ||
     [a.first_name, a.last_name].filter(Boolean).join(' ').localeCompare([b.first_name, b.last_name].filter(Boolean).join(' '), undefined, { sensitivity: 'base' }));
 import { Switch } from '@/components/ui/switch';
@@ -68,13 +68,13 @@ const BELT_OPTIONS = [...new Set(BELT_LEVELS_ARRAY)];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 interface Props {
-  canEdit?: boolean;
+  canEdit?: boolean | undefined;
   /** When set, the list is fixed to this branch and the selector is disabled */
-  lockedBranchId?: string;
+  lockedBranchId?: string | undefined;
   /** Drill-through from Summary: payment filter / branch applied when drillNonce changes */
-  initialPayFilter?: string;
-  initialBranchId?: string;
-  drillNonce?: number;
+  initialPayFilter?: string | undefined;
+  initialBranchId?: string | undefined;
+  drillNonce?: number | undefined;
 }
 
 const statusBadge = (s: string) => {

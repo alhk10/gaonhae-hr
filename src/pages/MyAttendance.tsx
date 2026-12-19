@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import React, { useState, useEffect } from 'react';
 import ResponsiveLayout from '@/components/layout/ResponsiveLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,16 +28,16 @@ interface AttendanceRecord {
   check_in: string | null;
   check_out: string | null;
   hours_worked: number | null;
-  location?: string;
-  clock_in_location?: string;
-  clock_out_location?: string;
+  location?: string | undefined;
+  clock_in_location?: string | undefined;
+  clock_out_location?: string | undefined;
 }
 
 interface ClockInOutRecord {
   status: 'clocked-in' | 'clocked-out';
-  clockIn?: string;
-  clockOut?: string;
-  location?: string;
+  clockIn?: string | undefined;
+  clockOut?: string | undefined;
+  location?: string | undefined;
 }
 
 const MyAttendance = () => {
@@ -152,7 +153,7 @@ const MyAttendance = () => {
         console.error('Error fetching attendance:', error);
         toast.error("Error loading attendance data. Please try again.");
       } else {
-        setAttendanceData(data || []);
+        setAttendanceData(loose(data || []));
       }
     } catch (error) {
       console.error('Error fetching attendance data:', error);
@@ -164,8 +165,8 @@ const MyAttendance = () => {
 
   const getNextMonth = (yearMonth: string) => {
     const [year, month] = yearMonth.split('-').map(Number);
-    const nextMonth = month === 12 ? 1 : month + 1;
-    const nextYear = month === 12 ? year + 1 : year;
+    const nextMonth = month === 12 ? 1 : month! + 1;
+    const nextYear = month === 12 ? year! + 1 : year;
     return `${nextYear}-${String(nextMonth).padStart(2, '0')}`;
   };
 

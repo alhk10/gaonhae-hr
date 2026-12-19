@@ -12,7 +12,7 @@ import { format } from 'date-fns';
 
 interface StudentAttendanceProps {
   attendance: StudentAttendanceType[];
-  loading?: boolean;
+  loading?: boolean | undefined;
 }
 
 export const StudentAttendance: React.FC<StudentAttendanceProps> = ({
@@ -42,10 +42,10 @@ export const StudentAttendance: React.FC<StudentAttendanceProps> = ({
       excused: { variant: "outline", className: "bg-blue-100 text-blue-800 border-blue-200" }
     };
 
-    const config = variants[status] || variants.present;
+    const config = variants[status] || variants["present"];
     
     return (
-      <Badge variant={config.variant} className={`${config.className} capitalize`}>
+      <Badge variant={config!.variant} className={`${config!.className} capitalize`}>
         {status}
       </Badge>
     );

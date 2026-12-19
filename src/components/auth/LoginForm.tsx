@@ -40,7 +40,7 @@ const LoginForm = () => {
     
     if (!validationResult.success) {
       const firstError = validationResult.error.errors[0];
-      setError(firstError.message);
+      setError(firstError!.message);
       return;
     }
     
@@ -148,7 +148,7 @@ const LoginForm = () => {
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
         <Card className="w-full max-w-md shadow-xl">
           <CardHeader className="text-center space-y-4">
-            <div className="mx-auto w-16 h-16 rounded-lg flex items-center justify-center overflow-hidden bg-white shadow-sm">
+            <div className="mx-auto w-16 h-16 rounded-lg flex items-center justify-center overflow-hidden bg-white shadow-xs">
               <img 
                 src="/images/logo-white-bg.jpg" 
                 alt="Gaonhae Taekwondo Logo"

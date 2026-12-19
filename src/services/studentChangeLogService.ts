@@ -22,10 +22,10 @@ export interface StudentChangeLog {
 export interface CreateChangeLogData {
   student_id: string;
   action: 'create' | 'update' | 'delete' | 'status_change';
-  field_name?: string;
-  old_value?: string;
-  new_value?: string;
-  changes?: Record<string, any>;
+  field_name?: string | undefined;
+  old_value?: string | undefined;
+  new_value?: string | undefined;
+  changes?: Record<string, any> | undefined;
 }
 
 /**
@@ -124,10 +124,10 @@ export const logStudentFieldChanges = async (
   }
 
   // Also check languages_spoken
-  const oldLangs = JSON.stringify(oldData.languages_spoken || []);
-  const newLangs = JSON.stringify(newData.languages_spoken || []);
+  const oldLangs = JSON.stringify(oldData["languages_spoken"] || []);
+  const newLangs = JSON.stringify(newData["languages_spoken"] || []);
   if (oldLangs !== newLangs) {
-    changes['languages_spoken'] = { old: oldData.languages_spoken, new: newData.languages_spoken };
+    changes['languages_spoken'] = { old: oldData["languages_spoken"], new: newData["languages_spoken"] };
   }
 
   if (Object.keys(changes).length > 0) {

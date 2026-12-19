@@ -37,11 +37,11 @@ import type { MatchSubject } from '@/utils/submissionMatchConfidence';
 import { isFutureDateOnly } from '@/utils/birthDate';
 
 /** Submitted identity used for the contradiction guard and match history. */
-const subjectOf = (s: { first_name?: string | null; last_name?: string | null; date_of_birth?: string | null; email?: string | null } | null | undefined): MatchSubject | null =>
+const subjectOf = (s: { first_name?: string | null | undefined; last_name?: string | null | undefined; date_of_birth?: string | null | undefined; email?: string | null | undefined } | null | undefined): MatchSubject | null =>
   s ? { name: `${s.first_name || ''} ${s.last_name || ''}`.trim(), dateOfBirth: s.date_of_birth || null, email: s.email || null } : null;
 
 interface Props {
-  branchId?: string;
+  branchId?: string | undefined;
 }
 
 const PublicCompetitionSubmissionApprovals: React.FC<Props> = ({ branchId }) => {

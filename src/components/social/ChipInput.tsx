@@ -6,8 +6,8 @@ import { Badge } from '@/components/ui/badge';
 interface ChipInputProps {
   value: string[];
   onChange: (next: string[]) => void;
-  placeholder?: string;
-  disabled?: boolean;
+  placeholder?: string | undefined;
+  disabled?: boolean | undefined;
 }
 
 const ChipInput = ({ value, onChange, placeholder, disabled }: ChipInputProps) => {
@@ -31,7 +31,7 @@ const ChipInput = ({ value, onChange, placeholder, disabled }: ChipInputProps) =
       e.preventDefault();
       add(draft);
     } else if (e.key === 'Backspace' && !draft && value.length) {
-      remove(value[value.length - 1]);
+      remove(value[value.length - 1]!);
     }
   };
 

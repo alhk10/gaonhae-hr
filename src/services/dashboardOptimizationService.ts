@@ -7,7 +7,7 @@ export interface DashboardStats {
   totalEmployees: number;
   pendingClaims: number;
   activeClaims: number;
-  approvedClaims?: number;
+  approvedClaims?: number | undefined;
 }
 
 export interface RecentClaim {

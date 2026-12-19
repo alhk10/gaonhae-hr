@@ -34,7 +34,7 @@ export const nextConversionTarget = (belt?: string | null): string | null => {
   return hit ? hit[0] : null;
 };
 
-export interface ConversionCheck { target: string | null; eligible: boolean; reason: string | null; dateUnknown?: boolean; gradingRequired?: boolean }
+export interface ConversionCheck { target: string | null; eligible: boolean; reason: string | null; dateUnknown?: boolean | undefined; gradingRequired?: boolean | undefined }
 
 export function checkConversionEligibility(
   belt: string | null | undefined,
@@ -54,10 +54,10 @@ export function checkConversionEligibility(
   const step = DAN_STEPS[target];
   const poomNo = prePoom ? parseInt(prePoom, 10) : 0;
   if (!(poomNo >= parseInt(target, 10))) return { target, eligible: false, gradingRequired: true, reason: `Needs ${target.replace('Dan', 'Poom')} before conversion - take the grading instead` };
-  if (age < step.minAge) return { target, eligible: false, reason: `Available from the ${step.minAge}th birthday` };
+  if (age < step!.minAge) return { target, eligible: false, reason: `Available from the ${step!.minAge}th birthday` };
   const last = lastConversion ? parseDateOnly(lastConversion) : null;
-  if (!last) return { target, eligible: false, dateUnknown: true, reason: `Previous Dan conversion date unknown - upload the ${step.requires} certificate` };
-  const until = addYears(last, step.waitYears);
+  if (!last) return { target, eligible: false, dateUnknown: true, reason: `Previous Dan conversion date unknown - upload the ${step!.requires} certificate` };
+  const until = addYears(last, step!.waitYears);
   if (until > asOf) return { target, eligible: false, reason: `Wait until ${String(until.getDate()).padStart(2, '0')}/${String(until.getMonth() + 1).padStart(2, '0')}/${until.getFullYear()}` };
   return { target, eligible: true, reason: null };
 }

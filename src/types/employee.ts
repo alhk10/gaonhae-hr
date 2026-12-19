@@ -75,13 +75,13 @@ export interface PayrollEmployee {
   id: string;
   name: string;
   type: 'Full-Time' | 'Casual';
-  baseSalary?: number;
-  hourlyRate?: number;
+  baseSalary?: number | undefined;
+  hourlyRate?: number | undefined;
   paymentType: 'Monthly' | 'Hourly' | 'Daily';
   allowances: EmployeeAllowance[];
   deductions: EmployeeDeduction[];
-  hoursWorked?: number;
-  daysWorked?: number;
+  hoursWorked?: number | undefined;
+  daysWorked?: number | undefined;
   grossPay: number;
   cpfEmployee: number;
   cpfEmployer: number;
@@ -97,80 +97,80 @@ export interface CasualEmployeePayroll extends PayrollEmployee {
   totalPay: number;
   employeeCPF: number;
   employerCPF: number;
-  slotBookingPay?: number;
+  slotBookingPay?: number | undefined;
   slotBookingMetadata?: {
     totalSlots: number;
     hasBookings: boolean;
-  };
+  } | undefined;
 }
 
 export interface EmployeeQualifications {
-  danFirst?: boolean;
-  danSecond?: boolean;
-  danThird?: boolean;
-  danFourthAbove?: boolean;
-  stfPoomsaeCoachLevel1?: boolean;
-  stfPoomsaeCoachLevel2?: boolean;
-  stfPoomsaeCoachLevel3?: boolean;
-  sgCoachLevel1?: boolean;
-  sgCoachLevel2?: boolean;
-  sgCoachLevel3?: boolean;
-  stfCoachInduction?: boolean;
-  stfPoomsaeReferee?: boolean;
-  stfKyorugiReferee?: boolean;
-  kukkiwonMastersClass3?: boolean;
-  kukkiwonMastersClass2?: boolean;
-  kukkiwonMastersClass1?: boolean;
-  kukkiwonPoomDanExaminerClass3?: boolean;
-  kukkiwonPoomDanExaminerClass2?: boolean;
-  kukkiwonPoomDanExaminerClass1?: boolean;
-  wtKyorugiCoachLevel1?: boolean;
-  wtKyorugiCoachLevel2?: boolean;
-  wtPoomsaeCoach?: boolean;
+  danFirst?: boolean | undefined;
+  danSecond?: boolean | undefined;
+  danThird?: boolean | undefined;
+  danFourthAbove?: boolean | undefined;
+  stfPoomsaeCoachLevel1?: boolean | undefined;
+  stfPoomsaeCoachLevel2?: boolean | undefined;
+  stfPoomsaeCoachLevel3?: boolean | undefined;
+  sgCoachLevel1?: boolean | undefined;
+  sgCoachLevel2?: boolean | undefined;
+  sgCoachLevel3?: boolean | undefined;
+  stfCoachInduction?: boolean | undefined;
+  stfPoomsaeReferee?: boolean | undefined;
+  stfKyorugiReferee?: boolean | undefined;
+  kukkiwonMastersClass3?: boolean | undefined;
+  kukkiwonMastersClass2?: boolean | undefined;
+  kukkiwonMastersClass1?: boolean | undefined;
+  kukkiwonPoomDanExaminerClass3?: boolean | undefined;
+  kukkiwonPoomDanExaminerClass2?: boolean | undefined;
+  kukkiwonPoomDanExaminerClass1?: boolean | undefined;
+  wtKyorugiCoachLevel1?: boolean | undefined;
+  wtKyorugiCoachLevel2?: boolean | undefined;
+  wtPoomsaeCoach?: boolean | undefined;
 }
 
 export interface EmployeeProfile {
   id: string;
   name: string;
-  first_name?: string;
-  last_name?: string;
-  display_name?: string;
+  first_name?: string | undefined;
+  last_name?: string | undefined;
+  display_name?: string | undefined;
   nric: string;
   dateOfBirth: string;
   residencyStatus: string;
   type: 'Full-Time' | 'Casual';
-  baseSalary?: number;
-  hourlyRate?: number;
+  baseSalary?: number | undefined;
+  hourlyRate?: number | undefined;
   paymentType: 'Monthly' | 'Hourly' | 'Daily';
   bankName: string;
   bankAccount: string;
   branch: string;
-  department?: string;
+  department?: string | undefined;
   position: string;
   phone: string;
   address: string;
-  email?: string | null; // Updated to match database schema - can be null/undefined
-  joinDate?: string;
-  resignDate?: string;
-  profilePhoto?: string;
+  email?: string | null | undefined; // Updated to match database schema - can be null/undefined
+  joinDate?: string | undefined;
+  resignDate?: string | undefined;
+  profilePhoto?: string | undefined;
   allowances: EmployeeAllowance[];
   deductions: EmployeeDeduction[];
   certificates: EmployeeCertificate[];
   adminAccess: AdminAccessPermissions;
   pageAccess: EmployeePageAccessPermissions;
-  qualifications?: EmployeeQualifications;
+  qualifications?: EmployeeQualifications | undefined;
   // CPF ezpay fields
-  prStartDate?: string | null;
-  cpfContributionType?: 'F/G' | 'G/G' | null;
-  additionalWagesDefault?: number;
-  selfHelpGroup?: 'CDAC' | 'MBMF' | 'SINDA' | 'ECF' | null;
-  agencyFundAmount?: number | null;
-  sdlPayable?: boolean;
+  prStartDate?: string | null | undefined;
+  cpfContributionType?: 'F/G' | 'G/G' | null | undefined;
+  additionalWagesDefault?: number | undefined;
+  selfHelpGroup?: 'CDAC' | 'MBMF' | 'SINDA' | 'ECF' | null | undefined;
+  agencyFundAmount?: number | null | undefined;
+  sdlPayable?: boolean | undefined;
 }
 
 export interface InvoiceAccessPermission {
   branch_id: string;
-  branch_name?: string;
+  branch_name?: string | undefined;
   can_create: boolean;
   can_edit: boolean;
   can_delete: boolean;

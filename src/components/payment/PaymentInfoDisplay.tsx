@@ -10,8 +10,8 @@ import { toast } from 'sonner';
 
 interface PaymentInfoDisplayProps {
   paymentMethod: string;
-  bankTransferInfo?: string | null;
-  paynowQrUrl?: string | null;
+  bankTransferInfo?: string | null | undefined;
+  paynowQrUrl?: string | null | undefined;
 }
 
 const PaymentInfoDisplay: React.FC<PaymentInfoDisplayProps> = ({
@@ -47,7 +47,7 @@ const PaymentInfoDisplay: React.FC<PaymentInfoDisplayProps> = ({
       <Card className="bg-blue-50 border-blue-200">
         <CardContent className="p-4">
           <div className="flex items-start gap-3">
-            <Building2 className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+            <Building2 className="h-5 w-5 text-blue-600 mt-0.5 shrink-0" />
             <div className="flex-1 min-w-0">
               <p className="font-medium text-blue-900 mb-2">Bank Transfer Details</p>
               <pre className="text-sm text-blue-800 whitespace-pre-wrap font-sans leading-relaxed">
@@ -81,7 +81,7 @@ const PaymentInfoDisplay: React.FC<PaymentInfoDisplayProps> = ({
                 className="w-[250px] h-[250px] object-contain border rounded bg-white p-2 transition-opacity group-hover:opacity-90"
               />
               <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/10 rounded">
-                <div className="bg-white/90 rounded-full p-2 shadow-sm">
+                <div className="bg-white/90 rounded-full p-2 shadow-xs">
                   <Download className="h-5 w-5 text-purple-600" />
                 </div>
               </div>

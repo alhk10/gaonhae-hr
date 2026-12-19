@@ -75,14 +75,14 @@ export const GAONHAE_BRAND_PROMPT = [
 ].join(' ');
 
 export interface AssetDetails {
-  headline?: string;
-  pricing?: string;
-  dateTime?: string;
-  venue?: string;
-  additionalDetails?: string;
-  cta?: string;
-  branchName?: string;
-  artDirection?: string;
+  headline?: string | undefined;
+  pricing?: string | undefined;
+  dateTime?: string | undefined;
+  venue?: string | undefined;
+  additionalDetails?: string | undefined;
+  cta?: string | undefined;
+  branchName?: string | undefined;
+  artDirection?: string | undefined;
 }
 
 /** The detail fields that are typeset into the artwork itself. */
@@ -108,11 +108,11 @@ function textLines(details: AssetDetails): string[] {
 
 export interface ImagePromptOptions {
   /** True when the supplied QR/logo images are sent to the model to integrate. */
-  blendAssets?: boolean;
-  hasQr?: boolean;
-  hasLogo?: boolean;
+  blendAssets?: boolean | undefined;
+  hasQr?: boolean | undefined;
+  hasLogo?: boolean | undefined;
   /** Target print size when format === 'custom'. */
-  customSize?: CustomSize | null;
+  customSize?: CustomSize | null | undefined;
 }
 
 

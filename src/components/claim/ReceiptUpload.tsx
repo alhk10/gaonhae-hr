@@ -12,7 +12,7 @@ interface ReceiptUploadProps {
   onFileUpload: (url: string | null) => void;
   uploadedFileUrl: string | null;
   employeeId: string;
-  isRequired?: boolean;
+  isRequired?: boolean | undefined;
 }
 
 const ReceiptUpload: React.FC<ReceiptUploadProps> = ({

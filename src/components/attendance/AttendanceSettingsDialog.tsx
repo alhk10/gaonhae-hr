@@ -25,10 +25,10 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { CalendarIcon, X } from 'lucide-react';
 import { parseIsoDate, toIsoDate } from '@/utils/attendanceWeek';
 
-interface Props { open: boolean; onOpenChange: (o: boolean) => void; branchId: string; branches?: { id: string; name: string }[] }
+interface Props { open: boolean; onOpenChange: (o: boolean) => void; branchId: string; branches?: { id: string; name: string }[] | undefined }
 
 type SlotForm = {
-  id?: string; repeat: 'weekly' | 'dates'; dates: string[]; weekday: string; start_time: string; end_time: string; class_type: string;
+  id?: string | undefined; repeat: 'weekly' | 'dates'; dates: string[]; weekday: string; start_time: string; end_time: string; class_type: string;
   age_from: string; age_to: string; belt_levels: string; max_capacity: string; instructor_name: string; is_active: boolean;
 };
 const emptySlot: SlotForm = { repeat: 'weekly', dates: [], weekday: '1', start_time: '', end_time: '', class_type: '', age_from: '', age_to: '', belt_levels: '', max_capacity: '20', instructor_name: '', is_active: true };
@@ -38,7 +38,7 @@ const toForm = (s: TimetableSlot): SlotForm => ({
   belt_levels: (s.belt_levels || []).join(', '), max_capacity: s.max_capacity?.toString() ?? '', instructor_name: s.instructor_name || '', is_active: s.is_active,
 });
 
-type TermForm = { id?: string; name: string; start_date: string; end_date: string; is_active: boolean };
+type TermForm = { id?: string | undefined; name: string; start_date: string; end_date: string; is_active: boolean };
 
 const AttendanceSettingsDialog: React.FC<Props> = ({ open, onOpenChange, branchId: initialBranchId, branches = [] }) => {
   const qc = useQueryClient();
@@ -254,7 +254,7 @@ const AttendanceSettingsDialog: React.FC<Props> = ({ open, onOpenChange, branchI
                   <Input className="h-7 text-xs" value={classEdits[c.id] ?? c.name} onChange={(e) => setClassEdits({ ...classEdits, [c.id]: e.target.value })} />
                   {classEdits[c.id] !== undefined && classEdits[c.id] !== c.name && (
                     <Button size="sm" className="h-7 text-xs" disabled={saving}
-                      onClick={async () => { if (await guard(() => saveClassType(branchId, c.id, classEdits[c.id], c.is_active), 'Class renamed')) { const n = { ...classEdits }; delete n[c.id]; setClassEdits(n); } }}>
+                      onClick={async () => { if (await guard(() => saveClassType(branchId, c.id, classEdits[c.id]!, c.is_active), 'Class renamed')) { const n = { ...classEdits }; delete n[c.id]; setClassEdits(n); } }}>
                       Save
                     </Button>
                   )}

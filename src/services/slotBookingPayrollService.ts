@@ -7,21 +7,21 @@ import { logger } from '@/utils/logger';
 interface SlotBookingPayData {
   totalSlots: number;
   totalPay: number;
-  fullSlotRate?: number;
-  rateBreakdown?: Array<{ item: string; amount: number }>;
-  milestoneBonus?: number;
-  milestoneBonusThreshold?: number; // 8, 12, or 16
+  fullSlotRate?: number | undefined;
+  rateBreakdown?: Array<{ item: string; amount: number }> | undefined;
+  milestoneBonus?: number | undefined;
+  milestoneBonusThreshold?: number | undefined; // 8, 12, or 16
   breakdown: Array<{
     date: string;
     branchName: string;
     pay: number;
     hasAttendance: boolean;
-    checkIn?: string | null;
-    checkOut?: string | null;
-    hoursWorked?: number;
-    expectedHours?: number;
-    attendanceId?: number | null;
-    fullSlotRate?: number;
+    checkIn?: string | null | undefined;
+    checkOut?: string | null | undefined;
+    hoursWorked?: number | undefined;
+    expectedHours?: number | undefined;
+    attendanceId?: number | null | undefined;
+    fullSlotRate?: number | undefined;
   }>;
 }
 
@@ -168,19 +168,19 @@ export const getSlotBookingPayForPeriod = async (
       const sample = breakdown.find(b => b.hasAttendance) ?? breakdown[0];
 
       // Use sample's fullSlotRate if it's a real positive number; else recompute below.
-      employeeFullSlotRate = sample.fullSlotRate && sample.fullSlotRate > 0
-        ? sample.fullSlotRate
+      employeeFullSlotRate = sample!.fullSlotRate && sample!.fullSlotRate > 0
+        ? sample!.fullSlotRate
         : undefined;
 
       // Pass undefined when expectedHours is missing/zero so getPayBreakdown
       // falls back to the slot's own expectedDuration (avoids 0× proration bug).
       const expectedHoursForBreakdown =
-        sample.expectedHours && sample.expectedHours > 0
-          ? sample.expectedHours
+        sample!.expectedHours && sample!.expectedHours > 0
+          ? sample!.expectedHours
           : undefined;
 
       const fullBreakdown = await getPayBreakdown(
-        sample.date,
+        sample!.date,
         employee.qualifications,
         employee.joinDate,
         expectedHoursForBreakdown
@@ -190,9 +190,9 @@ export const getSlotBookingPayForPeriod = async (
 
       // If we still don't have a full slot rate (no attended sample), compute it now.
       if (!employeeFullSlotRate) {
-        const expectedDuration = await getExpectedSlotDurationAsync(sample.date);
+        const expectedDuration = await getExpectedSlotDurationAsync(sample!.date);
         employeeFullSlotRate = await calculateSlotPay(
-          sample.date,
+          sample!.date,
           employee.qualifications,
           employee.joinDate,
           expectedDuration

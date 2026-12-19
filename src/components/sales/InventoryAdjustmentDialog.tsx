@@ -23,8 +23,8 @@ interface InventoryAdjustmentDialogProps {
   product: Product | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdjustmentComplete?: () => void;
-  branchId?: string;
+  onAdjustmentComplete?: (() => void) | undefined;
+  branchId?: string | undefined;
 }
 
 export const InventoryAdjustmentDialog: React.FC<InventoryAdjustmentDialogProps> = ({
@@ -70,8 +70,8 @@ export const InventoryAdjustmentDialog: React.FC<InventoryAdjustmentDialogProps>
         .limit(1);
       if (error) throw error;
       if (data && data.length > 0) {
-        setBranchLocationId(data[0].id);
-        setFormData(prev => ({ ...prev, location_id: data[0].id }));
+        setBranchLocationId(data[0]!.id);
+        setFormData(prev => ({ ...prev, location_id: data[0]!.id }));
       }
     } catch (error) {
       console.error('Error loading branch location:', error);

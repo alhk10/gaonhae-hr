@@ -77,8 +77,8 @@ const parseSplitName = (full: string | null): { fn: string; ln: string } => {
   const t = (full || '').trim();
   if (!t) return { fn: '', ln: '' };
   const parts = t.split(/\s+/);
-  if (parts.length === 1) return { fn: parts[0], ln: '' };
-  return { fn: parts[0], ln: parts.slice(1).join(' ') };
+  if (parts.length === 1) return { fn: parts[0]!, ln: '' };
+  return { fn: parts[0]!, ln: parts.slice(1).join(' ') };
 };
 
 /** Fuzzy-score candidate students from the captured details. */

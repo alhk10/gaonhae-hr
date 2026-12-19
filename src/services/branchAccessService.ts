@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Service for managing employee branch dashboard access
  */
@@ -15,8 +16,8 @@ export interface BranchAccess {
 }
 
 export interface BranchAccessWithDetails extends BranchAccess {
-  branch_name?: string;
-  employee_name?: string;
+  branch_name?: string | undefined;
+  employee_name?: string | undefined;
 }
 
 /**
@@ -33,7 +34,7 @@ export const getEmployeeBranchAccess = async (employeeId: string): Promise<Branc
     return [];
   }
 
-  return data || [];
+  return loose(data || []);
 };
 
 /**
@@ -132,7 +133,7 @@ export const grantBranchAccess = async (
     return null;
   }
 
-  return data;
+  return loose(data);
 };
 
 /**
@@ -173,8 +174,8 @@ export const getBranchAccessList = async (branchId: string): Promise<BranchAcces
     return [];
   }
 
-  return data?.map(item => ({
+  return loose(data?.map(item => ({
     ...item,
     employee_name: (item.employees as any)?.name
-  })) || [];
+  })) || []);
 };

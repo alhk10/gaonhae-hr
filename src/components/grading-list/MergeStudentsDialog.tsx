@@ -45,7 +45,7 @@ const DETAIL_LABEL: Record<string, string> = {
 const CRITERIA = ['name', 'phone', 'email', 'dob_name', 'similar_name'] as const;
 
 type Row = PublicDuplicateGroup['students'][number] | any;
-interface ReviewTarget { key: string; rows: Row[]; source: 'scan' | 'manual'; reason: string; detail?: string | null }
+interface ReviewTarget { key: string; rows: Row[]; source: 'scan' | 'manual'; reason: string; detail?: string | null | undefined }
 
 /** DD/MM/YYYY typed by staff, as yyyy-MM-dd; null when incomplete or impossible. */
 const parseDob = (text: string): string | null => {
@@ -62,13 +62,13 @@ const showValue = (key: string, v: string | null) => (key === 'date_of_birth' &&
 const RecordTable: React.FC<{
   rows: Row[];
   first: 'keep' | 'tick' | 'remove';
-  groupName?: string;
-  keepId?: string;
-  onKeep?: (id: string) => void;
-  ticked?: Set<string>;
-  onTick?: (row: Row, on: boolean) => void;
-  onRemove?: (id: string) => void;
-  disabled?: boolean;
+  groupName?: string | undefined;
+  keepId?: string | undefined;
+  onKeep?: ((id: string) => void) | undefined;
+  ticked?: Set<string> | undefined;
+  onTick?: ((row: Row, on: boolean) => void) | undefined;
+  onRemove?: ((id: string) => void) | undefined;
+  disabled?: boolean | undefined;
 }> = ({ rows, first, groupName, keepId, onKeep, ticked, onTick, onRemove, disabled }) => (
   <div className="overflow-x-auto">
     <table className="w-full text-[11px]">
@@ -163,7 +163,7 @@ const MergeReview: React.FC<{
 
   const send = async () => {
     const chosen: Partial<Record<MergeFieldKey, string>> = {};
-    choices.forEach((c) => { chosen[c.key] = valueOf(c.key, c.keepValue, c.options); });
+    choices.forEach((c) => { chosen[c.key] = valueOf(c.key, c.keepValue, c.options)!; });
     setSending(true);
     try {
       await requestStudentMerge(keepId, dropIds, actor, {

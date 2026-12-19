@@ -71,7 +71,8 @@ export default function PasswordManagerTab({ branches }: Props) {
     if (error) return toast.error(error.message);
     toast.success('Password deleted');
     qc.invalidateQueries({ queryKey: ['access-passwords'] });
-  };
+  return undefined;
+};
 
   return (
     <Card>

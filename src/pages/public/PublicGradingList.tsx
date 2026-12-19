@@ -185,7 +185,7 @@ const PublicGradingList: React.FC = () => {
   const [gradingEventsOpen, setGradingEventsOpen] = useState(false);
   const [branchFilter, setBranchFilter] = useState<string>('all');
   const [drill, setDrill] = useState<{ intent: 'pending' | 'uncollected'; nonce: number } | null>(null);
-  const [studentDrill, setStudentDrill] = useState<{ filter: string; branchId?: string; nonce: number } | null>(null);
+  const [studentDrill, setStudentDrill] = useState<{ filter: string; branchId?: string | undefined; nonce: number } | null>(null);
   const [refundInvoiceId, setRefundInvoiceId] = useState<string | null>(null);
   const [selectedCerts, setSelectedCerts] = useState<Set<string>>(new Set());
   const [unlockLevel, setUnlockLevel] = useState<'none' | 'standard'>(() => {
@@ -281,7 +281,7 @@ const PublicGradingList: React.FC = () => {
   }>({ changeResult: false, result: '', changeSlot: false, slot_id: '', changeBranch: false, branch_id: '', changeRemark: false, remark: '' });
   const [savingMass, setSavingMass] = useState(false);
   const [profileId, setProfileId] = useState<string | null>(null);
-  const [invoiceView, setInvoiceView] = useState<{ id: string; number?: string | null } | null>(null);
+  const [invoiceView, setInvoiceView] = useState<{ id: string; number?: string | null | undefined } | null>(null);
 
 
   // All grading dates on record (past + future) — independent of the row query
@@ -361,7 +361,7 @@ const PublicGradingList: React.FC = () => {
     if (dateFilter !== 'all' || dateOptions.length === 0) return;
     const today = toISODate(new Date());
     const upcoming = [...dateOptions].filter((d) => d >= today).sort();
-    setDateFilter(upcoming[0] || dateOptions[0]);
+    setDateFilter((upcoming[0] || dateOptions[0])!);
   }, [dateOptions, dateFilter]);
 
   const branchOptions = useMemo(() => {
@@ -769,7 +769,7 @@ const PublicGradingList: React.FC = () => {
     const v = value.trim();
     if (!v) return null;
     const dmy = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-    if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+    if (dmy) return `${dmy[3]}-${dmy[2]!.padStart(2, '0')}-${dmy[1]!.padStart(2, '0')}`;
     if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
     return null;
   };
@@ -817,41 +817,41 @@ const PublicGradingList: React.FC = () => {
           notes.push(`Moved to ${pickedStudent.label}`);
         }
         if (currentName !== editForm.display_name) {
-          ops.push(() => adminUpdateGradingRegistrationDisplayName(editRow.registration_id, editForm.display_name));
+          ops.push(() => adminUpdateGradingRegistrationDisplayName(editRow.registration_id!, editForm.display_name));
         }
         if (editForm.branch_id && editForm.branch_id !== editRow.branch_id) {
           const moved = await adminUpdateGradingRegistrationBranch(editRow.registration_id, editForm.branch_id);
           notes.push(moved ? 'Branch saved and slot moved' : 'Branch saved — no slot at that branch on this date, slot kept');
         }
         if (editForm.slot_id && editForm.slot_id !== editRow.slot_id) {
-          ops.push(() => adminUpdateGradingRegistrationSlot(editRow.registration_id, editForm.slot_id));
+          ops.push(() => adminUpdateGradingRegistrationSlot(editRow.registration_id!, editForm.slot_id));
         }
         if (resultEditable && editForm.result !== currentResult) {
-          ops.push(() => adminUpdateGradingResult(editRow.registration_id, editForm.result || null));
+          ops.push(() => adminUpdateGradingResult(editRow.registration_id!, editForm.result || null));
         }
         if (editForm.remark !== currentRemark) {
-          ops.push(() => adminUpdateGradingRemark(editRow.registration_id, editForm.remark || null));
+          ops.push(() => adminUpdateGradingRemark(editRow.registration_id!, editForm.remark || null));
         }
       } else if (editRow.source === 'submission' && editRow.submission_id) {
         if (currentName !== editForm.display_name) {
-          ops.push(() => adminUpdateGradingSubmissionDisplayName(editRow.submission_id, editForm.display_name));
+          ops.push(() => adminUpdateGradingSubmissionDisplayName(editRow.submission_id!, editForm.display_name));
         }
         if (editForm.branch_id && editForm.branch_id !== editRow.branch_id) {
-          ops.push(() => adminUpdateGradingSubmissionBranch(editRow.submission_id, editForm.branch_id));
+          ops.push(() => adminUpdateGradingSubmissionBranch(editRow.submission_id!, editForm.branch_id));
         }
         if (editForm.slot_id && editForm.slot_id !== editRow.slot_id) {
-          ops.push(() => adminUpdateGradingSubmissionSlot(editRow.submission_id, editForm.slot_id));
+          ops.push(() => adminUpdateGradingSubmissionSlot(editRow.submission_id!, editForm.slot_id));
         }
         if (resultEditable && editForm.result !== currentResult) {
-          ops.push(() => adminUpdateGradingSubmissionResult(editRow.submission_id, editForm.result || null));
+          ops.push(() => adminUpdateGradingSubmissionResult(editRow.submission_id!, editForm.result || null));
         }
         if (editForm.remark !== currentRemark) {
-          ops.push(() => adminUpdateGradingSubmissionRemark(editRow.submission_id, editForm.remark || null));
+          ops.push(() => adminUpdateGradingSubmissionRemark(editRow.submission_id!, editForm.remark || null));
         }
       }
 
       if (editRow.student_id && (editRow.certificate_name || '') !== editForm.certificate_name) {
-        ops.push(() => adminUpdateStudentCertificateName(editRow.student_id, editForm.certificate_name));
+        ops.push(() => adminUpdateStudentCertificateName(editRow.student_id!, editForm.certificate_name));
       }
 
       if (ops.length === 0 && notes.length === 0) {
@@ -889,31 +889,31 @@ const PublicGradingList: React.FC = () => {
           const resultEditable = resultEditableFor(r.grading_date);
           if (resultEditable) {
             if (r.source === 'registration' && r.registration_id) {
-              ops.push(() => adminUpdateGradingResult(r.registration_id, massForm.result || null));
+              ops.push(() => adminUpdateGradingResult(r.registration_id!, massForm.result || null));
             } else if (r.source === 'submission' && r.submission_id) {
-              ops.push(() => adminUpdateGradingSubmissionResult(r.submission_id, massForm.result || null));
+              ops.push(() => adminUpdateGradingSubmissionResult(r.submission_id!, massForm.result || null));
             }
           }
         }
         if (massForm.changeBranch && massForm.branch_id) {
           if (r.source === 'registration' && r.registration_id) {
-            ops.push(() => adminUpdateGradingRegistrationBranch(r.registration_id, massForm.branch_id));
+            ops.push(() => adminUpdateGradingRegistrationBranch(r.registration_id!, massForm.branch_id));
           } else if (r.source === 'submission' && r.submission_id) {
-            ops.push(() => adminUpdateGradingSubmissionBranch(r.submission_id, massForm.branch_id));
+            ops.push(() => adminUpdateGradingSubmissionBranch(r.submission_id!, massForm.branch_id));
           }
         }
         if (massForm.changeSlot && massForm.slot_id) {
           if (r.source === 'registration' && r.registration_id) {
-            ops.push(() => adminUpdateGradingRegistrationSlot(r.registration_id, massForm.slot_id));
+            ops.push(() => adminUpdateGradingRegistrationSlot(r.registration_id!, massForm.slot_id));
           } else if (r.source === 'submission' && r.submission_id) {
-            ops.push(() => adminUpdateGradingSubmissionSlot(r.submission_id, massForm.slot_id));
+            ops.push(() => adminUpdateGradingSubmissionSlot(r.submission_id!, massForm.slot_id));
           }
         }
         if (massForm.changeRemark) {
           if (r.source === 'registration' && r.registration_id) {
-            ops.push(() => adminUpdateGradingRemark(r.registration_id, massForm.remark || null));
+            ops.push(() => adminUpdateGradingRemark(r.registration_id!, massForm.remark || null));
           } else if (r.source === 'submission' && r.submission_id) {
-            ops.push(() => adminUpdateGradingSubmissionRemark(r.submission_id, massForm.remark || null));
+            ops.push(() => adminUpdateGradingSubmissionRemark(r.submission_id!, massForm.remark || null));
           }
         }
         if (ops.length === 0) { skipped++; continue; }
@@ -1144,7 +1144,7 @@ const PublicGradingList: React.FC = () => {
         let used = 0; let n = 0;
         while (i + n < rows.length && used + rowH(rows[i + n]) <= avail) { used += rowH(rows[i + n]); n++; }
         if (n === 0) n = 1;
-        y = renderGroupAt(title, rows.slice(i, i + n), i, colX[col], y);
+        y = renderGroupAt(title, rows.slice(i, i + n), i, colX[col]!, y);
         i += n;
         first = false;
         if (i < rows.length) nextColumn();
@@ -1243,7 +1243,7 @@ const PublicGradingList: React.FC = () => {
       const rowAmount = amounts.reduce((s, n) => s + n, 0);
       grandTotalStudents += rowTotal;
       grandTotalAmount += rowAmount;
-      const cells = counts.map((c, i) => `${c}\n(${formatCurrency(amounts[i])})`);
+      const cells = counts.map((c, i) => `${c}\n(${formatCurrency(amounts[i]!)})`);
       return [label, ...cells, `${rowTotal}\n(${formatCurrency(rowAmount)})`];
     });
     slotBody.push([
@@ -1268,7 +1268,7 @@ const PublicGradingList: React.FC = () => {
       columnStyles: { 0: { halign: 'left', cellWidth: 'auto', fontStyle: 'bold' } },
       didParseCell: (data) => {
         if (data.section === 'head' && data.column.index >= 1 && data.column.index <= branches.length) {
-          const c = branchColor(branches[data.column.index - 1]);
+          const c = branchColor(branches[data.column.index - 1]!);
           data.cell.styles.fillColor = c.fill;
           data.cell.styles.textColor = c.text;
         }
@@ -1297,7 +1297,7 @@ const PublicGradingList: React.FC = () => {
     // Stored amounts already include GST — split it out instead of adding it again.
     const totals = branches.map((b) => paidByBranch[b] || 0);
     const subtotals = totals.map((v) => Number((v / 1.09).toFixed(2)));
-    const gsts = totals.map((v, i) => Number((v - subtotals[i]).toFixed(2)));
+    const gsts = totals.map((v, i) => Number((v - subtotals[i]!).toFixed(2)));
     const unverifieds = branches.map((b) => pendingByBranch[b] || 0);
     const sumOf = (arr: number[]) => arr.reduce((s, n) => s + n, 0);
 
@@ -1333,7 +1333,7 @@ const PublicGradingList: React.FC = () => {
       columnStyles: { 0: { halign: 'left', fontStyle: 'bold', cellWidth: 'auto' } },
       didParseCell: (data) => {
         if (data.section === 'head' && data.column.index >= 1 && data.column.index <= branches.length) {
-          const c = branchColor(branches[data.column.index - 1]);
+          const c = branchColor(branches[data.column.index - 1]!);
           data.cell.styles.fillColor = c.fill;
           data.cell.styles.textColor = c.text;
         }
@@ -2687,13 +2687,13 @@ const POOMSAE_CLEAR = '__clear__';
 
 const CompetitionsTab: React.FC<{
   branchFilter: string;
-  lockedBranch?: string;
-  canDelete?: boolean;
-  canEdit?: boolean;
+  lockedBranch?: string | undefined;
+  canDelete?: boolean | undefined;
+  canEdit?: boolean | undefined;
   verifiedBy: string;
-  drillNonce?: number;
-  drillPendingOnly?: boolean;
-  onRequestDelete?: (id: string, studentName: string) => void;
+  drillNonce?: number | undefined;
+  drillPendingOnly?: boolean | undefined;
+  onRequestDelete?: ((id: string, studentName: string) => void) | undefined;
 }> = ({ branchFilter, lockedBranch, canDelete, canEdit, verifiedBy, drillNonce, drillPendingOnly, onRequestDelete }) => {
   const { data: compFlags } = useSubmissionFlags('competition');
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -2777,7 +2777,7 @@ const CompetitionsTab: React.FC<{
   }, [branchesForColor]);
 
 
-  const [preview, setPreview] = useState<{ url: string | null; title: string; kind?: 'certificate' | 'proof' | 'photo'; submissionId?: string; branchId?: string } | null>(null);
+  const [preview, setPreview] = useState<{ url: string | null; title: string; kind?: 'certificate' | 'proof' | 'photo' | undefined; submissionId?: string | undefined; branchId?: string | undefined } | null>(null);
   const [previewRotation, setPreviewRotation] = useState(0);
   const [reuploadBusy, setReuploadBusy] = useState(false);
 
@@ -2788,7 +2788,7 @@ const CompetitionsTab: React.FC<{
   const [gradingCardDialog, setGradingCardDialog] = useState<{ row: PublicCompetitionListRow; pendingVerify: boolean } | null>(null);
   const [registeredFilter, setRegisteredFilter] = useState<'all' | 'yes' | 'no'>('all');
   const [profileId, setProfileId] = useState<string | null>(null);
-  const [invoiceView, setInvoiceView] = useState<{ id: string; number?: string | null } | null>(null);
+  const [invoiceView, setInvoiceView] = useState<{ id: string; number?: string | null | undefined } | null>(null);
 
   const filteredCompetitionRows = React.useMemo(() => {
     return (rows as PublicCompetitionListRow[])
@@ -2888,7 +2888,7 @@ const CompetitionsTab: React.FC<{
   });
 
   const scheduleMutation = useMutation({
-    mutationFn: ({ id, patch }: { id: string; patch: { competition_at?: string | null; reporting_at?: string | null; court?: string | null } }) =>
+    mutationFn: ({ id, patch }: { id: string; patch: { competition_at?: string | null | undefined; reporting_at?: string | null | undefined; court?: string | null | undefined } }) =>
       updateCompetitionSchedule(id, patch),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['public-competition-list'] });
@@ -2927,7 +2927,7 @@ const CompetitionsTab: React.FC<{
         onBlur={() => {
           const next = fromLocalInput(local);
           if (next === value) return;
-          const patch: { competition_at?: string | null; reporting_at?: string | null } = { [field]: next };
+          const patch: { competition_at?: string | null | undefined; reporting_at?: string | null | undefined } = { [field]: next };
           if (field === 'competition_at') {
             // Always recalculate reporting = competition - 1h30m (null if cleared)
             patch.reporting_at = next
@@ -2983,10 +2983,10 @@ const CompetitionsTab: React.FC<{
   const Thumb: React.FC<{
     url: string | null;
     title: string;
-    kind?: 'certificate' | 'grading-card' | 'proof' | 'photo';
-    submissionId?: string;
-    branchId?: string;
-    row?: PublicCompetitionListRow;
+    kind?: 'certificate' | 'grading-card' | 'proof' | 'photo' | undefined;
+    submissionId?: string | undefined;
+    branchId?: string | undefined;
+    row?: PublicCompetitionListRow | undefined;
   }> = ({ url, title, kind, submissionId, branchId, row }) => {
     if (!url) {
       if (kind === 'certificate' && submissionId && branchId) {
@@ -3238,7 +3238,7 @@ const CompetitionsTab: React.FC<{
                     if (!dob) return '—';
                     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dob));
                     if (!m) return '—';
-                    const y = parseInt(m[1], 10);
+                    const y = parseInt(m[1]!, 10);
                     if (!y) return '—';
                     return new Date().getFullYear() - y;
                   })()}
@@ -3417,7 +3417,7 @@ const CompetitionsTab: React.FC<{
             if (!dob) return '—';
             const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dob));
             if (!m) return '—';
-            const y = parseInt(m[1], 10);
+            const y = parseInt(m[1]!, 10);
             if (!y) return '—';
             return new Date().getFullYear() - y;
           })();

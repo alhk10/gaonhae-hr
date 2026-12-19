@@ -262,8 +262,8 @@ const calculateYearsOfService = (joinDate: string | undefined, bookingDate: stri
  */
 const parseTimeToHours = (timeStr: string): number => {
   const parts = timeStr.split(':');
-  const hours = parseInt(parts[0], 10);
-  const minutes = parseInt(parts[1], 10);
+  const hours = parseInt(parts[0]!, 10);
+  const minutes = parseInt(parts[1]!, 10);
   return hours + minutes / 60;
 };
 
@@ -277,7 +277,7 @@ export const getSlotTimingForDate = async (dateString: string): Promise<{ start:
   const dayOfWeek = date.getDay();
   const dayName = DAY_NAMES[dayOfWeek];
   
-  return config.slotTimings[dayName];
+  return config.slotTimings[dayName!];
 };
 
 /**
@@ -290,7 +290,7 @@ export const getSlotTimingForDateSync = (dateString: string): { start: string; e
   const dayName = DAY_NAMES[dayOfWeek];
   
   if (pricingConfigCache) {
-    return pricingConfigCache.slotTimings[dayName];
+    return pricingConfigCache.slotTimings[dayName!];
   }
   
   // Fallback to legacy timings if cache not populated

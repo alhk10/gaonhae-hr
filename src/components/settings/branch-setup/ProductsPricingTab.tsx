@@ -28,7 +28,7 @@ interface ProductRow {
   category_name: string | null;
   is_visible: boolean;
   price_override: number | null;
-  rule_id?: string;
+  rule_id?: string | undefined;
   is_lesson: boolean;
   min_age: number | null;
   max_age: number | null;

@@ -41,11 +41,11 @@ interface Claim {
   date: string;
   status: 'Pending' | 'Approved' | 'Rejected';
   description: string;
-  receipt_url?: string;
-  reviewed_by?: string;
-  reviewed_date?: string;
-  submitted_date?: string;
-  created_at?: string;
+  receipt_url?: string | undefined;
+  reviewed_by?: string | undefined;
+  reviewed_date?: string | undefined;
+  submitted_date?: string | undefined;
+  created_at?: string | undefined;
 }
 
 interface ClaimWithEmployee {
@@ -59,9 +59,9 @@ interface ClaimWithEmployee {
   submittedDate: string;
   status: 'Pending' | 'Approved' | 'Rejected';
   description: string;
-  receipt_url?: string;
-  reviewed_by?: string;
-  reviewed_date?: string;
+  receipt_url?: string | undefined;
+  reviewed_by?: string | undefined;
+  reviewed_date?: string | undefined;
 }
 
 const Claims = () => {
@@ -101,8 +101,8 @@ const Claims = () => {
         .map((claim, index) => ({
           id: claim.id,
           employeeId: claim.employeeId || '',
-          employee: employeeDetails[index].name,
-          employeeName: employeeDetails[index].name,
+          employee: employeeDetails[index]!.name,
+          employeeName: employeeDetails[index]!.name,
           type: claim.type,
           amount: claim.amount,
           date: claim.date || new Date().toISOString(),
@@ -112,7 +112,7 @@ const Claims = () => {
           receipt_url: claim.receipt_url || undefined,
           reviewed_by: undefined,
           reviewed_date: undefined,
-          _resignDate: employeeDetails[index].resignDate
+          _resignDate: employeeDetails[index]!.resignDate
         }))
         .filter(claim => !(claim as any)._resignDate) // Filter out resigned employees
         .map(({ ...claim }) => {
@@ -165,10 +165,10 @@ const Claims = () => {
     const column = sortColumn;
     const direction = sortDirection;
 
-    if (a[column] < b[column]) {
+    if ((a as Record<string, any>)[column] < (b as Record<string, any>)[column]) {
       return direction === 'asc' ? -1 : 1;
     }
-    if (a[column] > b[column]) {
+    if ((a as Record<string, any>)[column] > (b as Record<string, any>)[column]) {
       return direction === 'asc' ? 1 : -1;
     }
     return 0;

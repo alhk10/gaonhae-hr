@@ -12,10 +12,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { AlertTriangle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 
 interface NegativeInventoryAlertProps {
-  branchId?: string;
+  branchId?: string | undefined;
 }
 
 const SESSION_KEY = 'negative_inventory_dismissed';

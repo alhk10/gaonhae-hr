@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Payment Deletion Request Service
  * Handles approval workflow for payment deletions
@@ -18,12 +19,12 @@ export interface PaymentDeletionRequest {
   reviewed_at: string | null;
   created_at: string;
   // Joined fields
-  payment_number?: string;
-  payment_amount?: number;
-  invoice_number?: string;
-  invoice_id?: string;
-  student_id?: string;
-  student_name?: string;
+  payment_number?: string | undefined;
+  payment_amount?: number | undefined;
+  invoice_number?: string | undefined;
+  invoice_id?: string | undefined;
+  student_id?: string | undefined;
+  student_name?: string | undefined;
 }
 
 /**
@@ -58,18 +59,18 @@ export const createDeletionRequest = async (
     const { data: employee } = await supabase
       .from('employees')
       .select('id, name')
-      .eq('email', user.email)
+      .eq('email', user.email!)
       .single();
 
     const { data, error } = await supabase
       .from('payment_deletion_requests')
-      .insert([{
+      .insert([loose({
         payment_id: paymentId,
         requested_by: employee?.id || user.id,
         requested_by_email: user.email,
         reason: reason || null,
         status: 'pending'
-      }])
+      })])
       .select()
       .single();
 
@@ -186,11 +187,11 @@ export const approveDeletionRequest = async (requestId: string): Promise<void> =
     // Update request status to approved
     const { error: updateError } = await supabase
       .from('payment_deletion_requests')
-      .update({
+      .update(loose({
         status: 'approved',
         reviewed_by: user.email,
         reviewed_at: new Date().toISOString()
-      })
+      }))
       .eq('id', requestId);
 
     if (updateError) {
@@ -215,11 +216,11 @@ export const rejectDeletionRequest = async (requestId: string): Promise<void> =>
 
     const { error } = await supabase
       .from('payment_deletion_requests')
-      .update({
+      .update(loose({
         status: 'rejected',
         reviewed_by: user.email,
         reviewed_at: new Date().toISOString()
-      })
+      }))
       .eq('id', requestId);
 
     if (error) {

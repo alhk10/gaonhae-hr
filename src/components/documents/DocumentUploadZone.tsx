@@ -4,8 +4,8 @@ import { cn } from '@/lib/utils';
 
 interface Props {
   onFiles: (files: File[]) => void;
-  accept?: string;
-  disabled?: boolean;
+  accept?: string | undefined;
+  disabled?: boolean | undefined;
 }
 
 const DocumentUploadZone: React.FC<Props> = ({ onFiles, accept = 'image/*,application/pdf', disabled }) => {

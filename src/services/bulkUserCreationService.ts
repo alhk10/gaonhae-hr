@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import { getEmployees } from './employeeService';
 import { EmployeeProfile } from '@/types/employee';
@@ -18,7 +19,7 @@ interface ValidatedEmployee {
 
 interface AuthUserCreationResult {
   success: boolean;
-  error?: string;
+  error?: string | undefined;
 }
 
 // Validate and extract employees with valid emails
@@ -123,7 +124,7 @@ const createAuthUser = async (employee: ValidatedEmployee): Promise<AuthUserCrea
 const randomInt = (max: number): number => {
   const buf = new Uint32Array(1);
   crypto.getRandomValues(buf);
-  return buf[0] % max;
+  return buf[0]! % max;
 };
 
 const generateSecurePassword = (): string => {
@@ -148,7 +149,7 @@ const generateSecurePassword = (): string => {
   const arr = password.split('');
   for (let i = arr.length - 1; i > 0; i--) {
     const j = randomInt(i + 1);
-    [arr[i], arr[j]] = [arr[j], arr[i]];
+    [arr[i], arr[j]] = [arr[j]!, arr[i]!];
   }
   return arr.join('');
 };
@@ -200,17 +201,17 @@ export const createBulkSupabaseAuthUsers = async (): Promise<BulkUserCreationRes
         const employee = batch[batchIndex];
         
         if (promiseResult.status === 'fulfilled' && promiseResult.value.success) {
-          logger.info('Successfully processed user', { email: employee.email });
+          logger.info('Successfully processed user', { email: employee!.email });
           result.created.push({
-            email: employee.email,
-            name: employee.name
+            email: employee!.email,
+            name: employee!.name
           });
           result.success++;
         } else {
           const error = promiseResult.status === 'fulfilled' ? promiseResult.value.error : String(promiseResult.reason);
-          logger.error('Failed to process user', undefined, { email: employee.email, error });
+          logger.error('Failed to process user', undefined, { email: employee!.email, error });
           result.errors.push({
-            email: employee.email,
+            email: employee!.email,
             error: error || 'Unknown error'
           });
           result.failed++;

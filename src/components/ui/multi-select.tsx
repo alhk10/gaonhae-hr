@@ -26,11 +26,11 @@ interface MultiSelectProps {
   values: string[];
   onValuesChange: (values: string[]) => void;
   options: string[];
-  placeholder?: string;
-  searchPlaceholder?: string;
-  allowAddNew?: boolean;
-  disabled?: boolean;
-  maxDisplayed?: number;
+  placeholder?: string | undefined;
+  searchPlaceholder?: string | undefined;
+  allowAddNew?: boolean | undefined;
+  disabled?: boolean | undefined;
+  maxDisplayed?: number | undefined;
 }
 
 export function MultiSelect({

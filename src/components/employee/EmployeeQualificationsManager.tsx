@@ -7,7 +7,7 @@ import { EmployeeQualifications } from '@/types/employee';
 interface EmployeeQualificationsManagerProps {
   qualifications: EmployeeQualifications;
   onChange: (qualifications: EmployeeQualifications) => void;
-  disabled?: boolean;
+  disabled?: boolean | undefined;
 }
 
 const QUALIFICATION_FIELDS = [

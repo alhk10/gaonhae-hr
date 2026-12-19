@@ -34,7 +34,7 @@ const AdminSlotBookingSummary: React.FC<AdminSlotBookingSummaryProps> = ({
       for (let day = 1; day <= daysInMonth; day++) {
         const date = new Date(year, month, day);
         const dayOfWeek = date.getDay();
-        dayCounts[dayOfWeek]++;
+        dayCounts[dayOfWeek]!++;
       }
       
       return dayCounts;
@@ -45,24 +45,24 @@ const AdminSlotBookingSummary: React.FC<AdminSlotBookingSummaryProps> = ({
     const totalSlots = selectedBranch === 'all' 
       ? weeklySlotConfig.reduce((sum, config) => {
           return sum + 
-            (config.sunday * dayCounts[0]) +
-            (config.monday * dayCounts[1]) +
-            (config.tuesday * dayCounts[2]) +
-            (config.wednesday * dayCounts[3]) +
-            (config.thursday * dayCounts[4]) +
-            (config.friday * dayCounts[5]) +
-            (config.saturday * dayCounts[6]);
+            (config.sunday * dayCounts[0]!) +
+            (config.monday * dayCounts[1]!) +
+            (config.tuesday * dayCounts[2]!) +
+            (config.wednesday * dayCounts[3]!) +
+            (config.thursday * dayCounts[4]!) +
+            (config.friday * dayCounts[5]!) +
+            (config.saturday * dayCounts[6]!);
         }, 0)
       : (() => {
           const config = weeklySlotConfig.find(c => c.branchId === selectedBranch);
           return config 
-            ? (config.sunday * dayCounts[0]) +
-              (config.monday * dayCounts[1]) +
-              (config.tuesday * dayCounts[2]) +
-              (config.wednesday * dayCounts[3]) +
-              (config.thursday * dayCounts[4]) +
-              (config.friday * dayCounts[5]) +
-              (config.saturday * dayCounts[6])
+            ? (config.sunday * dayCounts[0]!) +
+              (config.monday * dayCounts[1]!) +
+              (config.tuesday * dayCounts[2]!) +
+              (config.wednesday * dayCounts[3]!) +
+              (config.thursday * dayCounts[4]!) +
+              (config.friday * dayCounts[5]!) +
+              (config.saturday * dayCounts[6]!)
             : 0;
         })();
 

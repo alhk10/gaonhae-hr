@@ -23,7 +23,7 @@ import {
 
 interface NoticeManagementTabProps {
   role: 'superadmin' | 'branch';
-  branchId?: string;
+  branchId?: string | undefined;
   userEmail: string;
 }
 

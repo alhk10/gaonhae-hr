@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import { isEligibleForMondayHolidayBonus } from '@/utils/employeeEligibility';
 import { logger } from '@/utils/logger';
@@ -10,8 +11,8 @@ export interface PublicHoliday {
   is_monday_holiday: boolean;
   year: number;
   country: string;
-  created_at?: string;
-  updated_at?: string;
+  created_at?: string | undefined;
+  updated_at?: string | undefined;
 }
 
 export interface MondayHolidayAdjustment {
@@ -38,7 +39,7 @@ export const getPublicHolidays = async (): Promise<PublicHoliday[]> => {
     }
 
     logger.info('Successfully loaded holidays', { count: data?.length });
-    return data || [];
+    return loose(data || []);
   } catch (error) {
     logger.error('Error in getPublicHolidays', error);
     throw error;
@@ -76,7 +77,7 @@ export const addPublicHoliday = async (holiday: Omit<PublicHoliday, 'id' | 'is_m
       await processMondayHolidayLeaveAdjustments(data.id, data.name);
     }
     
-    return data;
+    return loose(data);
   } catch (error) {
     logger.error('Error in addPublicHoliday', error);
     throw error;
@@ -115,7 +116,7 @@ export const updatePublicHoliday = async (holiday: PublicHoliday): Promise<Publi
       await processMondayHolidayLeaveAdjustments(data.id, data.name);
     }
     
-    return data;
+    return loose(data);
   } catch (error) {
     logger.error('Error in updatePublicHoliday', error);
     throw error;
@@ -168,7 +169,7 @@ export const processMondayHolidayLeaveAdjustments = async (holidayId: string, ho
     }
 
     // Filter out any remaining ineligible employees (double-check)
-    const eligibleEmployees = employees.filter(emp => isEligibleForMondayHolidayBonus(emp));
+    const eligibleEmployees = employees.filter(emp => isEligibleForMondayHolidayBonus(loose(emp)));
 
     if (eligibleEmployees.length === 0) {
       logger.info('No eligible employees after filtering');
@@ -215,7 +216,7 @@ export const getMondayHolidayAdjustments = async (employeeId: string): Promise<M
     }
 
     logger.debug('Successfully loaded adjustments', { count: data?.length });
-    return data || [];
+    return loose(data || []);
   } catch (error) {
     logger.error('Error in getMondayHolidayAdjustments', error);
     throw error;
@@ -232,7 +233,7 @@ export const getMondayHolidayBonusDays = async (employeeId: string): Promise<num
       .eq('id', employeeId)
       .single();
 
-    if (!employee || !isEligibleForMondayHolidayBonus(employee)) {
+    if (!employee || !isEligibleForMondayHolidayBonus(loose(employee))) {
       logger.debug(`Employee not eligible for Monday holiday bonus`, { employeeId });
       return 0;
     }

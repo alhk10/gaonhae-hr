@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -11,7 +12,7 @@ import { AllowanceDeduction } from '@/types/employee';
 interface SystemAllowance {
   id: number;
   name: string;
-  description?: string;
+  description?: string | undefined;
   default_amount: number;
 }
 
@@ -53,7 +54,7 @@ const AddAllowanceDialog: React.FC<AddAllowanceDialogProps> = ({ open, onOpenCha
       }
 
       console.log('System allowances loaded:', data);
-      setSystemAllowances(data || []);
+      setSystemAllowances(loose(data || []));
     } catch (error) {
       console.error('Error loading system allowances:', error);
     }

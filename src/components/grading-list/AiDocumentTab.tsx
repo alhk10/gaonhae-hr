@@ -101,7 +101,7 @@ const AiDocumentTab: React.FC<Props> = ({ password }) => {
   const [cta, setCta] = useState('');
   const [qrChoice, setQrChoice] = useState<QrChoice>('none');
   const [logoChoice, setLogoChoice] = useState<LogoChoice>('mark');
-  const [model, setModel] = useState<string>(MODEL_OPTIONS[0].value);
+  const [model, setModel] = useState<string>(MODEL_OPTIONS[0]!.value);
   const [artDirection, setArtDirection] = useState('');
   const [references, setReferences] = useState<ReferenceImage[]>([]);
   const [blendAssets, setBlendAssets] = useState(true);
@@ -421,16 +421,16 @@ const AiDocumentTab: React.FC<Props> = ({ password }) => {
 
   const loadFromHistory = async (row: MarketingAssetRow) => {
     const i = (row.inputs || {}) as AssetDetails & {
-      qrChoice?: QrChoice;
-      logoChoice?: LogoChoice;
-      refNotes?: string[];
-      blendAssets?: boolean;
-      customWidthCm?: number;
-      customHeightCm?: number;
-      prompt?: string;
-      promptEdited?: boolean;
-      copyPrompt?: string;
-      copyPromptEdited?: boolean;
+      qrChoice?: QrChoice | undefined;
+      logoChoice?: LogoChoice | undefined;
+      refNotes?: string[] | undefined;
+      blendAssets?: boolean | undefined;
+      customWidthCm?: number | undefined;
+      customHeightCm?: number | undefined;
+      prompt?: string | undefined;
+      promptEdited?: boolean | undefined;
+      copyPrompt?: string | undefined;
+      copyPromptEdited?: boolean | undefined;
     };
     setFormat((row.format as AssetFormat) || 'poster');
     setCustomWidth(String(i.customWidthCm ?? CUSTOM_SIZE_DEFAULT.widthCm));
@@ -461,7 +461,7 @@ const AiDocumentTab: React.FC<Props> = ({ password }) => {
       const restored: ReferenceImage[] = [];
       for (let idx = 0; idx < paths.length; idx++) {
         try {
-          const url = await getAssetUrl(paths[idx]);
+          const url = await getAssetUrl(paths[idx]!);
           const blob = await (await fetch(url)).blob();
           const dataUrl = await fileToDataUrl(new File([blob], 'ref', { type: blob.type }));
           restored.push({ dataUrl, note: i.refNotes?.[idx] || '' });

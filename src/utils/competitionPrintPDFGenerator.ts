@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Competition scoring print PDF (A4 landscape).
  * Columns: # | Branch | Name | Belt | Category | Poomsae 1 | P1 Score | Poomsae 2 | P2 Score | Remarks
@@ -74,10 +75,10 @@ export function generateCompetitionPrintPDF({ rows, eventName, branchName }: Com
     let x = marginL;
     cols.forEach((c, i) => {
       const lines = wrapped[i];
-      const totalTextH = lines.length * lineH;
+      const totalTextH = lines!.length * lineH;
       const startY = y + (headerH - totalTextH) / 2 + lineH - 0.6;
       const tx = c.align === 'center' ? x + c.w / 2 : x + 1.5;
-      lines.forEach((ln, li) => {
+      lines!.forEach((ln, li) => {
         doc.text(ln, tx, startY + li * lineH, { align: c.align });
       });
       x += c.w;
@@ -113,9 +114,9 @@ export function generateCompetitionPrintPDF({ rows, eventName, branchName }: Com
     const fmtTime = (iso: string | null): string => {
       if (!iso) return '';
       const m = String(iso).match(/T(\d{2}:\d{2})/);
-      if (m) return m[1];
+      if (m) return loose(m[1]);
       const m2 = String(iso).match(/(\d{2}:\d{2})/);
-      return m2 ? m2[1] : '';
+      return m2 ? loose(m2[1]) : '';
     };
     const values: Record<string, string> = {
       idx: String(idx),
@@ -193,7 +194,7 @@ export interface CompetitionPaymentReportRow {
 export interface CompetitionPaymentReportOptions {
   rows: CompetitionPaymentReportRow[];
   eventName: string;
-  gstRate?: number; // inclusive; defaults to 0.09
+  gstRate?: number | undefined; // inclusive; defaults to 0.09
 }
 
 export function generateCompetitionPaymentReportPDF({

@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
 
@@ -6,10 +7,10 @@ export interface Branch {
   id: string;
   name: string;
   address: string;
-  color?: string;
-  country?: string;
-  currency?: string;
-  stripe_account_id?: string;
+  color?: string | undefined;
+  country?: string | undefined;
+  currency?: string | undefined;
+  stripe_account_id?: string | undefined;
 }
 
 // Use Supabase branches table directly
@@ -38,7 +39,7 @@ export const getBranches = async (): Promise<Branch[]> => {
     }));
 
     logger.info(`Successfully loaded ${branches.length} branches`);
-    return branches;
+    return loose(branches);
   } catch (error) {
     logger.error('Error in getBranches', error);
     throw error;
@@ -83,14 +84,14 @@ export const updateBranch = async (branch: Branch): Promise<void> => {
     
     const { error } = await supabase
       .from('branches')
-      .update({
+      .update(loose({
         name: branch.name,
         address: branch.address,
         color: branch.color,
         country: branch.country,
         currency: branch.currency,
         stripe_account_id: branch.stripe_account_id
-      })
+      }))
       .eq('id', branch.id);
 
     if (error) {

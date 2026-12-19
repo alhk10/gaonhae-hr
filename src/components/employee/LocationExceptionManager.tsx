@@ -20,13 +20,13 @@ interface LocationException {
   enabled: boolean;
   created_by: string;
   created_at: string;
-  expires_at?: string;
-  employee_name?: string;
+  expires_at?: string | undefined;
+  employee_name?: string | undefined;
 }
 
 interface LocationExceptionManagerProps {
-  employeeId?: string;
-  employeeName?: string;
+  employeeId?: string | undefined;
+  employeeName?: string | undefined;
 }
 
 const LocationExceptionManager: React.FC<LocationExceptionManagerProps> = ({ 
@@ -240,7 +240,7 @@ const LocationExceptionManager: React.FC<LocationExceptionManagerProps> = ({
                 <p className="text-sm text-gray-600">{exception.reason}</p>
                 
                 <div className="flex items-center space-x-4 text-xs text-gray-500">
-                  <span>Created: {formatDate(new Date(exception.created_at))}</span>
+                  <span>Created: {formatDate(new Date(exception.created_at!))}</span>
                   {exception.expires_at && (
                     <span className="flex items-center space-x-1">
                       <Calendar className="w-3 h-3" />

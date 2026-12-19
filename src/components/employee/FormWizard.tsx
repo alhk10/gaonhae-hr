@@ -10,15 +10,15 @@ interface FormStep {
   title: string;
   description: string;
   component: React.ReactNode;
-  isValid?: boolean;
+  isValid?: boolean | undefined;
 }
 
 interface FormWizardProps {
   steps: FormStep[];
   onSubmit: (data: any) => void;
   onCancel: () => void;
-  isLoading?: boolean;
-  className?: string;
+  isLoading?: boolean | undefined;
+  className?: string | undefined;
 }
 
 const FormWizard: React.FC<FormWizardProps> = ({
@@ -110,11 +110,11 @@ const FormWizard: React.FC<FormWizardProps> = ({
       {/* Current Step Content */}
       <Card>
         <CardHeader>
-          <CardTitle>{currentStepData.title}</CardTitle>
-          <CardDescription>{currentStepData.description}</CardDescription>
+          <CardTitle>{currentStepData!.title}</CardTitle>
+          <CardDescription>{currentStepData!.description}</CardDescription>
         </CardHeader>
         <CardContent>
-          {currentStepData.component}
+          {currentStepData!.component}
         </CardContent>
       </Card>
 
@@ -144,7 +144,7 @@ const FormWizard: React.FC<FormWizardProps> = ({
           {currentStep < steps.length - 1 ? (
             <Button
               onClick={handleNext}
-              disabled={currentStepData.isValid === false}
+              disabled={currentStepData!.isValid === false}
             >
               Next
               <ChevronRight className="w-4 h-4 ml-1" />
@@ -152,7 +152,7 @@ const FormWizard: React.FC<FormWizardProps> = ({
           ) : (
             <Button
               onClick={handleSubmit}
-              disabled={isLoading || currentStepData.isValid === false}
+              disabled={isLoading || currentStepData!.isValid === false}
             >
               {isLoading ? 'Adding Employee...' : 'Add Employee'}
             </Button>

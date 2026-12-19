@@ -24,7 +24,7 @@ const resultMessage = (r: HelloPushResult) => {
   }
 };
 
-interface Props { sessionId: string | null; studentId: string; branchId: string; studentName?: string }
+interface Props { sessionId: string | null; studentId: string; branchId: string; studentName?: string | undefined }
 
 export function useHelloPush({ sessionId, studentId, branchId }: Props) {
   const [on, setOn] = useState(false);

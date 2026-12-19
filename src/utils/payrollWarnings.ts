@@ -1,10 +1,10 @@
 export interface PayrollWarningInput {
   name: string;
   hasBankDetails: boolean;
-  proRatedDays?: number | null;
-  excessLeaveDays?: number;
-  pendingClaims?: number;
-  manuallyEdited?: boolean;
+  proRatedDays?: number | null | undefined;
+  excessLeaveDays?: number | undefined;
+  pendingClaims?: number | undefined;
+  manuallyEdited?: boolean | undefined;
   net: number;
 }
 

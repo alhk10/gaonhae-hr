@@ -5,7 +5,7 @@ export interface LoadingStage {
   id: string;
   label: string;
   completed: boolean;
-  error?: string;
+  error?: string | undefined;
 }
 
 export const useProgressiveLoading = (stages: { id: string; label: string }[]) => {

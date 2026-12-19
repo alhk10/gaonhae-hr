@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { accessPassword } from '@/utils/accessBranchScope';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -14,7 +15,7 @@ export interface RentalSettings {
   deposit_amount: number;
 }
 
-export interface RentalSession { date: string; start: string; end: string; hours?: number }
+export interface RentalSession { date: string; start: string; end: string; hours?: number | undefined }
 
 export interface RentalQuote {
   months: { month: string; hours: number; previous_hours: number; rate: number; amount: number }[];
@@ -76,7 +77,7 @@ const uploadRentalFile = async (file: File, clientRef: string, kind: string) => 
 export const submitRental = async (input: {
   clientRef: string; branchId: string; renterName: string; nric: string; contact: string; email: string;
   sessions: RentalSession[]; agreementText: string; signature: string; paymentMethod: string; proofFile: File;
-  isCommercial: boolean; idDocumentFile: File; liabilityCertFile?: File | null;
+  isCommercial: boolean; idDocumentFile: File; liabilityCertFile?: File | null | undefined;
 }) => {
   const ext = (input.proofFile.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
   const path = `studio-rental/${input.clientRef}-proof-${crypto.randomUUID().slice(0, 8)}.${ext}`;
@@ -196,5 +197,5 @@ export const buildAgreementText = (p: {
     contact: p.contact || '________', hourly_rate: money(p.hourly), discounted_rate: money(p.discounted),
     threshold: String(p.threshold), deposit: money(p.deposit), law_country: p.lawCountry,
   };
-  return (template || DEFAULT_AGREEMENT_TEMPLATE).replace(/\{(\w+)\}/g, (m, k) => (k in vals ? vals[k] : m));
+  return (template || DEFAULT_AGREEMENT_TEMPLATE).replace(/\{(\w+)\}/g, (m, k) => loose((k in vals ? vals[k] : m)));
 };

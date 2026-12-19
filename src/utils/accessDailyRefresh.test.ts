@@ -1,5 +1,4 @@
-// @ts-nocheck
-import { describe, it, expect } from 'bun:test';
+import { describe, it, expect } from 'vitest';
 import { shouldRefreshToday, sgtDateKey } from './accessDailyRefresh';
 
 describe('access daily refresh', () => {

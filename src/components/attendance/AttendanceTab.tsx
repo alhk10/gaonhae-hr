@@ -40,11 +40,11 @@ import { getConversionStatus, getGradingRecords, type ConversionStatus } from '@
 import { checkConversionEligibility, conversionDue, formatRankWithPoom } from '@/utils/danConversion';
 
 interface Props {
-  lockedBranchId?: string;
+  lockedBranchId?: string | undefined;
   branches: { id: string; name: string }[];
   canEdit: boolean;
   /** Read-only attendance password: no edits, no student profiles, Report only. */
-  viewOnly?: boolean;
+  viewOnly?: boolean | undefined;
 }
 
 const hhmm = (t?: string | null) => (t ? t.slice(0, 5) : '');
@@ -59,8 +59,8 @@ const slotMeta = (s: TimetableSlot) => {
 };
 
 const AddStudentButton: React.FC<{
-  branchId: string; date: string; disabled?: boolean;
-  onPick: (s: { id: string; name: string; unpaid?: boolean }) => void;
+  branchId: string; date: string; disabled?: boolean | undefined;
+  onPick: (s: { id: string; name: string; unpaid?: boolean | undefined }) => void;
 }> = ({ branchId, date, disabled, onPick }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -175,7 +175,7 @@ const AttendanceTab: React.FC<Props> = ({ lockedBranchId, branches, canEdit, vie
   const hiddenHolidays = (data?.holidays || []).filter((h) => h.date === dayIso);
   const inBreak = (data?.breaks || []).some((b) => dayIso >= b.start_date && dayIso <= b.end_date);
   const termLabel = (data?.terms || []).map((t) => t.name).join(', ');
-  const dues = useInvoiceDues(useMemo(() => (data?.bookings || []).map((b) => ({ id: b.student_id, term_id: b.term_id })), [data]));
+  const dues = useInvoiceDues(useMemo(() => (data?.bookings || []).map((b) => ({ id: b.student_id, term_id: b.term_id })), [data])!);
   const memberIds = useMemo(() => [...new Set((data?.bookings || []).map((b) => b.student_id))].sort(), [data]);
   const { data: memberships = [], refetch: refetchMemberships } = useQuery({ queryKey: ['student-memberships', memberIds], queryFn: () => listMemberships(memberIds), enabled: memberIds.length > 0, retry: false });
   const membershipBy = useMemo(() => new Map(memberships.filter((m) => membershipIsPaid(m.invoice_status)).map((m) => [m.student_id, m])), [memberships]);
@@ -221,7 +221,7 @@ const AttendanceTab: React.FC<Props> = ({ lockedBranchId, branches, canEdit, vie
       const cell: Record<string, LessonBooking> = {}; const latest: Record<string, LessonBooking> = {};
       bk.forEach((b) => {
         cell[`${b.student_id}_${b.lesson_date}`] = b;
-        if (!latest[b.student_id] || b.lesson_date > latest[b.student_id].lesson_date) latest[b.student_id] = b;
+        if (!latest[b.student_id] || b.lesson_date > latest[b.student_id]!.lesson_date) latest[b.student_id] = b;
       });
       const students = Object.values(latest).sort((a, b) => a.student_name.localeCompare(b.student_name));
       return { ...e, cell, students };
@@ -337,12 +337,12 @@ const AttendanceTab: React.FC<Props> = ({ lockedBranchId, branches, canEdit, vie
                           {convById[b.student_id]?.due && (
                             <button type="button" disabled={!canEdit} onClick={async () => {
                               let cert: { id: string; rank: string | null } | null = null;
-                              if (convById[b.student_id].pending) {
+                              if (convById[b.student_id]!.pending) {
                                 try { const c = (await getGradingRecords(b.student_id)).certificates.find((x) => x.status === 'awaiting_upload'); if (c) cert = { id: c.id, rank: c.rank }; } catch { /* open without */ }
                               }
                               setConvertFor({ id: b.student_id, name: b.student_name, cert });
                             }}>
-                              <Badge className="text-[10px]">{convById[b.student_id].pending ? 'Certificate needed' : 'Conversion due'}</Badge>
+                              <Badge className="text-[10px]">{convById[b.student_id]!.pending ? 'Certificate needed' : 'Conversion due'}</Badge>
                             </button>
                           )}
                           {b.status === 'requested' && <Badge variant="secondary" className="text-[10px]">Requested</Badge>}
@@ -460,7 +460,7 @@ const AttendanceTab: React.FC<Props> = ({ lockedBranchId, branches, canEdit, vie
       {showTerm && termGrid.map((g) => (
         <div key={g.slot.id} className="rounded-md border border-l-4" style={{ borderLeftColor: classColorVar(colorOf(g.slot.class_type)) }}>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b px-2 py-1.5 text-xs" style={{ backgroundColor: classColorTint(colorOf(g.slot.class_type)) }}>
-            <span className="flex items-center gap-1 font-semibold"><Clock className="h-3.5 w-3.5" />{WEEKDAY_LABELS[parseIsoDate(g.dates[0]).getDay()]} {hhmm(g.slot.start_time)}–{hhmm(g.slot.end_time)}</span>
+            <span className="flex items-center gap-1 font-semibold"><Clock className="h-3.5 w-3.5" />{WEEKDAY_LABELS[parseIsoDate(g.dates[0]!).getDay()]} {hhmm(g.slot.start_time)}–{hhmm(g.slot.end_time)}</span>
             <span className="text-muted-foreground">{slotMeta(g.slot)}</span>
             <Badge variant="outline" className="text-[10px]">{g.students.length} students</Badge>
           </div>
@@ -700,8 +700,8 @@ const AttendanceTab: React.FC<Props> = ({ lockedBranchId, branches, canEdit, vie
       {convertFor && convById[convertFor.id] && (
         <ConversionDialog open onOpenChange={(o) => !o && setConvertFor(null)}
           certificateId={convertFor.cert?.id} defaultRank={convertFor.cert?.rank}
-          student={{ id: convertFor.id, name: convertFor.name, belt: convById[convertFor.id].row.belt, dob: convById[convertFor.id].row.dob,
-            branchId, lastConversion: convById[convertFor.id].row.last_dan_conversion_at, prePoom: convById[convertFor.id].row.pre_conversion_poom }} />
+          student={{ id: convertFor.id, name: convertFor.name, belt: convById[convertFor.id]!.row.belt, dob: convById[convertFor.id]!.row.dob,
+            branchId, lastConversion: convById[convertFor.id]!.row.last_dan_conversion_at, prePoom: convById[convertFor.id]!.row.pre_conversion_poom }} />
       )}
     </div>
   );

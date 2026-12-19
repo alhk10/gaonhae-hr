@@ -4,8 +4,8 @@ import { AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
 
 interface InventoryStatusBadgeProps {
   status: 'in_stock' | 'low_stock' | 'out_of_stock';
-  quantity?: number;
-  reorderNeeded?: boolean;
+  quantity?: number | undefined;
+  reorderNeeded?: boolean | undefined;
 }
 
 export const InventoryStatusBadge: React.FC<InventoryStatusBadgeProps> = ({

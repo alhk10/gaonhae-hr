@@ -153,7 +153,7 @@ export function BranchClassScheduleManagement() {
       if (editingClass) {
         // Edit mode: single record update
         const singleData = Array.isArray(data) ? data[0] : data;
-        await updateClassSchedule(editingClass.id, singleData);
+        await updateClassSchedule(editingClass.id, singleData!);
         toast.success('Class updated successfully');
       } else {
         // Add mode: may be single or multiple records
@@ -344,7 +344,7 @@ function ClassCard({
   onEdit: () => void;
   onDelete: () => void;
   onDuplicate: () => void;
-  isDuplicating?: boolean;
+  isDuplicating?: boolean | undefined;
 }) {
   const getAgeRange = () => {
     if (classSchedule.age_from && classSchedule.age_to) {

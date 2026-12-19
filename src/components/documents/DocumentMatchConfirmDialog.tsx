@@ -18,8 +18,8 @@ interface Props {
 
 const DocumentMatchConfirmDialog: React.FC<Props> = ({ open, doc, onCancel, onConfirm, onSkip }) => {
   const [search, setSearch] = useState('');
-  const [results, setResults] = useState<Array<{ type: 'student' | 'employee'; id: string; name: string; branch_id?: string | null }>>([]);
-  const [chosen, setChosen] = useState<{ type: 'student' | 'employee'; id: string; name: string; branch_id?: string | null } | null>(null);
+  const [results, setResults] = useState<Array<{ type: 'student' | 'employee'; id: string; name: string; branch_id?: string | null | undefined }>>([]);
+  const [chosen, setChosen] = useState<{ type: 'student' | 'employee'; id: string; name: string; branch_id?: string | null | undefined } | null>(null);
   const [employees, setEmployees] = useState<any[]>([]);
 
   useEffect(() => {

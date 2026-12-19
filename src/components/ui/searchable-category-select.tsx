@@ -24,19 +24,19 @@ import {
 interface CategoryOption {
   id: string;
   name: string;
-  default_cost_price?: number | null;
+  default_cost_price?: number | null | undefined;
 }
 
 interface SearchableCategorySelectProps {
-  value?: string;
+  value?: string | undefined;
   onValueChange: (value: string, category?: CategoryOption) => void;
   categories: CategoryOption[];
-  placeholder?: string;
-  searchPlaceholder?: string;
-  onAddNew?: () => void;
-  disabled?: boolean;
-  className?: string;
-  triggerClassName?: string;
+  placeholder?: string | undefined;
+  searchPlaceholder?: string | undefined;
+  onAddNew?: (() => void) | undefined;
+  disabled?: boolean | undefined;
+  className?: string | undefined;
+  triggerClassName?: string | undefined;
 }
 
 export function SearchableCategorySelect({
@@ -100,7 +100,7 @@ export function SearchableCategorySelect({
               placeholder={searchPlaceholder}
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
-              className="flex h-8 w-full rounded-md bg-transparent py-2 text-xs outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-8 w-full rounded-md bg-transparent py-2 text-xs outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
           <CommandList className="max-h-[200px] overflow-auto">

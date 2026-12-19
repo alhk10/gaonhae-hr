@@ -18,9 +18,9 @@ interface EnhancedCalendarProps {
   approvedBookingDates: Set<string>;
   employeeBookingDates: Set<string>;
   branchColor: string;
-  isLoading?: boolean;
-  currentBranch?: { name: string; id: string };
-  weeklySlotConfig?: { [branchId: string]: any };
+  isLoading?: boolean | undefined;
+  currentBranch?: { name: string; id: string } | undefined;
+  weeklySlotConfig?: { [branchId: string]: any } | undefined;
 }
 
 const EnhancedCalendar: React.FC<EnhancedCalendarProps> = ({
@@ -52,7 +52,7 @@ const EnhancedCalendar: React.FC<EnhancedCalendarProps> = ({
   };
   return (
     <Card className="w-full h-fit flex flex-col">
-      <CardHeader className="pb-3 flex-shrink-0">
+      <CardHeader className="pb-3 shrink-0">
         <CardTitle className="flex items-center gap-2 text-base">
           <CalendarIcon className="w-4 h-4" />
           Select Dates
@@ -66,7 +66,7 @@ const EnhancedCalendar: React.FC<EnhancedCalendarProps> = ({
       
       <CardContent className="flex-1 flex flex-col space-y-3 p-4 pt-0">
         {/* Compact Calendar Legend */}
-        <div className="grid grid-cols-1 gap-1.5 p-2 bg-muted/20 rounded text-xs flex-shrink-0">
+        <div className="grid grid-cols-1 gap-1.5 p-2 bg-muted/20 rounded text-xs shrink-0">
           <div className="flex items-center gap-2">
             <div className="w-2.5 h-2.5 rounded-full bg-blue-200 border border-blue-400"></div>
             <span>Others' approved bookings</span>
@@ -135,8 +135,8 @@ const EnhancedCalendar: React.FC<EnhancedCalendarProps> = ({
         </div>
 
         {/* Compact Help text */}
-        <div className="flex items-start gap-2 p-2 bg-blue-50 rounded text-xs flex-shrink-0">
-          <Info className="w-3.5 h-3.5 text-blue-600 mt-0.5 flex-shrink-0" />
+        <div className="flex items-start gap-2 p-2 bg-blue-50 rounded text-xs shrink-0">
+          <Info className="w-3.5 h-3.5 text-blue-600 mt-0.5 shrink-0" />
           <div className="text-blue-800">
             <p className="font-medium mb-1">How to select dates:</p>
             <ul className="text-xs space-y-0.5 text-blue-700">

@@ -5,16 +5,16 @@ export interface SharedAllocation {
 }
 
 export interface SharedTransferPayment {
-  invoice_id?: string;
-  payment_method?: string;
-  amount?: number;
-  notes?: string | null;
-  proof_scan_amount?: number | null;
+  invoice_id?: string | undefined;
+  payment_method?: string | undefined;
+  amount?: number | undefined;
+  notes?: string | null | undefined;
+  proof_scan_amount?: number | null | undefined;
   proof_scan_details?: {
-    group_size?: number;
-    group_total?: number;
-    shared_allocations?: SharedAllocation[];
-  } | null;
+    group_size?: number | undefined;
+    group_total?: number | undefined;
+    shared_allocations?: SharedAllocation[] | undefined;
+  } | null | undefined;
 }
 
 const money = (value: number) => Number(value || 0).toFixed(2);

@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -65,7 +66,7 @@ const SuperadminManager: React.FC = () => {
         return;
       }
 
-      setSuperadmins(superadminData || []);
+      setSuperadmins(loose(superadminData || []));
       console.log('SuperadminManager: Loaded superadmins:', superadminData?.length);
     } catch (error) {
       console.error('Error loading data:', error);
@@ -356,7 +357,7 @@ const SuperadminManager: React.FC = () => {
           
           <div className="bg-red-50 border border-red-200 rounded-lg p-4">
             <div className="flex items-start space-x-3">
-              <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+              <AlertTriangle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
               <div className="text-sm">
                 <p className="font-medium text-red-800">Warning:</p>
                 <ul className="mt-1 text-red-700 space-y-1">

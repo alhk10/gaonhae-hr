@@ -503,7 +503,7 @@ const GradingManagement: React.FC = () => {
                       value={massEdit.min_age}
                       onChange={e => setMassEdit(prev => ({ ...prev, min_age: e.target.value }))}
                       placeholder="No change"
-                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
                     />
                   </div>
                   <div className="space-y-1">
@@ -515,7 +515,7 @@ const GradingManagement: React.FC = () => {
                       value={massEdit.max_age}
                       onChange={e => setMassEdit(prev => ({ ...prev, max_age: e.target.value }))}
                       placeholder="No change"
-                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
                     />
                   </div>
                 </div>

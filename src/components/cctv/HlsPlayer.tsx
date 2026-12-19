@@ -6,9 +6,9 @@ import { cn } from '@/lib/utils';
 
 interface HlsPlayerProps {
   cameraId: string;
-  className?: string;
+  className?: string | undefined;
   /** When true, requests a playback URL with this start timestamp. */
-  playbackStart?: string;
+  playbackStart?: string | undefined;
 }
 
 const RETRY_DELAYS = [1000, 2000, 5000, 10000, 20000, 30000];
@@ -114,7 +114,7 @@ export const HlsPlayer: React.FC<HlsPlayerProps> = ({ cameraId, className, playb
       const delay = RETRY_DELAYS[Math.min(retryRef.current, RETRY_DELAYS.length - 1)];
       retryRef.current += 1;
       setStatus('reconnecting');
-      setErrorMessage(`Stream interrupted (${reason}). Retrying in ${delay / 1000}s…`);
+      setErrorMessage(`Stream interrupted (${reason}). Retrying in ${delay! / 1000}s…`);
       setTimeout(() => {
         if (!cancelRef.current) load();
       }, delay);

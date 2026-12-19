@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Service for managing student authentication
  */
@@ -16,8 +17,8 @@ export interface StudentAuth {
 }
 
 export interface StudentAuthWithDetails extends StudentAuth {
-  student_name?: string;
-  student_status?: string;
+  student_name?: string | undefined;
+  student_status?: string | undefined;
 }
 
 /**
@@ -58,7 +59,7 @@ export const getStudentAuthByEmail = async (email: string): Promise<StudentAuth 
     return null;
   }
 
-  return data;
+  return loose(data);
 };
 
 /**
@@ -75,7 +76,7 @@ export const getAllStudentAuthByEmail = async (email: string): Promise<StudentAu
     return [];
   }
 
-  return data || [];
+  return loose(data || []);
 };
 
 /**
@@ -95,7 +96,7 @@ export const getStudentAuthByStudentId = async (studentId: string): Promise<Stud
     return null;
   }
 
-  return data;
+  return loose(data);
 };
 
 /**
@@ -121,7 +122,7 @@ export const createStudentAuth = async (
     return null;
   }
 
-  return data;
+  return loose(data);
 };
 
 /**
@@ -206,11 +207,11 @@ export const getStudentsWithAuth = async (): Promise<StudentAuthWithDetails[]> =
     return [];
   }
 
-  return data?.map(item => ({
+  return loose(data?.map(item => ({
     ...item,
     student_name: `${(item.students as any)?.first_name || ''} ${(item.students as any)?.last_name || ''}`.trim(),
     student_status: (item.students as any)?.status
-  })) || [];
+  })) || []);
 };
 
 /**
@@ -434,7 +435,7 @@ export const enablePortalAccess = async (
   studentId: string,
   email: string,
   studentName?: string
-): Promise<{ success: boolean; error?: string; passwordResetSent?: boolean; siblingLinked?: boolean }> => {
+): Promise<{ success: boolean; error?: string | undefined; passwordResetSent?: boolean | undefined; siblingLinked?: boolean | undefined }> => {
   const normalizedEmail = email.toLowerCase().trim();
   
   logger.info('Enabling portal access for student', { studentId, email: normalizedEmail });
@@ -511,7 +512,7 @@ export const enablePortalAccess = async (
     // Update existing record with auth_user_id
     const { error: updateError } = await supabase
       .from('student_auth')
-      .update({ auth_user_id: authResult.authUserId })
+      .update(loose({ auth_user_id: authResult.authUserId }))
       .eq('student_id', studentId);
     
     if (updateError) {
@@ -549,7 +550,7 @@ export const revokePortalAccess = async (studentId: string): Promise<boolean> =>
  * Bulk enable portal access for multiple students
  */
 export const bulkEnablePortalAccess = async (
-  students: Array<{ id: string; email: string; name?: string }>
+  students: Array<{ id: string; email: string; name?: string | undefined }>
 ): Promise<{ success: number; failed: number; errors: string[] }> => {
   let success = 0;
   let failed = 0;

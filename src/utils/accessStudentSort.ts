@@ -5,8 +5,8 @@ export const CLASS_GROUP_ORDER = ['Little Gaonhae', 'Kids', 'Teens & Adults', 'T
 export interface SortableStudent {
   name: string;
   current_belt: string | null;
-  is_employee?: boolean | null;
-  class_group?: string | null;
+  is_employee?: boolean | null | undefined;
+  class_group?: string | null | undefined;
 }
 
 const beltRank = (b: string | null) => {

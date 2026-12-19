@@ -19,7 +19,7 @@ interface Props {
   row: GuardsPurchaseRow | null;
   onOpenChange: (open: boolean) => void;
   onSaved: (updatedRow: GuardsPurchaseRow) => void;
-  saveLabel?: string;
+  saveLabel?: string | undefined;
 }
 
 type VariantValue = { size: string; color: string; gender: 'male' | 'female' | '' };
@@ -89,8 +89,8 @@ const GuardsInvoiceVariantDialog: React.FC<Props> = ({ row, onOpenChange, onSave
       if (invoiceLines.length > 0) {
         for (const line of invoiceLines) {
           const value = values[line.itemId];
-          if (value.size !== (line.size || '') || value.color !== (line.design || '')) {
-            await setGuardsInvoiceVariant(row.id, line.itemId, value.size, value.color || null);
+          if (value!.size !== (line.size || '') || value!.color !== (line.design || '')) {
+            await setGuardsInvoiceVariant(row.id, line.itemId, value!.size, value!.color || null);
           }
         }
         const items = ((row.items || []) as any[]).map((item) => {
@@ -107,9 +107,9 @@ const GuardsInvoiceVariantDialog: React.FC<Props> = ({ row, onOpenChange, onSave
           const value = values[component.product_id];
           selections[component.product_id] = {
             ...selections[component.product_id],
-            size: value.size,
-            color: component.colors.length > 0 ? value.color : selections[component.product_id]?.color,
-            gender: component.genderChoice ? value.gender || undefined : selections[component.product_id]?.gender,
+            size: value!.size,
+            color: component.colors.length > 0 ? value!.color : selections[component.product_id]?.color,
+            gender: component.genderChoice ? value!.gender || undefined : selections[component.product_id]?.gender,
           };
         });
         await setGuardsVariantSelections(row.id, selections);

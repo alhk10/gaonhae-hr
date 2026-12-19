@@ -62,7 +62,7 @@ export const seminarIneligibility = (code: string, age: number | null, rank: num
     ps2: [7, (r) => r === 10, 'Poom & Dan only'],
     ks2: [10, (r) => r >= 8, 'Red Belt & Above only'],
   };
-  const [minAge, ok, msg] = rule[code];
+  const [minAge, ok, msg] = rule[code]!;
   if (age < minAge) return `Age ${minAge}+ only`;
   if (!ok(rank)) return msg;
   return null;

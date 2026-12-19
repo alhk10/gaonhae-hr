@@ -8,7 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 interface Branch {
   id: string;
   name: string;
-  country?: string | null;
+  country?: string | null | undefined;
 }
 
 export function useBranches() {

@@ -76,7 +76,7 @@ export interface PublicRefundInvoice {
   status: string;
   total_amount: number;
   student_name: string | null;
-  refunded_amount?: number;
+  refunded_amount?: number | undefined;
   items: Array<{
     id: string;
     product_name: string | null;

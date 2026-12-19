@@ -39,12 +39,12 @@ interface BulkRow {
   min_age: string;
   max_age: string;
   available_branch_ids: string[];
-  hasError?: boolean;
+  hasError?: boolean | undefined;
 }
 
 interface BulkAddGradingSlotsDialogProps {
   trigger: React.ReactNode;
-  onSlotsSaved?: () => void;
+  onSlotsSaved?: (() => void) | undefined;
 }
 
 const createEmptyRow = (): BulkRow => ({
@@ -97,7 +97,7 @@ const GradingProductPopover: React.FC<{
   selected: string[];
   products: GradingProduct[];
   onChange: (ids: string[]) => void;
-  container?: HTMLElement | null;
+  container?: HTMLElement | null | undefined;
 }> = ({ selected, products, onChange, container }) => {
   const toggle = (id: string) => {
     onChange(selected.includes(id) ? selected.filter(p => p !== id) : [...selected, id]);
@@ -137,7 +137,7 @@ const BranchMultiSelectPopover: React.FC<{
   selected: string[];
   branches: Branch[];
   onChange: (ids: string[]) => void;
-  container?: HTMLElement | null;
+  container?: HTMLElement | null | undefined;
 }> = ({ selected, branches, onChange, container }) => {
   const toggle = (id: string) => {
     onChange(selected.includes(id) ? selected.filter(b => b !== id) : [...selected, id]);

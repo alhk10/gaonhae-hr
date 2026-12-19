@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { adjustInventory } from './inventoryService';
@@ -8,20 +9,20 @@ export interface TransferRequest {
   to_branch_id: string;
   product_id: string;
   quantity: number;
-  size_variant?: string;
-  reason?: string;
+  size_variant?: string | undefined;
+  reason?: string | undefined;
   status: string;
   requested_by: string;
-  approved_by?: string;
-  approved_at?: string;
+  approved_by?: string | undefined;
+  approved_at?: string | undefined;
   created_at: string;
   updated_at: string;
 }
 
 export interface TransferRequestWithDetails extends TransferRequest {
-  from_branch_name?: string;
-  to_branch_name?: string;
-  product_name?: string;
+  from_branch_name?: string | undefined;
+  to_branch_name?: string | undefined;
+  product_name?: string | undefined;
 }
 
 export const createTransferRequest = async (data: {
@@ -29,14 +30,14 @@ export const createTransferRequest = async (data: {
   to_branch_id: string;
   product_id: string;
   quantity: number;
-  size_variant?: string;
-  reason?: string;
+  size_variant?: string | undefined;
+  reason?: string | undefined;
   requested_by: string;
 }): Promise<boolean> => {
   try {
     const { error } = await supabase
       .from('inventory_transfer_requests')
-      .insert(data);
+      .insert(loose(data));
     if (error) throw error;
     toast.success('Transfer request submitted for approval');
     return true;
@@ -61,13 +62,13 @@ export const getPendingTransferRequests = async (): Promise<TransferRequestWithD
     const { data: branches } = await supabase.from('branches').select('id, name').in('id', branchIds);
     const branchMap = new Map((branches || []).map(b => [b.id, b.name]));
 
-    return (data || []).map(r => ({
+    return loose((data || []).map(r => ({
       ...r,
       product_id: r.product_id as string,
       from_branch_name: branchMap.get(r.from_branch_id) || r.from_branch_id,
       to_branch_name: branchMap.get(r.to_branch_id) || r.to_branch_id,
       product_name: (r.products as any)?.name || 'Unknown',
-    }));
+    })));
   } catch (error) {
     console.error('Error fetching pending transfer requests:', error);
     return [];
@@ -102,13 +103,13 @@ export const getTransferRequestsByBranch = async (branchId: string): Promise<Tra
     const { data: branches } = await supabase.from('branches').select('id, name').in('id', branchIds);
     const branchMap = new Map((branches || []).map(b => [b.id, b.name]));
 
-    return (data || []).map(r => ({
+    return loose((data || []).map(r => ({
       ...r,
       product_id: r.product_id as string,
       from_branch_name: branchMap.get(r.from_branch_id) || r.from_branch_id,
       to_branch_name: branchMap.get(r.to_branch_id) || r.to_branch_id,
       product_name: (r.products as any)?.name || 'Unknown',
-    }));
+    })));
   } catch (error) {
     console.error('Error fetching branch transfer requests:', error);
     return [];

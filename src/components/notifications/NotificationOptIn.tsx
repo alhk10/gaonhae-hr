@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { useNotificationSubscription } from '@/hooks/useNotificationSubscription';
 
 interface NotificationOptInProps {
-  compact?: boolean;
+  compact?: boolean | undefined;
 }
 
 export function NotificationOptIn({ compact = false }: NotificationOptInProps) {

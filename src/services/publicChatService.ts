@@ -10,9 +10,9 @@ export interface ChatSessionInput {
   last_name: string;
   date_of_birth: string | null; // yyyy-MM-dd or null
   branch_id: string;
-  gender?: string | null;
-  email?: string | null;
-  phone?: string | null;
+  gender?: string | null | undefined;
+  email?: string | null | undefined;
+  phone?: string | null | undefined;
 }
 
 export interface MatchedStudent {
@@ -21,7 +21,7 @@ export interface MatchedStudent {
   last_name: string;
   current_belt: string | null;
   status: string;
-  gender?: string | null;
+  gender?: string | null | undefined;
 }
 
 export interface ChatProduct {
@@ -32,8 +32,8 @@ export interface ChatProduct {
   requires_size: boolean;
   available_sizes: string[] | null;
   available_variants: any;
-  metadata?: Record<string, any> | null;
-  is_term_based?: boolean;
+  metadata?: Record<string, any> | null | undefined;
+  is_term_based?: boolean | undefined;
 }
 
 export interface ChatTerm {
@@ -43,9 +43,9 @@ export interface ChatTerm {
   end_date: string;
   total_weeks: number;
   is_paid: boolean;
-  paid_weeks?: number;
-  remaining_weeks?: number;
-  covered_until?: string | null;
+  paid_weeks?: number | undefined;
+  remaining_weeks?: number | undefined;
+  covered_until?: string | null | undefined;
 }
 
 export interface ChatFeePreference {
@@ -130,7 +130,7 @@ export const matchStudentByIdentity = async (
   last_name: string,
   date_of_birth: string | null,
   branch_id: string,
-  extras?: { gender?: string | null; email?: string | null; phone?: string | null },
+  extras?: { gender?: string | null | undefined; email?: string | null | undefined; phone?: string | null | undefined },
 ): Promise<MatchedStudent | null> => {
   const { data, error } = await supabase.rpc('match_student_by_identity' as any, {
     p_first_name: first_name,
@@ -197,22 +197,22 @@ export interface SubmitCallbackInput {
   contact_phone: string | null;
   contact_email: string | null;
   message: string;
-  type?: 'general_callback' | 'trial_lead' | 'lesson_schedule_request' | 'no_match_request';
-  preferred_time?: string | null;
-  matched_student_id?: string | null;
+  type?: 'general_callback' | 'trial_lead' | 'lesson_schedule_request' | 'no_match_request' | undefined;
+  preferred_time?: string | null | undefined;
+  matched_student_id?: string | null | undefined;
   /** Override the notification recipient (defaults to hello@gaonhaetaekwondo.com) */
-  notify_email?: string;
+  notify_email?: string | undefined;
   /** When set, the email subject becomes "<prefix> - <Name>" */
-  email_subject_prefix?: string;
+  email_subject_prefix?: string | undefined;
 }
 
 export interface LessonChangeItem {
   date: string; // yyyy-MM-dd
   start_time: string;
   end_time: string;
-  class_type?: string | null;
-  timetable_id?: string | null;
-  scheduled_class_id?: string | null;
+  class_type?: string | null | undefined;
+  timetable_id?: string | null | undefined;
+  scheduled_class_id?: string | null | undefined;
 }
 
 export interface SubmitLessonRequestInput {
@@ -307,9 +307,9 @@ export interface ChatInvoiceItem {
   tax_rate: number;
   tax_amount: number;
   total_amount: number;
-  metadata: { term_id?: string; grading_slot_id?: string } | null;
-  term_info?: string | null;
-  grading_info?: string | null;
+  metadata: { term_id?: string | undefined; grading_slot_id?: string | undefined } | null;
+  term_info?: string | null | undefined;
+  grading_info?: string | null | undefined;
 }
 
 export interface ChatInvoice {
@@ -353,9 +353,9 @@ export interface PayChatInvoicesInput {
   proof_file: File | null;
   client_ref: string;
   /** Total the pay screen showed; the server refuses when the invoices no longer add up to it. */
-  expected_total?: number;
-  contact_first_name?: string;
-  contact_last_name?: string;
+  expected_total?: number | undefined;
+  contact_first_name?: string | undefined;
+  contact_last_name?: string | undefined;
 }
 
 export interface PayChatInvoicesResult {
@@ -413,7 +413,7 @@ export const payChatInvoices = async (input: PayChatInvoicesInput): Promise<PayC
 export interface TimetableSlot {
   id: string;
   weekday: number | null;
-  specific_dates?: string[] | null;
+  specific_dates?: string[] | null | undefined;
   start_time: string;
   end_time: string;
   class_type: string;
@@ -534,21 +534,21 @@ export interface SubmitChatPaymentInput {
   category: string;
   items: {
     product_id: string | null;
-    package_key?: string | null;
+    package_key?: string | null | undefined;
     product_name: string;
-    size?: string | null;
-    variant?: string | null;
-    size_variant?: string | null;
-    selected_options?: Record<string, string | null>;
-    grading_slot_id?: string | null;
-    term_id?: string | null;
-    term_name?: string | null;
+    size?: string | null | undefined;
+    variant?: string | null | undefined;
+    size_variant?: string | null | undefined;
+    selected_options?: Record<string, string | null> | undefined;
+    grading_slot_id?: string | null | undefined;
+    term_id?: string | null | undefined;
+    term_name?: string | null | undefined;
     qty: number;
     unit_price: number;
     /** 'four_weeks' | 'term' for school fee items */
-    payment_plan?: string | null;
+    payment_plan?: string | null | undefined;
     /** Term-plan discounts (early payment + sibling) applied to this line */
-    discount?: number;
+    discount?: number | undefined;
   }[];
   amount: number;
   payment_method: 'paynow' | 'bank_transfer';
@@ -558,13 +558,13 @@ export interface SubmitChatPaymentInput {
   contact_first_name: string;
   contact_last_name: string;
   /** Stable checkout reference: retries return the same invoice instead of a duplicate. */
-  client_ref?: string;
+  client_ref?: string | undefined;
   /** Lessons the student planned before paying (school fees only) */
   planned_schedule?: {
     term_id: string;
     product_id: string;
     slots: PlannedSlot[];
-  } | null;
+  } | null | undefined;
 }
 
 export interface PlannedSlot {
@@ -682,7 +682,7 @@ export interface SubmitInlineRegistrationInput {
   gender: string | null;
   email: string | null;
   phone: string | null;
-  notes?: string | null;
+  notes?: string | null | undefined;
 }
 
 /**

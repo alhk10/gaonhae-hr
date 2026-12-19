@@ -8,7 +8,7 @@ interface ProgressiveLoadingProps {
   stages: LoadingStage[];
   currentStage: string;
   progress: number;
-  title?: string;
+  title?: string | undefined;
 }
 
 export const ProgressiveLoading: React.FC<ProgressiveLoadingProps> = ({
@@ -21,7 +21,7 @@ export const ProgressiveLoading: React.FC<ProgressiveLoadingProps> = ({
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-lg shadow-lg p-8 w-full max-w-md">
         <div className="text-center mb-6">
-          <div className="mx-auto w-16 h-16 rounded-lg flex items-center justify-center overflow-hidden bg-white shadow-sm mb-4">
+          <div className="mx-auto w-16 h-16 rounded-lg flex items-center justify-center overflow-hidden bg-white shadow-xs mb-4">
             <img 
               src="/lovable-uploads/fbbeccdc-3802-4172-9a2a-8e1b0f83829d.png" 
               alt="Gaonhae Taekwondo Logo"

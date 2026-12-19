@@ -1,9 +1,9 @@
 /** Uniforms & Guards orders billed on a staff invoice follow that invoice's payments. */
 export interface OrderPaymentState {
-  sale_status?: string | null;
-  payment_method?: string | null;
-  invoice_id?: string | null;
-  invoice_payment_pending?: boolean | null;
+  sale_status?: string | null | undefined;
+  payment_method?: string | null | undefined;
+  invoice_id?: string | null | undefined;
+  invoice_payment_pending?: boolean | null | undefined;
 }
 
 const pending = (s?: string | null) => (s || '').toLowerCase().replace(/_/g, ' ') === 'pending verification';

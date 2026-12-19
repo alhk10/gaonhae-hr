@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Invoice Deletion Request Service
  * Handles approval workflow for invoice deletions
@@ -17,9 +18,9 @@ export interface InvoiceDeletionRequest {
   reviewed_at: string | null;
   created_at: string;
   // Joined fields
-  invoice_number?: string;
-  total_amount?: number;
-  student_name?: string;
+  invoice_number?: string | undefined;
+  total_amount?: number | undefined;
+  student_name?: string | undefined;
 }
 
 /**
@@ -46,18 +47,18 @@ export const createInvoiceDeletionRequest = async (
     const { data: employee } = await supabase
       .from('employees')
       .select('id, name')
-      .eq('email', user.email)
+      .eq('email', user.email!)
       .single();
 
     const { data, error } = await supabase
       .from('invoice_deletion_requests')
-      .insert([{
+      .insert([loose({
         invoice_id: invoiceId,
         requested_by: employee?.id || user.id,
         requested_by_email: user.email,
         reason: reason || null,
         status: 'pending'
-      }])
+      })])
       .select()
       .single();
 
@@ -164,11 +165,11 @@ export const rejectInvoiceDeletionRequest = async (requestId: string): Promise<v
 
     const { error } = await supabase
       .from('invoice_deletion_requests')
-      .update({
+      .update(loose({
         status: 'rejected',
         reviewed_by: user.email,
         reviewed_at: new Date().toISOString()
-      })
+      }))
       .eq('id', requestId);
 
     if (error) {

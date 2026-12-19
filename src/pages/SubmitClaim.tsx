@@ -64,7 +64,7 @@ const SubmitClaim = () => {
             currentEmployee.type === 'Full-Time' || type.name !== 'Medical'
           );
           if (availableTypes.length > 0) {
-            setFormData(prev => ({ ...prev, type: availableTypes[0].name }));
+            setFormData(prev => ({ ...prev, type: availableTypes[0]!.name }));
           }
         }
       } catch (error) {

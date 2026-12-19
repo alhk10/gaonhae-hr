@@ -1,12 +1,12 @@
 import { ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from '@/lib/router-compat';
 import { ChevronRight, Share2 } from 'lucide-react';
 import Sidebar from './Sidebar';
 
 interface SocialLayoutProps {
   title: string;
-  description?: string;
-  actions?: ReactNode;
+  description?: string | undefined;
+  actions?: ReactNode | undefined;
   children: ReactNode;
 }
 

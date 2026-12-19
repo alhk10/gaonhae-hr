@@ -4,11 +4,11 @@ import { formatDate } from '@/utils/dateFormat';
 interface SlotEntry {
   date: string;
   branchName: string;
-  dayRate?: number;
+  dayRate?: number | undefined;
   clockIn: string | null;
   clockOut: string | null;
   hoursWorked: number;
-  expectedHours?: number;
+  expectedHours?: number | undefined;
   pay: number;
 }
 
@@ -29,10 +29,10 @@ interface CasualPayslipData {
     id: string;
     name: string;
     nric: string;
-    branch?: string;
-    position?: string;
-    bankName?: string;
-    bankAccount?: string;
+    branch?: string | undefined;
+    position?: string | undefined;
+    bankName?: string | undefined;
+    bankAccount?: string | undefined;
   };
   month: string;
   slots: SlotEntry[];
@@ -47,7 +47,7 @@ interface CasualPayslipData {
   netSalary: number;
   allowances: Array<{ name: string; amount: number }>;
   deductions: Array<{ name: string; amount: number }>;
-  dayRateCalculation?: DayRateCalculation;
+  dayRateCalculation?: DayRateCalculation | undefined;
 }
 
 // Helper to format time from ISO string

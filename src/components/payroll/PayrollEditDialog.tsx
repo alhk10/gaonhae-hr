@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -210,7 +211,7 @@ const PayrollEditDialog = ({ payroll, isOpen, onClose, onSave }: PayrollEditDial
         
         const { error } = await supabase
           .from('employees')
-          .update({ [updateField]: numValue })
+          .update(loose({ [updateField]: numValue }))
           .eq('id', employee.id);
 
         if (error) throw error;
@@ -237,8 +238,8 @@ const PayrollEditDialog = ({ payroll, isOpen, onClose, onSave }: PayrollEditDial
       }
 
       // Recalculate payroll
-      const totalAllowances = emp.allowances.reduce((sum, a) => sum + a.amount, 0);
-      const totalDeductions = emp.deductions.reduce((sum, d) => sum + d.amount, 0);
+      const totalAllowances = emp.allowances!.reduce((sum, a) => sum + a.amount, 0);
+      const totalDeductions = emp.deductions!.reduce((sum, d) => sum + d.amount, 0);
       
       let grossPay = 0;
       if (emp.type === 'Full-Time') {
@@ -259,7 +260,7 @@ const PayrollEditDialog = ({ payroll, isOpen, onClose, onSave }: PayrollEditDial
       emp.cpf = cpfCalc.employeeCPF;
       emp.total = emp.netPay;
 
-      updated[rowIndex] = emp;
+      updated[rowIndex] = loose(emp);
       return updated;
     });
   };
@@ -292,10 +293,10 @@ const PayrollEditDialog = ({ payroll, isOpen, onClose, onSave }: PayrollEditDial
       // Update local state
       setEmployeeDetails(prev => {
         const updated = [...prev];
-        updated[selectedEmployeeIndex] = {
+        updated[selectedEmployeeIndex] = loose({
           ...updated[selectedEmployeeIndex],
           allowances: allowances
-        };
+        });
         return updated;
       });
 
@@ -336,10 +337,10 @@ const PayrollEditDialog = ({ payroll, isOpen, onClose, onSave }: PayrollEditDial
       // Update local state
       setEmployeeDetails(prev => {
         const updated = [...prev];
-        updated[selectedEmployeeIndex] = {
+        updated[selectedEmployeeIndex] = loose({
           ...updated[selectedEmployeeIndex],
           deductions: deductions
-        };
+        });
         return updated;
       });
 

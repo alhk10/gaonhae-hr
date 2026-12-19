@@ -14,12 +14,12 @@ export interface InvoiceAccessPermission {
   can_delete: boolean;
   created_at: string;
   updated_at: string;
-  created_by?: string;
+  created_by?: string | undefined;
 }
 
 export interface BranchInvoiceAccess {
   branch_id: string;
-  branch_name?: string;
+  branch_name?: string | undefined;
   can_create: boolean;
   can_edit: boolean;
   can_delete: boolean;

@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Price Rules Service
  * Manages branch-specific pricing and tax rates with currency support
@@ -10,8 +11,8 @@ export interface PriceRule {
   product_id: string;
   rule_name: string;
   branch_id: string | null;
-  branch_name?: string;
-  branch_currency?: string;
+  branch_name?: string | undefined;
+  branch_currency?: string | undefined;
   price_override: number | null;
   tax_rate: number | null;
   discount_percentage: number | null;
@@ -33,7 +34,7 @@ export interface BranchPrice {
   tax_rate: number | null;
   tax_included: boolean | null;
   is_hidden: boolean;
-  rule_id?: string;
+  rule_id?: string | undefined;
 }
 
 export interface CreatePriceRuleData {
@@ -41,14 +42,14 @@ export interface CreatePriceRuleData {
   rule_name: string;
   branch_id: string | null;
   price_override: number | null;
-  tax_rate?: number | null;
-  tax_included?: boolean | null;
-  discount_percentage?: number | null;
-  belt_min?: string | null;
-  belt_max?: string | null;
-  effective_from?: string | null;
-  effective_to?: string | null;
-  is_active?: boolean;
+  tax_rate?: number | null | undefined;
+  tax_included?: boolean | null | undefined;
+  discount_percentage?: number | null | undefined;
+  belt_min?: string | null | undefined;
+  belt_max?: string | null | undefined;
+  effective_from?: string | null | undefined;
+  effective_to?: string | null | undefined;
+  is_active?: boolean | undefined;
 }
 
 /**
@@ -73,7 +74,7 @@ export async function getProductPriceRules(productId: string): Promise<PriceRule
       const { data: branches } = await supabase
         .from('branches')
         .select('id, name, currency')
-        .in('id', branchIds);
+        .in('id', loose(branchIds));
 
       const branchMap = new Map(branches?.map(b => [b.id, b]) || []);
       
@@ -178,10 +179,10 @@ export async function updatePriceRule(
 ): Promise<PriceRule> {
   const { data: result, error } = await supabase
     .from('price_rules')
-    .update({
+    .update(loose({
       ...data,
       updated_at: new Date().toISOString(),
-    })
+    }))
     .eq('id', ruleId)
     .select()
     .single();

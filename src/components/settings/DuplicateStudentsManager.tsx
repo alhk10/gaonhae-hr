@@ -52,7 +52,7 @@ const DuplicateStudentsManager: React.FC = () => {
       setGroups(result);
       const sel: Record<string, string> = {};
       result.forEach((g) => {
-        sel[g.group_key] = g.students[0]?.id;
+        sel[g.group_key] = g.students[0]?.id!;
       });
       setKeepSelection(sel);
       toast.success(`Found ${result.length} duplicate group(s)`);
@@ -151,7 +151,7 @@ const DuplicateStudentsManager: React.FC = () => {
                   disabled={!keepId}
                   onClick={() => {
                     setConfirmText('');
-                    setConfirm({ group: g, keepId });
+                    setConfirm({ group: g, keepId: keepId! });
                   }}
                 >
                   Merge group

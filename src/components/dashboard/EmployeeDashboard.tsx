@@ -1,5 +1,6 @@
+import { loose } from "@/lib/legacyTypes";
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -34,9 +35,9 @@ import { toISODate } from '@/utils/dateFormat';
 
 interface ClockInOutRecord {
   status: 'clocked-in' | 'clocked-out';
-  clockIn?: string;
-  clockOut?: string;
-  location?: string;
+  clockIn?: string | undefined;
+  clockOut?: string | undefined;
+  location?: string | undefined;
 }
 
 interface AttendanceRecord {
@@ -47,13 +48,13 @@ interface AttendanceRecord {
   check_out: string | null;
   status: string;
   hours_worked: number | null;
-  location?: string;
-  clock_in_location?: string;
-  clock_out_location?: string;
+  location?: string | undefined;
+  clock_in_location?: string | undefined;
+  clock_out_location?: string | undefined;
 }
 
 interface EmployeeDashboardProps {
-  simulatedEmployeeId?: string;
+  simulatedEmployeeId?: string | undefined;
 }
 
 const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ simulatedEmployeeId }) => {
@@ -146,7 +147,7 @@ const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ simulatedEmployee
       if (error) {
         console.error('Error fetching attendance:', error);
       } else {
-        setAttendanceData(data || []);
+        setAttendanceData(loose(data || []));
       }
     } catch (error) {
       console.error('Error fetching attendance data:', error);
@@ -400,7 +401,7 @@ const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ simulatedEmployee
       const isCurrentlyClockedIn = clockStatus?.status === 'clocked-in';
       const action = isCurrentlyClockedIn ? 'out' : 'in';
       
-      await updateClockInOut(user.employeeId, action, nearestBranch);
+      await updateClockInOut(user!.employeeId!, action, nearestBranch);
       
       const currentTime = new Date().toLocaleTimeString('en-SG', { 
         hour12: false,
@@ -760,8 +761,8 @@ const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ simulatedEmployee
           employeeId={effectiveEmployeeId}
           employeeName={employeeData.display_name || employeeData.name}
           employeeType={employeeData.type}
-          qualifications={employeeData.qualifications}
-          joinDate={employeeData.joinDate}
+          qualifications={employeeData.qualifications!}
+          joinDate={employeeData.joinDate!}
         />
       )}
 
@@ -882,7 +883,7 @@ const EmployeeDashboardWithTabs: React.FC<{
       {activeTab === 'dashboard' && dashboardContent}
 
       {activeTab === 'branch' && invoiceAccessBranchIds.length > 0 && (
-        <BranchDashboard branchId={invoiceAccessBranchIds[0]} />
+        <BranchDashboard branchId={invoiceAccessBranchIds[0]!} />
       )}
 
       {activeTab === 'students' && (

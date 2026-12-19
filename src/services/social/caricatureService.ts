@@ -41,12 +41,12 @@ export async function uploadCaricatureImage(file: File): Promise<{ url: string; 
 
 export async function createCaricature(input: {
   name: string;
-  description?: string | null;
-  tags?: string[];
-  branch_name?: string | null;
+  description?: string | null | undefined;
+  tags?: string[] | undefined;
+  branch_name?: string | null | undefined;
   image_url: string;
   storage_path: string;
-  is_active?: boolean;
+  is_active?: boolean | undefined;
 }): Promise<Caricature> {
   const { data: userRes } = await supabase.auth.getUser();
   const { data, error } = await (supabase as any)

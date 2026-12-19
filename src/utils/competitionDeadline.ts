@@ -8,7 +8,7 @@ export const parseDeadline = (date: string, time: string): string | null | undef
   const d = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(date.trim());
   const t = /^(\d{1,2}):(\d{2})$/.exec((time || '23:59').trim());
   if (!d || !t) return undefined;
-  const [dd, mm, yyyy, hh, mi] = [+d[1], +d[2], +d[3], +t[1], +t[2]];
+  const [dd, mm, yyyy, hh, mi] = [+d[1]!, +d[2]!, +d[3]!, +t[1]!, +t[2]!];
   if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || hh > 23 || mi > 59) return undefined;
   const utc = Date.UTC(yyyy, mm - 1, dd, hh, mi) - OFFSET_MS;
   const check = new Date(utc + OFFSET_MS);

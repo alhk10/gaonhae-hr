@@ -14,8 +14,8 @@ export interface ProgressCardRow {
 }
 export interface ProgressReportRow {
   name: string; dob: string | null; term_label: string | null; report_date: string; belt: string | null; age: number | null;
-  ratings: Record<string, string>; grading_readiness: Readiness | null; comments: string | null; paid_date: string | null; paid_amount?: number | null; has_card?: boolean; current_belt?: string | null;
-  attendance?: { attended: number; absent: number; booked: number; total: number; marks?: Record<string, string> } | null;
+  ratings: Record<string, string>; grading_readiness: Readiness | null; comments: string | null; paid_date: string | null; paid_amount?: number | null | undefined; has_card?: boolean | undefined; current_belt?: string | null | undefined;
+  attendance?: { attended: number; absent: number; booked: number; total: number; marks?: Record<string, string> | undefined } | null | undefined;
 }
 
 export const progressSettings = (branchId: string, enabled?: boolean) =>
@@ -32,8 +32,8 @@ export const getProgressReport = (branchId: string, termIds: string[]) =>
   rpc<ProgressReportRow[]>('access_progress_report', { p_password: accessPassword(), p_branch_id: branchId, p_term_ids: termIds });
 
 export interface StudentCard {
-  id: string; student_id?: string; term_id: string; term_label: string | null; report_date: string; belt: string | null; age: number | null;
-  ratings: Record<string, string>; grading_readiness: Readiness | null; dob: string | null; name: string; viewed_at?: string | null;
+  id: string; student_id?: string | undefined; term_id: string; term_label: string | null; report_date: string; belt: string | null; age: number | null;
+  ratings: Record<string, string>; grading_readiness: Readiness | null; dob: string | null; name: string; viewed_at?: string | null | undefined;
 }
 export const cardsForStudents = (studentIds: string[]) =>
   rpc<{ enabled_branches: string[]; cards: StudentCard[] }>('access_progress_cards_for_students', { p_password: accessPassword(), p_student_ids: studentIds });

@@ -3,10 +3,10 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { CalendarCheck2, Clock } from "lucide-react";
 
 interface CasualEmployeePayBadgeProps {
-  warnings?: string[];
-  slotCount?: number;
-  slotBookingPay?: number;
-  calculationMethod?: 'dynamic_pricing' | 'legacy_rates';
+  warnings?: string[] | undefined;
+  slotCount?: number | undefined;
+  slotBookingPay?: number | undefined;
+  calculationMethod?: 'dynamic_pricing' | 'legacy_rates' | undefined;
 }
 
 export const CasualEmployeePayBadge = ({ warnings = [], slotCount, slotBookingPay, calculationMethod }: CasualEmployeePayBadgeProps) => {

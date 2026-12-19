@@ -10,12 +10,12 @@ interface EmployeeLeaveInfoProps {
   employee: {
     id: string;
     name: string;
-    display_name?: string;
+    display_name?: string | undefined;
     type: string;
-    position?: string;
-    joinDate?: string;
+    position?: string | undefined;
+    joinDate?: string | undefined;
   };
-  showDetailedInfo?: boolean;
+  showDetailedInfo?: boolean | undefined;
 }
 
 const EmployeeLeaveInfo: React.FC<EmployeeLeaveInfoProps> = ({ 

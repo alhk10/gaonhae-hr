@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import StudentProfileDialog from '@/components/grading-list/StudentProfileDialog';
 import InvoiceDetailDialog from '@/components/grading-list/InvoiceDetailDialog';
 
-interface Props { mode: 'access' | 'superadmin'; hideWhenEmpty?: boolean }
+interface Props { mode: 'access' | 'superadmin'; hideWhenEmpty?: boolean | undefined }
 
 /** Grading fee overrides log. Access mode only renders for the all-branch password (RPC refuses others). */
 const GradingOverridesList: React.FC<Props> = ({ mode, hideWhenEmpty }) => {

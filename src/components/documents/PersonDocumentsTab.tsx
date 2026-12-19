@@ -20,7 +20,7 @@ import DocumentTypeSelectDialog, { DocumentMeta } from './DocumentTypeSelectDial
 interface Props {
   linkedType: 'student' | 'employee';
   linkedId: string;
-  branchId?: string | null;
+  branchId?: string | null | undefined;
 }
 
 const PersonDocumentsTab: React.FC<Props> = ({ linkedType, linkedId, branchId }) => {
@@ -52,20 +52,20 @@ const PersonDocumentsTab: React.FC<Props> = ({ linkedType, linkedId, branchId })
       const file = files[i];
       const meta = metas[i];
       try {
-        const { path, url } = await uploadDocumentFile(file);
+        const { path, url } = await uploadDocumentFile(file!);
         const created = await createDocument({
-          document_type: meta.document_type,
-          document_level: meta.document_level || null,
-          custom_label: meta.custom_label || null,
+          document_type: meta!.document_type,
+          document_level: meta!.document_level || null,
+          custom_label: meta!.custom_label || null,
           file_url: url,
           file_path: path,
-          file_name: file.name,
-          file_mime: file.type,
-          file_size_bytes: file.size,
+          file_name: file!.name,
+          file_mime: file!.type,
+          file_size_bytes: file!.size,
           branch_id: branchId || null,
           linked_type: linkedType,
           linked_id: linkedId,
-          notes: meta.notes || null,
+          notes: meta!.notes || null,
           match_status: 'matched',
         });
         // Trigger AI extraction in background for record completeness (don't change link)

@@ -8,14 +8,14 @@ export interface CctvCamera {
   supports_playback: boolean;
   is_active: boolean;
   display_order: number;
-  created_at?: string;
-  updated_at?: string;
+  created_at?: string | undefined;
+  updated_at?: string | undefined;
 }
 
 export interface CctvCameraSecret {
   rtsp_url: string;
-  username?: string | null;
-  password?: string | null;
+  username?: string | null | undefined;
+  password?: string | null | undefined;
 }
 
 export interface StreamToken {
@@ -87,8 +87,8 @@ export async function deleteCamera(id: string): Promise<void> {
  */
 export async function getStreamToken(
   cameraId: string,
-  options?: { protocol?: 'hls' | 'webrtc'; playbackStart?: string },
-): Promise<StreamToken | { error: string; message?: string } | null> {
+  options?: { protocol?: 'hls' | 'webrtc' | undefined; playbackStart?: string | undefined },
+): Promise<StreamToken | { error: string; message?: string | undefined } | null> {
   const { data, error } = await supabase.functions.invoke('cctv-stream-token', {
     body: {
       camera_id: cameraId,
@@ -109,6 +109,6 @@ export async function getStreamToken(
     }
     throw error;
   }
-  if (data && (data as any).error) return data as { error: string; message?: string };
+  if (data && (data as any).error) return data as { error: string; message?: string | undefined };
   return data as StreamToken;
 }

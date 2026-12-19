@@ -53,7 +53,7 @@ export const enableHelloPush = async (sessionId: string, studentId: string, bran
   const json = sub.toJSON();
   const { error } = await (supabase.rpc as any)('subscribe_public_chat_push', {
     p_session_id: sessionId, p_student_id: studentId, p_branch_id: branchId,
-    p_endpoint: json.endpoint, p_p256dh: json.keys?.p256dh, p_auth: json.keys?.auth,
+    p_endpoint: json.endpoint, p_p256dh: json.keys?.["p256dh"], p_auth: json.keys?.["auth"],
     p_user_agent: navigator.userAgent,
   });
   if (error) throw error;

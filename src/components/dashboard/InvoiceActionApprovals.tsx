@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import InvoiceAdjustmentDetails from './InvoiceAdjustmentDetails';
 import { adjustmentRequestOrder, type CurrentAdjustmentInvoice } from '@/utils/invoiceAdjustmentComparison';
 import { editItemMetadata } from '@/utils/invoiceEditLine';
@@ -55,7 +56,7 @@ const InvoiceActionApprovals: React.FC = () => {
         ...(r.request_data?.originalItems || []), ...(r.request_data?.editItems || []),
       ]).map(i => i.metadata?.term_id).filter(Boolean))] as string[];
       const [branches, terms] = await Promise.all([
-        branchIds.length ? supabase.from('branches').select('id, currency').in('id', branchIds) : Promise.resolve({ data: [], error: null }),
+        branchIds.length ? supabase.from('branches').select('id, currency').in('id', loose(branchIds)) : Promise.resolve({ data: [], error: null }),
         termIds.length ? supabase.from('term_calendars').select('id, name').in('id', termIds) : Promise.resolve({ data: [], error: null }),
       ]);
       if (branches.error) throw branches.error;
@@ -271,7 +272,7 @@ const InvoiceActionApprovals: React.FC = () => {
           const { data: { user } } = await supabase.auth.getUser();
           const { error } = await supabase.rpc('convert_invoice_edit_overpayment_to_credit', {
             p_invoice_id: request.invoice_id,
-            p_actor: user?.email || null,
+            p_actor: (user?.email || null)!,
           });
           if (error) throw error;
         }
@@ -368,7 +369,7 @@ const InvoiceActionApprovals: React.FC = () => {
                     <Badge variant={getActionVariant(request.action_type)} className="text-[10px] shrink-0">
                       {getActionLabel(request.action_type)}
                     </Badge>
-                    <button type="button" className="font-medium text-sm text-primary hover:underline truncate text-left" onClick={() => setViewInvoice({ id: request.invoice_id, number: request.invoice_number })}>{request.invoice_number}</button>
+                    <button type="button" className="font-medium text-sm text-primary hover:underline truncate text-left" onClick={() => setViewInvoice({ id: request.invoice_id, number: request.invoice_number! })}>{request.invoice_number}</button>
                   </div>
                   <div className="flex items-center gap-0.5 shrink-0">
                     <Button size="sm" variant="ghost" className="h-7 w-7 p-0" aria-label={`Approve ${request.invoice_number}`} onClick={() => handleApprove(request)} disabled={processingId === request.id}>
@@ -428,7 +429,7 @@ const InvoiceActionApprovals: React.FC = () => {
                       </Badge>
                     </TableCell>
                     <TableCell className="font-medium">
-                      <button type="button" className="text-primary hover:underline" onClick={() => setViewInvoice({ id: request.invoice_id, number: request.invoice_number })}>{request.invoice_number}</button>
+                      <button type="button" className="text-primary hover:underline" onClick={() => setViewInvoice({ id: request.invoice_id, number: request.invoice_number! })}>{request.invoice_number}</button>
                       <div className="mt-1">{renderProofs(request.invoice_id)}</div>
                       {renderAdjustment(request)}
                       {request.action_type === 'item_refund' && (
@@ -494,7 +495,7 @@ const AdjustmentDiff: React.FC<{ data: any }> = ({ data }) => {
   const next: any[] = data.editItems || [];
   const origById = new Map(orig.map(o => [o.id, o]));
   const keptIds = new Set(next.filter(i => !i.isNew).map(i => i.id));
-  const rows: Array<{ kind: 'added' | 'removed' | 'changed' | 'same'; label: string; before?: string; after?: string; remark?: string }> = [];
+  const rows: Array<{ kind: 'added' | 'removed' | 'changed' | 'same'; label: string; before?: string | undefined; after?: string | undefined; remark?: string | undefined }> = [];
   for (const i of next) {
     const after = `${i.quantity} × ${money(i.unit_price)}${i.size_variant ? ` (${i.size_variant})` : ''} = ${money(i.total_amount)}`;
     const o = !i.isNew ? origById.get(i.id) : null;

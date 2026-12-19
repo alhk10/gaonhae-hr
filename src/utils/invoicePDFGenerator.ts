@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { formatCoverage } from '@/utils/coverageWeeks';
 import jsPDF from 'jspdf';
 import { sortInvoiceLines } from "./invoiceLineSort";
@@ -15,36 +16,36 @@ export interface InvoiceItem {
   tax_rate: number;
   tax_amount: number;
   metadata?: {
-    term_id?: string;
-    grading_slot_id?: string;
+    term_id?: string | undefined;
+    grading_slot_id?: string | undefined;
     line_discount?: {
-      type?: 'amount' | 'percentage';
-      value?: number;
+      type?: 'amount' | 'percentage' | undefined;
+      value?: number | undefined;
       // Legacy keys (older invoices)
-      discount_type?: 'amount' | 'percentage';
-      discount_value?: number;
-    };
+      discount_type?: 'amount' | 'percentage' | undefined;
+      discount_value?: number | undefined;
+    } | undefined;
     [key: string]: any;
-  };
-  size_variant?: string | null;
-  design?: string | null;
-  term_info?: string;      // e.g., "Term 1 2026 (19 Jan - 10 Apr)"
-  grading_info?: string;   // e.g., "11 Apr 2026 at 08:40"
+  } | undefined;
+  size_variant?: string | null | undefined;
+  design?: string | null | undefined;
+  term_info?: string | undefined;      // e.g., "Term 1 2026 (19 Jan - 10 Apr)"
+  grading_info?: string | undefined;   // e.g., "11 Apr 2026 at 08:40"
 }
 
 export interface InvoiceTemplate {
-  letterhead_url?: string;
-  logo_url?: string;
-  paynow_qr_url?: string;
-  country?: string;
-  default_notes?: string;
-  footer_text?: string;
-  bank_transfer_info?: string;
+  letterhead_url?: string | undefined;
+  logo_url?: string | undefined;
+  paynow_qr_url?: string | undefined;
+  country?: string | undefined;
+  default_notes?: string | undefined;
+  footer_text?: string | undefined;
+  bank_transfer_info?: string | undefined;
 }
 
 export interface InvoiceData {
   id: string;
-  customer_type?: string | null;
+  customer_type?: string | null | undefined;
   invoice_number: string;
   issue_date: string | null;
   due_date: string | null;
@@ -54,22 +55,22 @@ export interface InvoiceData {
   total_amount: number;
   amount_paid: number;
   balance_due: number;
-  refunded_amount?: number;
+  refunded_amount?: number | undefined;
   notes: string | null;
   status: string | null;
   student?: {
     name: string;
-    address?: string | null;
-    phone?: string | null;
-    email?: string | null;
-    whatsapp?: string | null;
-  };
-  items?: InvoiceItem[];
+    address?: string | null | undefined;
+    phone?: string | null | undefined;
+    email?: string | null | undefined;
+    whatsapp?: string | null | undefined;
+  } | undefined;
+  items?: InvoiceItem[] | undefined;
   branch?: {
     name: string;
-    address?: string;
-  };
-  template?: InvoiceTemplate;
+    address?: string | undefined;
+  } | undefined;
+  template?: InvoiceTemplate | undefined;
 }
 
 interface LoadedImage {
@@ -113,7 +114,7 @@ const loadImage = (url: string, maxWidth = 300, maxHeight = 300): Promise<Loaded
 
 // Symbol for the invoice currently being rendered (S$ / A$ from its branch-country template).
 let currentSymbol = 'S$';
-const setCurrencyFor = (invoice: { template?: { country?: string } | null }) => {
+const setCurrencyFor = (invoice: { template?: { country?: string | undefined } | null | undefined }) => {
   currentSymbol = invoice.template?.country === 'AU' ? 'A$' : 'S$';
 };
 const formatCurrency = (amount: number): string => {
@@ -173,9 +174,9 @@ export const generateInvoicePDF = async (invoice: InvoiceData): Promise<jsPDF> =
   let yPos = isExt ? 16 : 20;
 
   // Load and add logo with proper aspect ratio (downscaled to ~200px)
-  const savedLogo = invoice.template.logo_url ? await loadImage(invoice.template.logo_url, 200, 200) : null;
+  const savedLogo = invoice.template!.logo_url ? await loadImage(invoice.template!.logo_url, 200, 200) : null;
   // The saved Australian storage object can be missing; retain branding without replacing its country letterhead.
-  const logoResult = savedLogo ?? (invoice.template.country === 'AU' ? await loadImage(australiaLogo, 200, 200) : null);
+  const logoResult = savedLogo ?? (invoice.template!.country === 'AU' ? await loadImage(australiaLogo, 200, 200) : null);
   const targetLogoHeight = 18.54; // Fixed height (18 * 1.03 = 18.54), width calculated to maintain aspect ratio
   let logoWidth = 0;
   let logoHeight = 0;
@@ -427,7 +428,7 @@ export const generateInvoicePDF = async (invoice: InvoiceData): Promise<jsPDF> =
   
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
-  const isAustralian = invoice.template.country === 'AU';
+  const isAustralian = invoice.template!.country === 'AU';
   const gstPct = invoice.tax_amount > 0
     ? isAustralian ? 10 : 9
     : null;
@@ -594,7 +595,7 @@ export const getInvoicePDFBlob = async (invoice: InvoiceData): Promise<Blob> => 
 
 export const getInvoicePDFBase64 = async (invoice: InvoiceData): Promise<string> => {
   const doc = await generateInvoicePDF(invoice);
-  return doc.output('datauristring').split(',')[1];
+  return loose(doc.output('datauristring').split(',')[1]);
 };
 
 // Phone target normalization helpers
@@ -621,9 +622,9 @@ export const hasUsableMobileNumber = (v?: string | null): boolean =>
   !!v && stripHiddenAndTrim(v).replace(/\D/g, '').length > 0;
 
 export interface SmsTermInfo {
-  name?: string;
-  start_date?: string;
-  end_date?: string;
+  name?: string | undefined;
+  start_date?: string | undefined;
+  end_date?: string | undefined;
 }
 
 /**
@@ -694,7 +695,7 @@ const buildGreeting = (): string => {
 
 // Term-context opening sentence (or empty if there is no usable info)
 const buildTermOpening = (
-  terms?: { current?: SmsTermInfo | null; next?: SmsTermInfo | null }
+  terms?: { current?: SmsTermInfo | null | undefined; next?: SmsTermInfo | null | undefined }
 ): string => {
   const currentName = terms?.current?.name?.trim() || 'the current term';
   const explicitNextName = terms?.next?.name?.trim();
@@ -702,7 +703,7 @@ const buildTermOpening = (
     if (!cur) return null;
     const m = cur.match(/^Term\s+(\d+)\s+(\d{4})$/i);
     if (!m) return null;
-    return `Term ${parseInt(m[1], 10) + 1} ${m[2]}`;
+    return `Term ${parseInt(m[1]!, 10) + 1} ${m[2]}`;
   };
   const nextName = explicitNextName || deriveNextName(terms?.current?.name?.trim()) || 'The next term';
 
@@ -732,7 +733,7 @@ const buildTermOpening = (
 
 export const buildTermReminderMessage = (
   invoice: InvoiceData,
-  terms?: { current?: SmsTermInfo | null; next?: SmsTermInfo | null }
+  terms?: { current?: SmsTermInfo | null | undefined; next?: SmsTermInfo | null | undefined }
 ): string => {
   const itemsList = buildItemAndDiscountLines(invoice).join('\n');
   const bankInfo = invoice.template?.bank_transfer_info?.trim() || '(Bank transfer details not configured)';
@@ -759,7 +760,7 @@ export const buildTermReminderMessage = (
  */
 export const buildCombinedReminderMessage = (
   invoices: InvoiceData[],
-  terms?: { current?: SmsTermInfo | null; next?: SmsTermInfo | null }
+  terms?: { current?: SmsTermInfo | null | undefined; next?: SmsTermInfo | null | undefined }
 ): string => {
   const greeting = buildGreeting();
   const opening = buildTermOpening(terms);
@@ -801,7 +802,7 @@ export const buildCombinedReminderMessage = (
 export const shareInvoiceViaWhatsApp = async (
   invoice: InvoiceData,
   whatsappNumber: string,
-  terms?: { current?: SmsTermInfo | null; next?: SmsTermInfo | null }
+  terms?: { current?: SmsTermInfo | null | undefined; next?: SmsTermInfo | null | undefined }
 ): Promise<void> => {
   // Digits-only target (wa.me / whatsapp:// require no '+', no spaces, no hidden chars)
   const digits = normalizeWhatsAppTarget(whatsappNumber);
@@ -847,7 +848,7 @@ export const shareInvoiceViaWhatsApp = async (
 export const shareInvoiceViaSMS = async (
   invoice: InvoiceData,
   phoneNumber: string,
-  terms?: { current?: SmsTermInfo | null; next?: SmsTermInfo | null }
+  terms?: { current?: SmsTermInfo | null | undefined; next?: SmsTermInfo | null | undefined }
 ): Promise<void> => {
   // Clean the phone number (preserve leading '+' for SMS scheme)
   const cleanNumber = normalizeSmsTarget(phoneNumber);
@@ -861,7 +862,7 @@ export const shareInvoiceViaSMS = async (
 export const shareInvoiceOverdueReminderViaSMS = async (
   invoice: InvoiceData,
   phoneNumber: string,
-  context?: { currentTerm?: SmsTermInfo | null; daysOverdue?: number | null }
+  context?: { currentTerm?: SmsTermInfo | null | undefined; daysOverdue?: number | null | undefined }
 ): Promise<void> => {
   // Clean the phone number (preserve leading '+' for SMS scheme)
   const cleanNumber = normalizeSmsTarget(phoneNumber);

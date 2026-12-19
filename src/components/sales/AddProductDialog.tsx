@@ -27,7 +27,7 @@ const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 
 interface AddProductDialogProps {
   trigger: React.ReactNode;
-  onProductAdded?: () => void;
+  onProductAdded?: (() => void) | undefined;
 }
 
 const AddProductDialog: React.FC<AddProductDialogProps> = ({ trigger, onProductAdded }) => {

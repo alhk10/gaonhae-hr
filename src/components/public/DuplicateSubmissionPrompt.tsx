@@ -14,12 +14,12 @@ import type { DuplicateSubmissionHit } from '@/services/publicDuplicateSubmissio
 
 interface Props {
   hit: DuplicateSubmissionHit | null;
-  busy?: boolean;
+  busy?: boolean | undefined;
   onUpdateExisting: () => void;
   onSubmitAnyway: () => void;
   onCancel: () => void;
   /** Shown for already-verified submissions: sends a correction request to staff. */
-  onRequestCorrection?: () => void;
+  onRequestCorrection?: (() => void) | undefined;
 }
 
 const DuplicateSubmissionPrompt: React.FC<Props> = ({

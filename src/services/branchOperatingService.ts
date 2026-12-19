@@ -3,13 +3,13 @@ import { logger } from '@/utils/logger';
 import { toISODate } from '@/utils/dateFormat';
 
 export interface BranchOperatingDay {
-  id?: string;
+  id?: string | undefined;
   branch_id: string;
   weekday: number; // 0=Sunday, 1=Monday, ..., 6=Saturday
   is_open: boolean;
-  open_time?: string | null;
-  close_time?: string | null;
-  notes?: string | null;
+  open_time?: string | null | undefined;
+  close_time?: string | null | undefined;
+  notes?: string | null | undefined;
 }
 
 export interface BranchSchedule {
@@ -66,7 +66,7 @@ export async function getAllBranchSchedules(): Promise<BranchSchedule[]> {
 
     const scheduleMap = (schedules || []).reduce((acc, s) => {
       if (!acc[s.branch_id]) acc[s.branch_id] = [];
-      acc[s.branch_id].push(s);
+      acc[s.branch_id]!.push(s);
       return acc;
     }, {} as Record<string, BranchOperatingDay[]>);
 

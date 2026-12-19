@@ -4,9 +4,9 @@ import { FILE_UPLOAD_CONSTANTS } from '@/config/constants';
 
 export interface UploadResult {
   success: boolean;
-  url?: string;
-  error?: string;
-  uploadPath?: string;
+  url?: string | undefined;
+  error?: string | undefined;
+  uploadPath?: string | undefined;
 }
 
 interface UploadProgress {
@@ -278,7 +278,7 @@ export const deleteReceipt = async (filePath: string): Promise<boolean> => {
     // Extract just the path part if a full URL is provided
     let actualPath = filePath;
     if (filePath.includes('/storage/v1/object/public/claim-receipts/')) {
-      actualPath = filePath.split('/storage/v1/object/public/claim-receipts/')[1];
+      actualPath = filePath.split('/storage/v1/object/public/claim-receipts/')[1]!;
     }
     
     logger.debug('Actual deletion path', { actualPath });

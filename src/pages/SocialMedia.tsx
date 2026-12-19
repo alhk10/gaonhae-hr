@@ -215,7 +215,7 @@ const SocialMedia: React.FC = () => {
                   {pending.map((p) => (
                     <Card key={p.id}>
                       <CardContent className="p-3 flex flex-col sm:flex-row gap-3">
-                        <div className="w-full sm:w-32 h-32 bg-muted rounded overflow-hidden flex-shrink-0">
+                        <div className="w-full sm:w-32 h-32 bg-muted rounded overflow-hidden shrink-0">
                           {p.media_url && (p.media_type === 'video' ? (
                             <video src={p.media_url} className="w-full h-full object-cover" muted />
                           ) : (

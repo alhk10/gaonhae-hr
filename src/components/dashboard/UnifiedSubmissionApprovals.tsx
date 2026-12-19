@@ -45,7 +45,7 @@ import {
 } from '@/services/submissionApprovalSources';
 
 interface Props {
-  branchId?: string;
+  branchId?: string | undefined;
 }
 
 const TYPE_BADGE: Record<SubmissionTypeKey, string> = {

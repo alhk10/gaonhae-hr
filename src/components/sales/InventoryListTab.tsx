@@ -203,7 +203,7 @@ const InventoryListTab: React.FC = () => {
         branchTotals,
         grandTotal,
         variants,
-        hasVariants,
+        hasVariants: hasVariants!,
       });
     }
 
@@ -537,7 +537,7 @@ const InventoryListTab: React.FC = () => {
                           <TableCell className="py-1.5 px-3 text-sm font-medium">
                             <div className="flex items-center gap-1.5">
                               {row.hasVariants && (
-                                <ChevronRight className={`w-3.5 h-3.5 text-muted-foreground transition-transform flex-shrink-0 ${isExpanded ? 'rotate-90' : ''}`} />
+                                <ChevronRight className={`w-3.5 h-3.5 text-muted-foreground transition-transform shrink-0 ${isExpanded ? 'rotate-90' : ''}`} />
                               )}
                               <span className="truncate">{row.product_name}</span>
                             </div>

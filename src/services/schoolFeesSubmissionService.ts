@@ -8,17 +8,17 @@ import { supabase } from '@/integrations/supabase/client';
 import { assertValidPaymentProof, assertValidDateOfBirth } from '@/utils/publicPaymentValidation';
 
 export interface SchoolFeesItem {
-  product_id?: string;
-  product_name?: string;
-  size?: string | null;
-  variant?: string | null;
-  size_variant?: string | null;
-  term_id?: string | null;
-  term_name?: string | null;
-  qty?: number;
-  unit_price?: number;
+  product_id?: string | undefined;
+  product_name?: string | undefined;
+  size?: string | null | undefined;
+  variant?: string | null | undefined;
+  size_variant?: string | null | undefined;
+  term_id?: string | null | undefined;
+  term_name?: string | null | undefined;
+  qty?: number | undefined;
+  unit_price?: number | undefined;
   /** Product category name, e.g. 'Classes' */
-  category?: string | null;
+  category?: string | null | undefined;
 }
 
 export interface SchoolFeesRow {
@@ -46,14 +46,14 @@ export interface SchoolFeesRow {
   payment_number: string | null;
   payment_verification_status: string | null;
   /** 'hello' = paid inside the /hello chat (invoice-backed); 'submission' = legacy /fees form */
-  source?: 'hello' | 'submission';
+  source?: 'hello' | 'submission' | undefined;
   /** Amount read from the first screenshot */
-  scan_amount?: number | null;
+  scan_amount?: number | null | undefined;
   /** Additional screenshots added by staff: { url, amount } */
-  extra_proofs?: { url: string; amount: number | null }[];
+  extra_proofs?: { url: string; amount: number | null }[] | undefined;
   /** Scanned first proof + extra proofs */
-  paid_total?: number | null;
-  overpayment_request_status?: string | null;
+  paid_total?: number | null | undefined;
+  overpayment_request_status?: string | null | undefined;
 }
 
 export interface SchoolFeesDeleteContext {
@@ -428,7 +428,7 @@ export const adminReplaceSchoolFeesProof = async (
 
 export const updateSchoolFeesRow = async (
   row: Pick<SchoolFeesRow, 'id' | 'source'>,
-  changes: { amount?: number | null; payment_method?: string | null; email?: string | null; reason?: string | null },
+  changes: { amount?: number | null | undefined; payment_method?: string | null | undefined; email?: string | null | undefined; reason?: string | null | undefined },
   actor: string,
 ): Promise<'saved' | 'requested'> => {
   const { data, error } = await supabase.rpc('admin_update_school_fees_row' as any, {

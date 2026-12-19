@@ -13,8 +13,8 @@ import { uploadCertificate } from '@/services/certificateService';
 
 const RANKS = ['1st Poom', '2nd Poom', '3rd Poom', '4th Poom', '1st Dan', '2nd Dan', '3rd Dan', '4th Dan', '5th Dan'];
 
-export const HelloCertificatesDialog: React.FC<{ open: boolean; onOpenChange: (o: boolean) => void; sessionId: string; studentId: string; belt?: string | null;
-  progressCards?: { id: string; term_label: string | null; viewed_at?: string | null }[]; onOpenCard?: (id: string) => void }> =
+export const HelloCertificatesDialog: React.FC<{ open: boolean; onOpenChange: (o: boolean) => void; sessionId: string; studentId: string; belt?: string | null | undefined;
+  progressCards?: { id: string; term_label: string | null; viewed_at?: string | null | undefined }[] | undefined; onOpenCard?: ((id: string) => void) | undefined }> =
   ({ open, onOpenChange, sessionId, studentId, belt, progressCards = [], onOpenCard }) => {
     const qc = useQueryClient();
     const [series, setSeries] = useState<'stf' | 'kukkiwon'>('stf');
@@ -31,7 +31,8 @@ export const HelloCertificatesDialog: React.FC<{ open: boolean; onOpenChange: (o
         setFile(null);
         qc.invalidateQueries({ queryKey: ['grading-records', studentId] });
       } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
-    };
+    return undefined;
+};
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-[95vw] sm:max-w-md max-h-[85vh] overflow-y-auto">

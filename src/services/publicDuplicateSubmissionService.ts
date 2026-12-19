@@ -67,11 +67,11 @@ export const uploadReplacementProof = async (
 export const updatePublicSubmission = async (args: {
   source: PublicSubmissionSource;
   recordId: string;
-  branchId?: string | null;
-  amount?: number | null;
-  proofFile?: File | null;
-  email?: string | null;
-  phone?: string | null;
+  branchId?: string | null | undefined;
+  amount?: number | null | undefined;
+  proofFile?: File | null | undefined;
+  email?: string | null | undefined;
+  phone?: string | null | undefined;
 }): Promise<void> => {
   let proofUrl: string | null = null;
   if (args.proofFile) {
@@ -95,11 +95,11 @@ export const updatePublicSubmission = async (args: {
 export const submitSubmissionEditRequest = async (args: {
   source: PublicSubmissionSource | 'school_fees';
   recordId: string;
-  studentName?: string | null;
-  referenceNumber?: string | null;
-  amount?: number | null;
-  proposedChanges: { amount?: number | null; email?: string | null; phone?: string | null };
-  reason?: string | null;
+  studentName?: string | null | undefined;
+  referenceNumber?: string | null | undefined;
+  amount?: number | null | undefined;
+  proposedChanges: { amount?: number | null | undefined; email?: string | null | undefined; phone?: string | null | undefined };
+  reason?: string | null | undefined;
 }): Promise<string> => {
   const { data, error } = await db.rpc('submit_submission_edit_request', {
     p_source: args.source,
@@ -122,7 +122,7 @@ export interface SubmissionEditRequest {
   student_name: string | null;
   reference_number: string | null;
   amount: number | null;
-  proposed_changes: { amount?: number | null; email?: string | null; phone?: string | null; payment_method?: string | null };
+  proposed_changes: { amount?: number | null | undefined; email?: string | null | undefined; phone?: string | null | undefined; payment_method?: string | null | undefined };
   reason: string | null;
   requested_by: string | null;
   created_at: string;

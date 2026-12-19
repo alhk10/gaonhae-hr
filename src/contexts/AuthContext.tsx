@@ -118,7 +118,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     if (students.length > 0) {
       const savedStudentId = sessionStorage.getItem(SESSION_STORAGE_KEY);
       const isValidSaved = savedStudentId && students.some(s => s.id === savedStudentId);
-      setSelectedStudentId(isValidSaved ? savedStudentId : students[0].id);
+      setSelectedStudentId(isValidSaved ? savedStudentId : students[0]!.id);
     } else {
       setSelectedStudentId(null);
     }
@@ -138,7 +138,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     sessionStorage.setItem(SESSION_STORAGE_KEY, studentId);
   };
 
-  const login = async (email: string, password: string): Promise<{ success: boolean; needsVerification?: boolean }> => {
+  const login = async (email: string, password: string): Promise<{ success: boolean; needsVerification?: boolean | undefined }> => {
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
@@ -213,7 +213,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const updatePassword = async (newPassword: string): Promise<{ success: boolean; error?: string }> => {
+  const updatePassword = async (newPassword: string): Promise<{ success: boolean; error?: string | undefined }> => {
     try {
       // Ensure we have a live session before attempting updateUser.
       // On mobile, recovery links sometimes open in a new browser context where the

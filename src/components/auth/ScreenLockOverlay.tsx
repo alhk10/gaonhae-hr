@@ -14,11 +14,11 @@ import { removeEmployeePin } from "@/services/pinService";
 
 interface ScreenLockOverlayProps {
   isLocked: boolean;
-  userEmail?: string;
-  employeeId?: string;
+  userEmail?: string | undefined;
+  employeeId?: string | undefined;
   onUnlock: (pin: string) => Promise<boolean>;
   onPasswordUnlock: () => void;
-  onPinReset?: () => void;
+  onPinReset?: (() => void) | undefined;
 }
 
 export const ScreenLockOverlay = ({

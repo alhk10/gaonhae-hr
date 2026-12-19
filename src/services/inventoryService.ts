@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Inventory Service
  * Handles all inventory-related database operations
@@ -12,20 +13,20 @@ export interface InventoryItem {
   location_id: string;
   quantity_on_hand: number;
   quantity_reserved: number;
-  reorder_point?: number;
-  reorder_quantity?: number;
-  cost_per_unit?: number;
-  size_variant?: string;
+  reorder_point?: number | undefined;
+  reorder_quantity?: number | undefined;
+  cost_per_unit?: number | undefined;
+  size_variant?: string | undefined;
   created_at: string;
   updated_at: string;
-  created_by?: string;
-  updated_by?: string;
+  created_by?: string | undefined;
+  updated_by?: string | undefined;
 }
 
 export interface InventoryLocation {
   id: string;
   name: string;
-  address?: string;
+  address?: string | undefined;
   is_active: boolean;
 }
 
@@ -39,7 +40,7 @@ export interface ProductInventory {
     location_name: string;
     quantity_on_hand: number;
     quantity_reserved: number;
-    size_variant?: string;
+    size_variant?: string | undefined;
   }>;
   status: 'in_stock' | 'low_stock' | 'out_of_stock';
   reorder_needed: boolean;
@@ -97,13 +98,13 @@ export const getProductInventory = async (productIds: string[]): Promise<Record<
         total_quantity: totalQuantity,
         available_quantity: availableQuantity,
         reserved_quantity: reservedQuantity,
-        locations: productItems.map(item => ({
+        locations: loose(productItems.map(item => ({
           location_id: item.location_id,
           location_name: locationMap.get(item.location_id) || 'Unknown',
           quantity_on_hand: item.quantity_on_hand,
           quantity_reserved: item.quantity_reserved,
           size_variant: item.size_variant
-        })),
+        }))),
         status,
         reorder_needed: productItems.some(item => 
           item.reorder_point && item.quantity_on_hand <= item.reorder_point
@@ -174,13 +175,13 @@ export const adjustInventory = async (
       // Create new inventory item
       const { error: insertError } = await supabase
         .from('inventory_items')
-        .insert({
+        .insert(loose({
           product_id: productId,
           location_id: locationId,
           quantity_on_hand: quantityDelta,
           quantity_reserved: 0,
           size_variant: sizeVariant
-        });
+        }));
 
       if (insertError) throw insertError;
     }
@@ -188,14 +189,14 @@ export const adjustInventory = async (
     // Record inventory movement
     await supabase
       .from('inventory_movements')
-      .insert({
+      .insert(loose({
         product_id: productId,
         location_id: locationId,
         quantity_delta: quantityDelta,
         movement_type: quantityDelta > 0 ? 'in' : 'out',
         reason,
         size_variant: sizeVariant
-      });
+      }));
 
     toast.success('Inventory updated successfully');
   } catch (error) {

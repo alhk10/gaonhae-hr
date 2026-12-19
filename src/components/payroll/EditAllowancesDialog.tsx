@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -56,7 +57,7 @@ const EditAllowancesDialog = ({
         .order('name');
 
       if (error) throw error;
-      setSystemAllowances(data || []);
+      setSystemAllowances(loose(data || []));
     } catch (error) {
       console.error('Error loading system allowances:', error);
       toast.error('Failed to load system allowances');

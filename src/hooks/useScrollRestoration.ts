@@ -5,7 +5,7 @@
  */
 
 import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation } from '@/lib/router-compat';
 import { RESUME_PREFIX } from './useSessionState';
 
 const SCROLL_KEY_PREFIX = `${RESUME_PREFIX}scroll:`;

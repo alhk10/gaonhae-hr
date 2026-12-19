@@ -23,8 +23,8 @@ import { externalInvoiceBreakdown, defaultTaxInclusive, lineNet } from '@/utils/
 import { Switch } from '@/components/ui/switch';
 
 interface Props {
-  branchFilter?: string;
-  lockedBranchId?: string;
+  branchFilter?: string | undefined;
+  lockedBranchId?: string | undefined;
   canEdit: boolean;
 }
 
@@ -35,9 +35,9 @@ interface Row {
   customer_email: string | null; customer_phone: string | null; branch_id: string; branch_name: string;
   status: string; total_amount: number; amount_paid: number; balance_due: number; issue_date: string; items: string | null;
   proof_url: string | null; pending_payment: boolean; cancel_requested: boolean;
-  has_deposit?: boolean; deposit_refunded_on?: string | null;
+  has_deposit?: boolean | undefined; deposit_refunded_on?: string | null | undefined;
 }
-interface Line { product_id: string; quantity: number; unit_price: number; size_variant: string; custom?: boolean; description?: string; discount_type?: 'percentage' | 'amount'; discount_value?: number }
+interface Line { product_id: string; quantity: number; unit_price: number; size_variant: string; custom?: boolean | undefined; description?: string | undefined; discount_type?: 'percentage' | 'amount' | undefined; discount_value?: number | undefined }
 
 const rpc = ((fn: string, args?: any) => (supabase.rpc as any).call(supabase, fn, args)) as any;
 const accessPw = () => { try { return sessionStorage.getItem('access_pw_v1') || ''; } catch { return ''; } };
@@ -168,7 +168,7 @@ const ExternalInvoicesTab: React.FC<Props> = ({ branchFilter, lockedBranchId, ca
 interface ProductOption {
   id: string; name: string; category: string; is_active: boolean; is_physical: boolean;
   base_price: number; branch_price: number | null; available_sizes: string[] | null; stock_on_hand: number | null;
-  available_variants?: { sizes?: string[]; colors?: string[] } | null; variant_stock?: Record<string, number> | null; metadata?: any;
+  available_variants?: { sizes?: string[] | undefined; colors?: string[] | undefined } | null | undefined; variant_stock?: Record<string, number> | null | undefined; metadata?: any;
 }
 
 export const productVariantKeys = (p: Pick<ProductOption, 'available_sizes' | 'available_variants'>): string[] => {
@@ -181,7 +181,7 @@ export const productVariantKeys = (p: Pick<ProductOption, 'available_sizes' | 'a
 
 interface PickOption { key: string; product: ProductOption; variant: string; stock: number | null }
 
-const ProductPicker: React.FC<{ products: ProductOption[]; value: string; variant: string; onChange: (p: ProductOption, variant: string) => void; loading?: boolean; error?: string | null; hasBranch?: boolean }> = ({ products, value, variant, onChange, loading, error, hasBranch }) => {
+const ProductPicker: React.FC<{ products: ProductOption[]; value: string; variant: string; onChange: (p: ProductOption, variant: string) => void; loading?: boolean | undefined; error?: string | null | undefined; hasBranch?: boolean | undefined }> = ({ products, value, variant, onChange, loading, error, hasBranch }) => {
   const [open, setOpen] = useState(false);
   const selected = products.find(p => p.id === value);
   const groups = useMemo(() => {
@@ -230,7 +230,7 @@ const ProductPicker: React.FC<{ products: ProductOption[]; value: string; varian
   );
 };
 
-const CreateDialog: React.FC<{ lockedBranchId?: string; onClose: () => void; onDone: () => void }> = ({ lockedBranchId, onClose, onDone }) => {
+const CreateDialog: React.FC<{ lockedBranchId?: string | undefined; onClose: () => void; onDone: () => void }> = ({ lockedBranchId, onClose, onDone }) => {
   const [category, setCategory] = useState('school_club');
   const [name, setName] = useState(''); const [email, setEmail] = useState('');
   const [phone, setPhone] = useState(''); const [reference, setReference] = useState('');
@@ -339,7 +339,7 @@ const DiscountField: React.FC<{ line: Line; onChange: (t: 'percentage' | 'amount
   return (
     <div className="flex w-20 h-7 border rounded-md overflow-hidden">
       <button type="button" className="px-1.5 bg-muted text-[11px] font-semibold" title="Switch % / $" onClick={() => onChange(t === 'percentage' ? 'amount' : 'percentage', v)}>{t === 'percentage' ? '%' : '$'}</button>
-      <input className="w-full px-1 text-xs bg-background outline-none" type="number" min={0} step="0.01" placeholder="0" value={v || ''}
+      <input className="w-full px-1 text-xs bg-background outline-hidden" type="number" min={0} step="0.01" placeholder="0" value={v || ''}
         onChange={e => onChange(t, Math.max(0, Number(e.target.value) || 0))} aria-label="Discount" />
     </div>
   );

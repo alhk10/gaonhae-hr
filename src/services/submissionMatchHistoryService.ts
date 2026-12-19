@@ -47,11 +47,11 @@ export interface RecordMatchEventInput {
   scope: MatchScope;
   submissionId: string;
   studentId: string | null;
-  previousStudentId?: string | null;
+  previousStudentId?: string | null | undefined;
   method: 'auto' | 'manual';
-  confidence?: number | null;
-  actor?: string | null;
-  note?: string | null;
+  confidence?: number | null | undefined;
+  actor?: string | null | undefined;
+  note?: string | null | undefined;
 }
 
 /** Never let history writing break the actual matching flow. */
@@ -133,9 +133,9 @@ export const getOverrideGuards = async (subject: MatchSubject): Promise<Override
  */
 export const rememberMatch = async (params: {
   subject: MatchSubject;
-  preferredStudentId?: string | null;
-  blockedStudentId?: string | null;
-  actor?: string | null;
+  preferredStudentId?: string | null | undefined;
+  blockedStudentId?: string | null | undefined;
+  actor?: string | null | undefined;
 }): Promise<void> => {
   const keys = buildIdentityKeys(params.subject);
   if (!keys.length) return;
@@ -177,9 +177,9 @@ export const rememberMatch = async (params: {
 export const rememberMatchCorrection = rememberMatch;
 
 export const listMatchEvents = async (params: {
-  scope?: string;
-  autoOnly?: boolean;
-  limit?: number;
+  scope?: string | undefined;
+  autoOnly?: boolean | undefined;
+  limit?: number | undefined;
 } = {}): Promise<MatchEvent[]> => {
   let query = supabase
     .from('submission_match_events' as any)
@@ -203,8 +203,8 @@ export const getMatchEventDetail = async (eventId: string): Promise<MatchEventDe
 
 export const correctSubmissionMatch = async (params: {
   eventId: string;
-  newStudentId?: string | null;
-  actor?: string | null;
+  newStudentId?: string | null | undefined;
+  actor?: string | null | undefined;
 }): Promise<void> => {
   const { error } = await supabase.rpc('admin_correct_submission_match' as any, {
     p_event_id: params.eventId,

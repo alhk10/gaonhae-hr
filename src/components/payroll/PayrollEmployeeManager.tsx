@@ -468,10 +468,10 @@ const PayrollEmployeeManager: React.FC<PayrollEmployeeManagerProps> = ({ payroll
                                 allowances: employee.allowances || [],
                                 deductions: employee.deductions || [],
                                 grossPay: employee.grossPay,
-                                cpfEmployee: employee.cpfEmployee,
-                                cpfEmployer: employee.cpfEmployer,
-                                netPay: employee.netPay,
-                                cpf: employee.cpfEmployee + employee.cpfEmployer,
+                                cpfEmployee: employee.cpfEmployee!,
+                                cpfEmployer: employee.cpfEmployer!,
+                                netPay: employee.netPay!,
+                                cpf: employee.cpfEmployee! + employee.cpfEmployer!,
                                 total: employee.netPay || employee.totalPay
                               }}
                               calculationErrors={validationIssue?.errors}

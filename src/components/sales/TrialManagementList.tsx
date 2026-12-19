@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 import { Search, MoreVertical, Eye, UserCheck, X, Calendar, Clock, Phone, Building2 } from 'lucide-react';
 import { parseISO, isAfter, isBefore, isToday } from 'date-fns';
 import { useBranches } from '@/hooks/useBranches';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { getTrials, convertTrialToStudent, updateStudent } from '@/services/studentService';
 import { formatDate } from '@/utils/dateFormat';
 

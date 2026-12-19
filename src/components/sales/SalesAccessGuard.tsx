@@ -11,8 +11,8 @@ import { AlertTriangle } from 'lucide-react';
 
 interface SalesAccessGuardProps {
   children: React.ReactNode;
-  fallback?: React.ReactNode;
-  requireInvoiceAccess?: boolean;
+  fallback?: React.ReactNode | undefined;
+  requireInvoiceAccess?: boolean | undefined;
 }
 
 const SalesAccessGuard: React.FC<SalesAccessGuardProps> = ({ 

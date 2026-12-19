@@ -13,5 +13,5 @@ eq(adjacentAttendanceTerm(terms, t3, '2026-07-01', -1), undefined, 'No previous 
 eq(adjacentAttendanceTerm(terms, t1, '2027-01-06', 1), undefined, 'No next term at the boundary');
 eq(adjacentAttendanceTerm(terms, undefined, '2026-09-23', 1)?.id, 't4', 'Next from a break reaches a term');
 eq(adjacentAttendanceTerm(terms, undefined, '2026-09-23', -1)?.id, 't3', 'Previous from a break reaches a term');
-eq(terms[0].id, 't1', 'Navigation does not mutate cached term order');
+eq(terms[0]!.id, 't1', 'Navigation does not mutate cached term order');
 console.log('attendanceTerm tests passed');

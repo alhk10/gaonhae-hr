@@ -37,10 +37,10 @@ export interface GradingCertificateInput {
   beltAchieved: string;         // The belt the student PASSED FROM (pre-grading belt), e.g. "White" → printed as "White Belt"
   gradingDate: Date | string;   // long format on the cert
   scorecard: ScorecardRow[];    // editable list rendered on page 2
-  examinerName?: string;        // (no longer printed) kept for backwards compat
-  result?: 'pass' | 'double' | 'fail' | null; // displayed in final scorecard row
+  examinerName?: string | undefined;        // (no longer printed) kept for backwards compat
+  result?: 'pass' | 'double' | 'fail' | null | undefined; // displayed in final scorecard row
   /** Branch country (e.g. 'SG', 'AU'). Determines signature image. */
-  branchCountry?: string | null;
+  branchCountry?: string | null | undefined;
   /**
    * Ordered list of column labels from the grading list header (left → right).
    * When supplied, scorecard rows on page 2 are sorted to match this order
@@ -48,11 +48,11 @@ export interface GradingCertificateInput {
    * Rows whose label isn't in `columnOrder` go to the end, preserving their
    * original relative order.
    */
-  columnOrder?: string[];
+  columnOrder?: string[] | undefined;
   /** Paid grading fee name, e.g. "Black Tip >> 1st Dan"; decides Poom vs Dan. */
-  gradingFeeName?: string | null;
+  gradingFeeName?: string | null | undefined;
   /** Explicit rank override for the Poom/Dan certificate. */
-  rankAchieved?: string | null;
+  rankAchieved?: string | null | undefined;
 }
 
 const A4_W = 210;
@@ -458,8 +458,8 @@ export const generateBulkGradingCertificatesPDFAsync = async (
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
   for (let idx = 0; idx < inputs.length; idx++) {
     if (idx > 0) doc.addPage('a4', 'portrait');
-    drawCertificatePage(doc, inputs[idx]);
-    if (hasScorecardContent(inputs[idx])) drawScorecardPage(doc, inputs[idx]);
+    drawCertificatePage(doc, inputs[idx]!);
+    if (hasScorecardContent(inputs[idx]!)) drawScorecardPage(doc, inputs[idx]!);
     onProgress?.(idx + 1, inputs.length);
     // Yield to the event loop so the browser can repaint and stay responsive.
     await new Promise<void>(resolve => setTimeout(resolve, 0));

@@ -153,7 +153,7 @@ export const ProductVariantManager: React.FC<ProductVariantManagerProps> = ({
     if (trimmedValue && !currentArray.includes(trimmedValue)) {
       setVariantArray(code, [...currentArray, trimmedValue]);
       setNewValues(prev => ({ ...prev, [code]: '' }));
-    } else if (currentArray.includes(trimmedValue)) {
+    } else if (currentArray.includes(trimmedValue!)) {
       toast.error('Value already exists');
     }
   };

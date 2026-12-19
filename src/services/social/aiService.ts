@@ -14,15 +14,15 @@ export interface GenerateCaptionInput {
   branch: SmBranch;
   content_type: string;
   platforms: Platform[];
-  event_name?: string;
-  student_name?: string;
-  instructor_name?: string;
-  notes_for_ai?: string;
-  tags?: string[];
-  mode?: RegenMode;
+  event_name?: string | undefined;
+  student_name?: string | undefined;
+  instructor_name?: string | undefined;
+  notes_for_ai?: string | undefined;
+  tags?: string[] | undefined;
+  mode?: RegenMode | undefined;
   /** When refining via shorter/professional/etc., the platform whose caption is being rewritten */
-  refine_platform?: Platform;
-  current_caption?: string;
+  refine_platform?: Platform | undefined;
+  current_caption?: string | undefined;
 }
 
 export type CaptionResponse = Partial<Record<Platform, PlatformCaption>>;
@@ -45,8 +45,8 @@ export interface GenerateImageInput {
   branch: string;
   caricature_id: string;
   prompt: string;
-  aspect_ratio?: '1:1' | '4:5' | '9:16';
-  post_id?: string | null;
+  aspect_ratio?: '1:1' | '4:5' | '9:16' | undefined;
+  post_id?: string | null | undefined;
 }
 
 export interface GeneratedImage {

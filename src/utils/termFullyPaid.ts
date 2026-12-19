@@ -4,7 +4,7 @@
  * paid weeks cover the weeks left in the term on the first invoice date.
  */
 export const isTermFullyPaid = (
-  lines: { plan?: string | null; weeks?: number | null; quantity?: number | null }[],
+  lines: { plan?: string | null | undefined; weeks?: number | null | undefined; quantity?: number | null | undefined }[],
   requiredWeeks: number,
 ): boolean => {
   const paid = lines.reduce(
@@ -23,10 +23,10 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
  * Grading needs 50% of the term's weeks paid; late joiners need any weeks.
  */
 export const termCoverage = (o: {
-  termStart: string; termEnd: string; termWeeks: number; firstInvoiceDate: string | null; returningStudent?: boolean;
+  termStart: string; termEnd: string; termWeeks: number; firstInvoiceDate: string | null; returningStudent?: boolean | undefined;
   paidWeeks: number; today: string;
   /** Paid lines with a recorded period (metadata coverage_start/end); their weeks are also in paidWeeks. */
-  ranges?: { start: string; end: string; weeks: number }[];
+  ranges?: { start: string; end: string; weeks: number }[] | undefined;
 }) => {
   const ranges = o.ranges || [];
   const legacy = o.paidWeeks - ranges.reduce((s, r) => s + r.weeks, 0);

@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Invoice Change Log Service
  * Handles logging and retrieval of invoice change history
@@ -10,12 +11,12 @@ export interface InvoiceChangeLog {
   id: string;
   invoice_id: string;
   action: string;
-  field_name?: string;
-  old_value?: string;
-  new_value?: string;
-  changes?: Record<string, any>;
-  changed_by?: string;
-  changed_by_email?: string;
+  field_name?: string | undefined;
+  old_value?: string | undefined;
+  new_value?: string | undefined;
+  changes?: Record<string, any> | undefined;
+  changed_by?: string | undefined;
+  changed_by_email?: string | undefined;
   created_at: string;
 }
 
@@ -37,10 +38,10 @@ export type InvoiceChangeAction =
 export const logInvoiceChange = async (params: {
   invoice_id: string;
   action: InvoiceChangeAction;
-  field_name?: string;
-  old_value?: string;
-  new_value?: string;
-  changes?: Record<string, any>;
+  field_name?: string | undefined;
+  old_value?: string | undefined;
+  new_value?: string | undefined;
+  changes?: Record<string, any> | undefined;
 }): Promise<void> => {
   try {
     // Get current user info
@@ -48,7 +49,7 @@ export const logInvoiceChange = async (params: {
     
     const { error } = await supabase
       .from('invoice_change_logs')
-      .insert([{
+      .insert([loose({
         invoice_id: params.invoice_id,
         action: params.action,
         field_name: params.field_name,
@@ -56,7 +57,7 @@ export const logInvoiceChange = async (params: {
         new_value: params.new_value,
         changes: params.changes,
         changed_by_email: user?.email
-      }]);
+      })]);
 
     if (error) {
       logger.error('Error logging invoice change', error);

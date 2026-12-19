@@ -1,7 +1,7 @@
 import { getNextBeltLevel } from '@/constants/beltLevels';
 
 /** Grading result from a fee line "X >> Y": pass → Y; double → one belt past Y. Mirrors SQL `_grading_effective_belts`. */
-export const gradingOutcome = (feeName: string | null | undefined, result: string | null | undefined, fallback?: { from?: string | null; to?: string | null }) => {
+export const gradingOutcome = (feeName: string | null | undefined, result: string | null | undefined, fallback?: { from?: string | null | undefined; to?: string | null | undefined }) => {
   const m = String(feeName || '').match(/^\s*(.+?)\s*>>\s*(.+?)\s*$/);
   const from = m ? m[1] : fallback?.from ?? null;
   let to = m ? m[2] : fallback?.to ?? null;

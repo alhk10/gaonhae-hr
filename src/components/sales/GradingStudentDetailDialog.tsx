@@ -20,7 +20,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Loader2, FileText, CalendarDays, CheckCircle2, XCircle, ExternalLink } from 'lucide-react';
 import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import StatusBadge from '@/components/grading-list/StatusBadge';
 
 interface GradingStudentDetailDialogProps {
@@ -103,7 +103,7 @@ const GradingStudentDetailDialog: React.FC<GradingStudentDetailDialogProps> = ({
       const termInvoiceIds = new Set<string>();
       (items || []).forEach(item => {
         const metadata = item.metadata as Record<string, any> | null;
-        if (metadata?.term_id === termId) {
+        if (metadata?.["term_id"] === termId) {
           termInvoiceIds.add(item.invoice_id);
         }
       });
@@ -180,7 +180,7 @@ const GradingStudentDetailDialog: React.FC<GradingStudentDetailDialogProps> = ({
     if (!time) return '';
     try {
       const [h, m] = time.split(':');
-      const hour = parseInt(h);
+      const hour = parseInt(h!);
       const ampm = hour >= 12 ? 'PM' : 'AM';
       return `${hour > 12 ? hour - 12 : hour || 12}:${m} ${ampm}`;
     } catch {

@@ -30,10 +30,10 @@ InputOTPGroup.displayName = "InputOTPGroup"
 
 const InputOTPSlot = React.forwardRef<
   React.ElementRef<"div">,
-  React.ComponentPropsWithoutRef<"div"> & { index: number; mask?: boolean }
+  React.ComponentPropsWithoutRef<"div"> & { index: number; mask?: boolean | undefined }
 >(({ index, className, mask, ...props }, ref) => {
   const inputOTPContext = React.useContext(OTPInputContext)
-  const { char, hasFakeCaret, isActive } = inputOTPContext.slots[index]
+  const { char, hasFakeCaret, isActive } = inputOTPContext.slots[index] ?? { char: null, hasFakeCaret: false, isActive: false }
 
   return (
     <div

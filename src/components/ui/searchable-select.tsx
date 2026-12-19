@@ -22,13 +22,13 @@ import {
 } from '@/components/ui/popover';
 
 interface SearchableSelectProps {
-  value?: string;
+  value?: string | undefined;
   onValueChange: (value: string) => void;
   options: string[];
-  placeholder?: string;
-  searchPlaceholder?: string;
-  allowAddNew?: boolean;
-  disabled?: boolean;
+  placeholder?: string | undefined;
+  searchPlaceholder?: string | undefined;
+  allowAddNew?: boolean | undefined;
+  disabled?: boolean | undefined;
 }
 
 export function SearchableSelect({

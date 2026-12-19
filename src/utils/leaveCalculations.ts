@@ -41,7 +41,7 @@ export const calculateAnnualLeaveEntitlement = async (
     resign_date: string | null; 
     id: string;
     type: string;
-    position?: string;
+    position?: string | undefined;
   },
   year: number = new Date().getFullYear()
 ): Promise<number> => {
@@ -108,14 +108,14 @@ export const calculateLeaveBalance = async (
   employeeId: string,
   joinDate: string,
   leaveRequests: any[],
-  employee?: { type: string; position?: string },
+  employee?: { type: string; position?: string | undefined },
   year: number = new Date().getFullYear()
 ): Promise<{
   annualLeave: {
     total: number;
     used: number;
     remaining: number;
-    details?: LeaveEntitlementResult;
+    details?: LeaveEntitlementResult | undefined;
   };
   medicalLeave: {
     total: number;

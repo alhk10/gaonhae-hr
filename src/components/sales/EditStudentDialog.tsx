@@ -25,7 +25,7 @@ import { CLASS_TYPES } from '@/services/branchTimetableService';
 interface EditStudentDialogProps {
   trigger: React.ReactNode;
   student: Student;
-  onStudentUpdated?: () => void;
+  onStudentUpdated?: (() => void) | undefined;
 }
 
 const EditStudentDialog: React.FC<EditStudentDialogProps> = ({

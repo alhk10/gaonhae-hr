@@ -18,17 +18,17 @@ const split = resolveSplitCoverage(weeks, [
   { id: 'weekend', weeks: 2 },
 ]);
 eq(split.error, undefined);
-eq(split.starts.weekday, weeks[0].wstart);
-eq(split.starts.weekend, weeks[10].wstart);
+eq(split.starts["weekday"], weeks[0]!.wstart);
+eq(split.starts["weekend"], weeks[10]!.wstart);
 
-const occupied = overlaySplitCoverage(weeks, [{ id: 'weekday', weeks: 10, coverageStart: weeks[0].wstart }]);
-eq(occupied[0].booked, true);
-eq(occupied[9].booked, true);
-eq(occupied[10].booked, false);
+const occupied = overlaySplitCoverage(weeks, [{ id: 'weekday', weeks: 10, coverageStart: weeks[0]!.wstart }]);
+eq(occupied[0]!.booked, true);
+eq(occupied[9]!.booked, true);
+eq(occupied[10]!.booked, false);
 
 const overlap = resolveSplitCoverage(weeks, [
-  { id: 'weekday', weeks: 10, coverageStart: weeks[0].wstart },
-  { id: 'weekend', weeks: 2, coverageStart: weeks[9].wstart, label: 'Weekend class' },
+  { id: 'weekday', weeks: 10, coverageStart: weeks[0]!.wstart },
+  { id: 'weekend', weeks: 2, coverageStart: weeks[9]!.wstart, label: 'Weekend class' },
 ]);
 eq(overlap.error, 'Weekend class overlaps another class line on this invoice. Choose a different starting week.');
 
@@ -68,8 +68,8 @@ const yishun2027 = splitTermDiscounts([{ id: 'weekday', weeks: 10 }, { id: 'week
   branch: 'Yishun',
   now: new Date('2026-12-31T12:00:00+08:00'),
 });
-deepEq(yishun2027.weekday, { early: 15, sibling: 10 });
-eq(yishun2027.weekend.early, 0);
+deepEq(yishun2027["weekday"], { early: 15, sibling: 10 });
+eq(yishun2027["weekend"]!.early, 0);
 
 const afterStart = splitTermDiscounts([{ id: 'weekday', weeks: 10 }, { id: 'weekend', weeks: 2 }], {
   termWeeks: 12,
@@ -77,6 +77,6 @@ const afterStart = splitTermDiscounts([{ id: 'weekday', weeks: 10 }, { id: 'week
   siblingAmount: 20,
   now: new Date('2027-01-05T12:00:00+08:00'),
 });
-deepEq(afterStart.weekday, { early: 0, sibling: 20 });
+deepEq(afterStart["weekday"], { early: 0, sibling: 20 });
 
 console.log('splitClassTerm tests passed');

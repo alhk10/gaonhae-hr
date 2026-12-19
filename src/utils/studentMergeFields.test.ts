@@ -16,6 +16,6 @@ eq('only changed values are sent', buildMergeOverrides(c, { first_name: 'DYLAN',
 eq('a value not on any record is refused', buildMergeOverrides(c, { first_name: 'SOMEONE' }), {});
 const same = mergeFieldOptions([{ student_id: 'a', current_belt: 'Red Tip' }, { student_id: 'b', current_belt: 'Red Tip' }], 'a', 'Blue');
 eq('latest passed grading is offered as a belt', same.find((x) => x.key === 'current_belt')?.options, ['Red Tip', 'Blue']);
-eq('kept record first when the other is kept', mergeFieldOptions(recs, 'b')[0].options, ['DYLLAN', 'DYLAN']);
+eq('kept record first when the other is kept', mergeFieldOptions(recs, 'b')[0]!.options, ['DYLLAN', 'DYLAN']);
 eq('counts read in plain words', mergeCountSummary({ invoices: 2, grading_results: 1, credits: 0, flags: [] }), ['2 invoices', '1 grading result']);
 console.log('studentMergeFields tests passed');

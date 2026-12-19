@@ -36,7 +36,7 @@ import {
 } from '@/services/chatCallbackApprovalService';
 
 interface Props {
-  branchId?: string;
+  branchId?: string | undefined;
 }
 
 const typeLabel = (t: string) => {

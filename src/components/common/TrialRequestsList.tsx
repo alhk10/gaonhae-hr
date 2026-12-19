@@ -14,8 +14,8 @@ interface Props {
   /** 'access' = staff password scoped; 'superadmin' = signed-in superadmin sees all */
   mode: 'access' | 'superadmin';
   /** Access mode: limit to the currently active branch */
-  branchId?: string | null;
-  hideWhenEmpty?: boolean;
+  branchId?: string | null | undefined;
+  hideWhenEmpty?: boolean | undefined;
 }
 
 const TrialRequestsList: React.FC<Props> = ({ mode, branchId, hideWhenEmpty }) => {

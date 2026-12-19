@@ -136,7 +136,7 @@ const BRANCH_COORDINATES: { [key: string]: Coordinates } = {
 export const isWithinBranchRange = async (
   maxDistance: number = 3000,
   employeeId?: string
-): Promise<{ withinRange: boolean; nearestBranch?: string; distance?: number; hasException?: boolean }> => {
+): Promise<{ withinRange: boolean; nearestBranch?: string | undefined; distance?: number | undefined; hasException?: boolean | undefined }> => {
   try {
     logger.debug('Checking branch range', { maxDistance, employeeId });
     

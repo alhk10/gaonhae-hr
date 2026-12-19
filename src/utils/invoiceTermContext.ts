@@ -18,8 +18,8 @@ import {
 import type { SmsTermInfo } from '@/utils/invoicePDFGenerator';
 
 export interface InvoiceTermContext {
-  current?: SmsTermInfo | null;
-  next?: SmsTermInfo | null;
+  current?: SmsTermInfo | null | undefined;
+  next?: SmsTermInfo | null | undefined;
 }
 
 /**
@@ -30,7 +30,7 @@ export interface InvoiceTermContext {
  */
 export const resolveInvoiceTermContext = async (
   branchId: string | null | undefined,
-  items: Array<{ metadata?: { term_id?: string } | null }> | null | undefined,
+  items: Array<{ metadata?: { term_id?: string | undefined } | null | undefined }> | null | undefined,
 ): Promise<InvoiceTermContext | undefined> => {
   if (!branchId) return undefined;
 

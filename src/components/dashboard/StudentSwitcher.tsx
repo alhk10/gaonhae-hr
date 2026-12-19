@@ -53,7 +53,7 @@ const StudentSwitcher: React.FC<StudentSwitcherProps> = ({
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Currently viewing</p>
-              <p className="font-semibold">{selectedStudent.name}</p>
+              <p className="font-semibold">{selectedStudent!.name}</p>
             </div>
           </div>
           

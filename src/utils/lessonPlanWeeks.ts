@@ -29,5 +29,5 @@ export const termWeeks = (startIso: string, endIso: string, breaks: TermBreak[] 
 export const weekOfDate = (weeks: TeachingWeek[], todayIso: string): number => {
   if (!weeks.length) return 1;
   const hit = weeks.find((w) => todayIso <= w.end);
-  return hit ? hit.week : weeks[weeks.length - 1].week;
+  return hit ? hit.week : weeks[weeks.length - 1]!.week;
 };

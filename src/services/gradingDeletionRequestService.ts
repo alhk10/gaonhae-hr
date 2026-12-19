@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Grading Registration Deletion Request Service
  * Handles approval workflow for grading registration deletions
@@ -48,12 +49,12 @@ export const createGradingDeletionRequest = async (
     const { data: employee } = await supabase
       .from('employees')
       .select('id, name')
-      .eq('email', user.email)
+      .eq('email', user.email!)
       .single();
 
     const { data, error } = await supabase
       .from('grading_deletion_requests')
-      .insert([{
+      .insert([loose({
         registration_id: registrationId,
         student_id: studentId,
         student_name: studentName,
@@ -61,7 +62,7 @@ export const createGradingDeletionRequest = async (
         requested_by_email: user.email,
         reason: reason || null,
         status: 'pending'
-      }])
+      })])
       .select()
       .single();
 
@@ -131,11 +132,11 @@ export const approveGradingDeletionRequest = async (requestId: string): Promise<
     // Update request status
     const { error: updateError } = await supabase
       .from('grading_deletion_requests')
-      .update({
+      .update(loose({
         status: 'approved',
         reviewed_by: user.email,
         reviewed_at: new Date().toISOString()
-      })
+      }))
       .eq('id', requestId);
 
     if (updateError) throw new Error(`Failed to update request status: ${updateError.message}`);
@@ -155,11 +156,11 @@ export const rejectGradingDeletionRequest = async (requestId: string): Promise<v
 
     const { error } = await supabase
       .from('grading_deletion_requests')
-      .update({
+      .update(loose({
         status: 'rejected',
         reviewed_by: user.email,
         reviewed_at: new Date().toISOString()
-      })
+      }))
       .eq('id', requestId);
 
     if (error) throw new Error(`Failed to reject request: ${error.message}`);

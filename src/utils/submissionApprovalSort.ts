@@ -6,7 +6,7 @@
  * - The other action state is used as the secondary sort key.
  * - newestFirst: within each group, order by created_at descending (default) or ascending.
  */
-export function sortSubmissionsByAction<T extends { created_at?: string | null }>(
+export function sortSubmissionsByAction<T extends { created_at?: string | null | undefined }>(
   rows: T[],
   opts: {
     priority: 'unmatched' | 'unverified';

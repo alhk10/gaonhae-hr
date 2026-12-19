@@ -54,12 +54,12 @@ export const SOURCE_LABELS: Record<SubmissionDeleteSource, string> = {
 export const submitSubmissionDeletionRequest = async (args: {
   source: SubmissionDeleteSource;
   recordId: string;
-  studentName?: string | null;
-  referenceNumber?: string | null;
-  amount?: number | null;
-  invoiceId?: string | null;
+  studentName?: string | null | undefined;
+  referenceNumber?: string | null | undefined;
+  amount?: number | null | undefined;
+  invoiceId?: string | null | undefined;
   reason: string;
-  requestedBy?: string | null;
+  requestedBy?: string | null | undefined;
 }): Promise<string> => {
   const { data, error } = await db.rpc('submit_submission_deletion_request', {
     p_source: args.source,

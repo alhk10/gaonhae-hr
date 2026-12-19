@@ -30,11 +30,11 @@ export interface PublicGradingListRow {
   /** 'invoice' / 'hello' = a paid grading invoice line not joined to a grading entry (extra step, duplicate or no slot). */
   source: 'registration' | 'submission' | 'hello' | 'invoice';
   /** Invoice number of an earlier live charge for the same student and belt step, if any. */
-  duplicate_of?: string | null;
+  duplicate_of?: string | null | undefined;
   /** The invoice has a payment still awaiting verification. */
-  payment_pending?: boolean | null;
-  balance_due?: number | null;
-  scorecard?: { label: string; value: string }[] | null;
+  payment_pending?: boolean | null | undefined;
+  balance_due?: number | null | undefined;
+  scorecard?: { label: string; value: string }[] | null | undefined;
   submission_id: string | null;
   registration_id: string | null;
   slot_id: string | null;
@@ -61,7 +61,7 @@ export interface PublicGradingListRow {
   student_current_belt: string | null;
   invoice_id: string | null;
   invoice_status: string | null;
-  invoice_number?: string | null;
+  invoice_number?: string | null | undefined;
 }
 
 export const adminUpdateGradingResult = async (
@@ -70,7 +70,7 @@ export const adminUpdateGradingResult = async (
 ): Promise<void> => {
   const { error } = await supabase.rpc('admin_update_grading_result', {
     p_registration_id: registrationId,
-    p_result: result,
+    p_result: result!,
   });
   if (error) throw error;
 
@@ -223,9 +223,9 @@ export interface PendingGradingSubmission {
   matched_invoice_id: string | null;
   notes: string | null;
   created_at: string;
-  branch_name?: string | null;
-  product_name?: string | null;
-  slot_label?: string | null;
+  branch_name?: string | null | undefined;
+  product_name?: string | null | undefined;
+  slot_label?: string | null | undefined;
 }
 
 export interface SubmissionStudentMatch {
@@ -450,12 +450,12 @@ export const getGradingRowDeleteContext = async (
 export const updateGradingSubmissionDetails = async (
   id: string,
   patch: {
-    first_name?: string;
-    last_name?: string;
-    email?: string | null;
-    date_of_birth?: string | null;
-    current_belt?: string | null;
-    branch_id?: string;
+    first_name?: string | undefined;
+    last_name?: string | undefined;
+    email?: string | null | undefined;
+    date_of_birth?: string | null | undefined;
+    current_belt?: string | null | undefined;
+    branch_id?: string | undefined;
   },
 ): Promise<void> => {
   const clean: any = { ...patch };
@@ -483,9 +483,9 @@ export interface SubmitGradingPaymentItem {
   /** Total collected for this item, including GST. */
   amount: number | null;
   /** Fee before GST. */
-  amount_net?: number | null;
+  amount_net?: number | null | undefined;
   /** GST charged on top of the fee. */
-  gst_amount?: number | null;
+  gst_amount?: number | null | undefined;
   current_belt: string;
 }
 
@@ -501,7 +501,7 @@ export interface SubmitGradingPaymentInput {
   payment_method: 'paynow' | 'bank_transfer';
   proof_file: File;
   /** Stable id per form attempt — retries with the same ref return the original rows. */
-  client_ref?: string;
+  client_ref?: string | undefined;
 }
 
 export interface PublicGradingSlot {
@@ -514,9 +514,9 @@ export interface PublicGradingSlot {
   end_time: string | null;
   location: string | null;
   title: string | null;
-  stage_product_id?: string | null;
-  stage_product_name?: string | null;
-  stage_product_branch_price?: number | null;
+  stage_product_id?: string | null | undefined;
+  stage_product_name?: string | null | undefined;
+  stage_product_branch_price?: number | null | undefined;
 }
 
 export const getPublicGradingSlots = async (
@@ -544,8 +544,8 @@ export interface PublicGradingSlotByDate {
   start_time: string | null;
   end_time: string | null;
   title: string | null;
-  is_hidden?: boolean;
-  slot_kind?: string;
+  is_hidden?: boolean | undefined;
+  slot_kind?: string | undefined;
 }
 
 /** Label for staff slot pickers; hidden slots are marked so they are not picked by mistake. */
@@ -616,14 +616,14 @@ export const getPublicPaymentOptions = async (
 };
 
 export const getPublicGradingList = async (params: {
-  branch_id?: string | null;
-  from?: string | null;
-  to?: string | null;
+  branch_id?: string | null | undefined;
+  from?: string | null | undefined;
+  to?: string | null | undefined;
 } = {}): Promise<PublicGradingListRow[]> => {
   const { data, error } = await supabase.rpc('get_public_grading_list', {
-    p_branch_id: params.branch_id ?? null,
-    p_from: params.from ?? null,
-    p_to: params.to ?? null,
+    p_branch_id: (params.branch_id ?? null)!,
+    p_from: (params.from ?? null)!,
+    p_to: (params.to ?? null)!,
   });
   if (error) throw error;
   return (data || []) as PublicGradingListRow[];
@@ -655,7 +655,7 @@ export const getPublicGradingProducts = async (
     p_current_belts: currentBelts,
   };
   if (targetBelts && targetBelts.length === currentBelts.length) {
-    params.p_target_belts = targetBelts;
+    params["p_target_belts"] = targetBelts;
   }
   const { data, error } = await supabase.rpc('get_public_grading_products', params as any);
   if (error) throw error;
@@ -765,10 +765,10 @@ export interface AdminGradingSlot {
   max_age: number | null;
   available_branch_ids: string[] | null;
   registration_count: number;
-  is_hidden?: boolean;
-  slot_kind?: string;
-  grading_year?: number | null;
-  grading_term?: number | null;
+  is_hidden?: boolean | undefined;
+  slot_kind?: string | undefined;
+  grading_year?: number | null | undefined;
+  grading_term?: number | null | undefined;
 }
 
 export const adminSetGradingSlotMeta = async (
@@ -807,18 +807,18 @@ export const adminListGradingProducts = async (): Promise<AdminGradingProduct[]>
 };
 
 export interface AdminUpsertGradingSlotInput {
-  id?: string | null;
+  id?: string | null | undefined;
   branch_id: string;
   grading_date: string;
-  start_time?: string | null;
-  end_time?: string | null;
-  title?: string | null;
-  location?: string | null;
-  belt_levels?: string[] | null;
-  grading_product_ids?: string[] | null;
-  min_age?: number | null;
-  max_age?: number | null;
-  available_branch_ids?: string[] | null;
+  start_time?: string | null | undefined;
+  end_time?: string | null | undefined;
+  title?: string | null | undefined;
+  location?: string | null | undefined;
+  belt_levels?: string[] | null | undefined;
+  grading_product_ids?: string[] | null | undefined;
+  min_age?: number | null | undefined;
+  max_age?: number | null | undefined;
+  available_branch_ids?: string[] | null | undefined;
 }
 
 export const adminUpsertGradingSlot = async (
@@ -872,9 +872,9 @@ export const adminCreateStudentForGrading = async (input: {
   first_name: string;
   last_name: string;
   branch_id: string;
-  date_of_birth?: string | null;
-  email?: string | null;
-  current_belt?: string | null;
+  date_of_birth?: string | null | undefined;
+  email?: string | null | undefined;
+  current_belt?: string | null | undefined;
 }): Promise<string> => {
   const { data, error } = await supabase.rpc('admin_create_student_for_grading' as any, {
     p_first_name: input.first_name,

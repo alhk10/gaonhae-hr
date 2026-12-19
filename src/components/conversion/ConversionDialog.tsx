@@ -26,11 +26,11 @@ const RANKS = ['1st Poom', '2nd Poom', '3rd Poom', '4th Poom', '1st Dan', '2nd D
 interface Props {
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  student: { id: string; name: string; belt?: string | null; dob?: string | null; branchId?: string | null; lastConversion?: string | null; prePoom?: string | null };
+  student: { id: string; name: string; belt?: string | null | undefined; dob?: string | null | undefined; branchId?: string | null | undefined; lastConversion?: string | null | undefined; prePoom?: string | null | undefined };
   /** Existing "certificate needed" row (from a paid conversion invoice) */
-  certificateId?: string | null;
-  defaultRank?: string | null;
-  onDone?: () => void;
+  certificateId?: string | null | undefined;
+  defaultRank?: string | null | undefined;
+  onDone?: (() => void) | undefined;
 }
 
 export const ConversionDialog: React.FC<Props> = ({ open, onOpenChange, student, certificateId, defaultRank, onDone }) => {
@@ -65,7 +65,8 @@ export const ConversionDialog: React.FC<Props> = ({ open, onOpenChange, student,
       else toast.warning('Please check the scan details below');
     } catch (e) { toast.error((e as Error).message); }
     finally { setBusy(false); }
-  };
+  return undefined;
+};
 
   const approveManual = async () => {
     if (!result) return;
@@ -78,7 +79,8 @@ export const ConversionDialog: React.FC<Props> = ({ open, onOpenChange, student,
       toast.success('Certificate approved'); refresh(); onOpenChange(false);
     } catch (e) { toast.error((e as Error).message); }
     finally { setBusy(false); }
-  };
+  return undefined;
+};
 
   return (
     <>

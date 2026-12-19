@@ -5,10 +5,10 @@ interface PayslipData {
     id: string;
     name: string;
     nric: string;
-    branch?: string;
-    position?: string;
-    bankName?: string;
-    bankAccount?: string;
+    branch?: string | undefined;
+    position?: string | undefined;
+    bankName?: string | undefined;
+    bankAccount?: string | undefined;
   };
   month: string;
   baseSalary: number;

@@ -5,11 +5,11 @@
 import React from 'react';
 
 interface Props {
-  invoiceId?: string | null;
-  invoiceNumber?: string | null;
+  invoiceId?: string | null | undefined;
+  invoiceNumber?: string | null | undefined;
   onOpen: (invoiceId: string, invoiceNumber?: string | null) => void;
-  className?: string;
-  fallback?: string;
+  className?: string | undefined;
+  fallback?: string | undefined;
 }
 
 export const InvoiceNumberButton: React.FC<Props> = ({

@@ -57,8 +57,8 @@ export async function deletePost(id: string): Promise<void> {
 }
 
 export async function listPosts(filters?: {
-  status?: PostStatus | PostStatus[];
-  branch?: string;
+  status?: PostStatus | PostStatus[] | undefined;
+  branch?: string | undefined;
 }): Promise<SocialPost[]> {
   let q = (supabase as any).from(TABLE).select('*').order('created_at', { ascending: false });
   if (filters?.status) {

@@ -1,0 +1,190 @@
+{
+ "functions": [
+  {
+   "name": "accounting-backfill",
+   "classification": "unknown",
+   "signal": "no src/ call sites; uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  },
+  {
+   "name": "ai-marketing-asset",
+   "classification": "internal-only",
+   "signal": "raw fetch from src/services/aiMarketingAssetService.ts; not yet translated",
+   "outcome": "left"
+  },
+  {
+   "name": "anext-email-sync",
+   "classification": "Deno-only dependency",
+   "signal": "called from src/ and uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  },
+  {
+   "name": "auth-admin",
+   "classification": "Deno-only dependency",
+   "signal": "6 src/ call sites; uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  },
+  {
+   "name": "cctv-stream-token",
+   "classification": "Deno-only dependency",
+   "signal": "1 src/ call site; uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  },
+  {
+   "name": "check-booking-reminders",
+   "classification": "cron target",
+   "signal": "no src/ call sites, scheduled reminder; uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  },
+  {
+   "name": "check-clock-reminders",
+   "classification": "cron target",
+   "signal": "no src/ call sites, scheduled reminder; uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  },
+  {
+   "name": "check-grading-reminders",
+   "classification": "cron target",
+   "signal": "no src/ call sites, scheduled reminder; uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  },
+  {
+   "name": "check-outstanding-fees",
+   "classification": "cron target",
+   "signal": "no src/ call sites, scheduled reminder; uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  },
+  {
+   "name": "check-slot-reminders",
+   "classification": "cron target",
+   "signal": "no src/ call sites, scheduled reminder; uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  },
+  {
+   "name": "documents-ai-match",
+   "classification": "Deno-only dependency",
+   "signal": "1 src/ call site; uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  },
+  {
+   "name": "handle-email-suppression",
+   "classification": "webhook receiver",
+   "signal": "verifies a webhook signature; no src/ call sites",
+   "outcome": "left"
+  },
+  {
+   "name": "handle-email-unsubscribe",
+   "classification": "Deno-only dependency",
+   "signal": "1 src/ call site; uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  },
+  {
+   "name": "hello-student-photo",
+   "classification": "Deno-only dependency",
+   "signal": "1 src/ call site; uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  },
+  {
+   "name": "notify-superadmin-approvals",
+   "classification": "cron target",
+   "signal": "referenced from supabase/migrations via net.http_post",
+   "outcome": "left"
+  },
+  {
+   "name": "preview-transactional-email",
+   "classification": "unknown",
+   "signal": "no src/ call sites, no signature",
+   "outcome": "left"
+  },
+  {
+   "name": "push-notification",
+   "classification": "Deno-only dependency",
+   "signal": "1 src/ call site; uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  },
+  {
+   "name": "receive-trial-request",
+   "classification": "webhook receiver",
+   "signal": "no src/ call sites; called by the external website with a shared secret",
+   "outcome": "left"
+  },
+  {
+   "name": "scan-payment-proof",
+   "classification": "Deno-only dependency",
+   "signal": "4 src/ call sites; uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  },
+  {
+   "name": "send-approval-email",
+   "classification": "internal-only",
+   "signal": "2 call sites in src/services/studentUpdateRequestService.ts; not yet translated",
+   "outcome": "left"
+  },
+  {
+   "name": "send-invoice-email",
+   "classification": "internal-only",
+   "signal": "1 call site in src/components/sales/InvoiceManagementList.tsx; not yet translated",
+   "outcome": "left"
+  },
+  {
+   "name": "send-payslip-email",
+   "classification": "internal-only",
+   "signal": "3 call sites in PayslipManagement.tsx and PayrollProcessing.tsx; not yet translated",
+   "outcome": "left"
+  },
+  {
+   "name": "send-transactional-email",
+   "classification": "Deno-only dependency",
+   "signal": "shares Deno-only React Email templates in supabase/functions/_shared with preview-transactional-email",
+   "outcome": "left"
+  },
+  {
+   "name": "sign-payment-proof",
+   "classification": "Deno-only dependency",
+   "signal": "2 src/ call sites; uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  },
+  {
+   "name": "sms-fetch-pending",
+   "classification": "unknown",
+   "signal": "no src/ call sites; polled by the external SMS bridge device",
+   "outcome": "left"
+  },
+  {
+   "name": "sms-inbound",
+   "classification": "webhook receiver",
+   "signal": "no src/ call sites; posted to by the external SMS bridge device",
+   "outcome": "left"
+  },
+  {
+   "name": "sms-register-device",
+   "classification": "Deno-only dependency",
+   "signal": "1 src/ call site; uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  },
+  {
+   "name": "sms-report-status",
+   "classification": "unknown",
+   "signal": "no src/ call sites; called by the external SMS bridge device",
+   "outcome": "left"
+  },
+  {
+   "name": "social-generate-caption",
+   "classification": "Deno-only dependency",
+   "signal": "2 src/ call sites; uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  },
+  {
+   "name": "social-generate-image",
+   "classification": "Deno-only dependency",
+   "signal": "1 src/ call site; uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  },
+  {
+   "name": "student-certificate",
+   "classification": "Deno-only dependency",
+   "signal": "1 src/ call site; uses the database admin key (SUPABASE_SERVICE_ROLE_KEY), which only the Supabase runtime holds for this project",
+   "outcome": "left"
+  }
+ ]
+}

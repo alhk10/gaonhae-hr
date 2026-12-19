@@ -6,8 +6,8 @@ export interface CorrectionChange {
   same: boolean;
 }
 
-type Proposed = { amount?: number | string | null; email?: string | null; phone?: string | null; payment_method?: string | null };
-type Current = { cur_amount?: number | null; cur_email?: string | null; cur_phone?: string | null; cur_payment_method?: string | null } | undefined;
+type Proposed = { amount?: number | string | null | undefined; email?: string | null | undefined; phone?: string | null | undefined; payment_method?: string | null | undefined };
+type Current = { cur_amount?: number | null | undefined; cur_email?: string | null | undefined; cur_phone?: string | null | undefined; cur_payment_method?: string | null | undefined } | undefined;
 
 const blank = (v: unknown) => v == null || String(v).trim() === '';
 

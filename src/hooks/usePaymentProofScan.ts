@@ -154,7 +154,7 @@ export const recordProofScanBySession = async (
  * Asks the server to read the stored proof of unscanned, pending payments and save
  * the result (matching proofs then auto-verify). Never throws; never blocks saving.
  */
-export const scanStoredPayments = async (target: { invoiceIds?: string[]; paymentIds?: string[] }) => {
+export const scanStoredPayments = async (target: { invoiceIds?: string[] | undefined; paymentIds?: string[] | undefined }) => {
   const invoice_ids = (target.invoiceIds || []).filter(Boolean);
   const payment_ids = (target.paymentIds || []).filter(Boolean);
   if (!invoice_ids.length && !payment_ids.length) return null;

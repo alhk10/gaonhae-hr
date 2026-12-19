@@ -17,7 +17,7 @@ interface StockTransferRequestDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   fromBranchId: string;
-  onRequestCreated?: () => void;
+  onRequestCreated?: (() => void) | undefined;
 }
 
 interface TransferItem {

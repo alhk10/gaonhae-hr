@@ -16,8 +16,8 @@ import { supabase } from '@/integrations/supabase/client';
 interface ProductCategory {
   id: string;
   name: string;
-  description?: string;
-  sort_order?: number;
+  description?: string | undefined;
+  sort_order?: number | undefined;
   is_active: boolean;
   created_at: string;
   updated_at: string;

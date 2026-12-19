@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Grading Service
  * Handles CRUD operations for grading slots and registrations
@@ -22,13 +23,13 @@ export interface GradingSlot {
   updated_at: string;
   created_by: string | null;
   updated_by: string | null;
-  min_age?: number | null;
-  max_age?: number | null;
-  available_branch_ids?: string[] | null;
-  grading_product_ids?: string[] | null;
+  min_age?: number | null | undefined;
+  max_age?: number | null | undefined;
+  available_branch_ids?: string[] | null | undefined;
+  grading_product_ids?: string[] | null | undefined;
   // Computed fields
-  branch_name?: string;
-  registration_count?: number;
+  branch_name?: string | undefined;
+  registration_count?: number | undefined;
 }
 
 export interface GradingRegistration {
@@ -46,36 +47,36 @@ export interface GradingRegistration {
   created_at: string;
   created_by: string | null;
   // Joined fields
-  student_name?: string;
+  student_name?: string | undefined;
 }
 
 export interface CreateGradingSlotData {
   branch_id: string;
   grading_date: string;
-  start_time?: string;
-  end_time?: string;
-  location?: string;
-  examiner_name?: string;
-  belt_levels?: string[];
-  max_capacity?: number;
-  notes?: string;
-  title?: string;
-  min_age?: number;
-  max_age?: number;
-  available_branch_ids?: string[];
-  grading_product_ids?: string[];
+  start_time?: string | undefined;
+  end_time?: string | undefined;
+  location?: string | undefined;
+  examiner_name?: string | undefined;
+  belt_levels?: string[] | undefined;
+  max_capacity?: number | undefined;
+  notes?: string | undefined;
+  title?: string | undefined;
+  min_age?: number | undefined;
+  max_age?: number | undefined;
+  available_branch_ids?: string[] | undefined;
+  grading_product_ids?: string[] | undefined;
 }
 
 export interface UpdateGradingSlotData extends Partial<CreateGradingSlotData> {
-  status?: 'active' | 'cancelled' | 'completed';
+  status?: 'active' | 'cancelled' | 'completed' | undefined;
 }
 
 // Get all grading slots with optional filters
 export const getGradingSlots = async (filters?: {
-  branch_id?: string;
-  branch_ids?: string[];
-  status?: string;
-  from_date?: string;
+  branch_id?: string | undefined;
+  branch_ids?: string[] | undefined;
+  status?: string | undefined;
+  from_date?: string | undefined;
 }) => {
   let query = supabase
     .from('grading_slots')
@@ -113,7 +114,7 @@ export const getGradingSlots = async (filters?: {
 
   const countMap: Record<string, number> = {};
   (regCounts || []).forEach(r => {
-    countMap[r.grading_slot_id] = (countMap[r.grading_slot_id] || 0) + 1;
+    countMap[r.grading_slot_id!] = (countMap[r.grading_slot_id!] || 0) + 1;
   });
 
   return (data || []).map(slot => ({
@@ -151,11 +152,11 @@ export const createGradingSlot = async (slotData: CreateGradingSlotData): Promis
   
   const { data, error } = await supabase
     .from('grading_slots')
-    .insert({
+    .insert(loose({
       ...slotData,
       created_by: user?.email || null,
       updated_by: user?.email || null
-    })
+    }))
     .select()
     .single();
 
@@ -173,11 +174,11 @@ export const updateGradingSlot = async (id: string, updates: UpdateGradingSlotDa
   
   const { data, error } = await supabase
     .from('grading_slots')
-    .update({
+    .update(loose({
       ...updates,
       updated_at: new Date().toISOString(),
       updated_by: user?.email || null
-    })
+    }))
     .eq('id', id)
     .select()
     .single();
@@ -233,17 +234,17 @@ export const registerStudentForGrading = async (registration: {
   student_id: string;
   current_belt: string;
   target_belt: string;
-  invoice_item_id?: string;
-  notes?: string;
+  invoice_item_id?: string | undefined;
+  notes?: string | undefined;
 }): Promise<GradingRegistration> => {
   const { data: { user } } = await supabase.auth.getUser();
   
   const { data, error } = await supabase
     .from('grading_registrations')
-    .insert({
+    .insert(loose({
       ...registration,
       created_by: user?.email || null
-    })
+    }))
     .select()
     .single();
 
@@ -263,7 +264,7 @@ export const updateGradingResult = async (
 ): Promise<GradingRegistration> => {
   const { data, error } = await supabase
     .from('grading_registrations')
-    .update({ result, notes })
+    .update(loose({ result, notes }))
     .eq('id', registrationId)
     .select()
     .single();
@@ -306,7 +307,7 @@ export const confirmBeltAndCertificate = async (params: {
   studentId: string;
   currentBelt: string;
   isDouble: boolean;
-  country?: string | null;
+  country?: string | null | undefined;
 }): Promise<{ newBelt: string }> => {
   const { registrationId, studentId, currentBelt, isDouble, country } = params;
   const { getNextBeltLevel, getDoubleBeltLevel } = await import('@/constants/beltLevels');
@@ -329,11 +330,11 @@ export const confirmBeltAndCertificate = async (params: {
   }
 
   const regUpdate: Record<string, boolean> = { certificate_issued: true };
-  if (isDouble) regUpdate.certificate_ii_issued = true;
+  if (isDouble) regUpdate["certificate_ii_issued"] = true;
 
   const { error: regErr } = await supabase
     .from('grading_registrations')
-    .update(regUpdate)
+    .update(loose(regUpdate))
     .eq('id', registrationId);
   if (regErr) {
     console.error('Error marking certificate(s) issued:', regErr);
@@ -421,10 +422,10 @@ export const getGradingSlotsForWeek = async (
   }>> = {};
 
   (registrations || []).forEach(reg => {
-    if (!regsBySlot[reg.grading_slot_id]) {
-      regsBySlot[reg.grading_slot_id] = [];
+    if (!regsBySlot[reg.grading_slot_id!]) {
+      regsBySlot[reg.grading_slot_id!] = [];
     }
-    regsBySlot[reg.grading_slot_id].push({
+    regsBySlot[reg.grading_slot_id!]!.push({
       id: reg.id,
       student_id: reg.student_id,
       student_name: reg.students 

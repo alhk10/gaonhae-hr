@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -67,7 +68,7 @@ const AttendanceSettings: React.FC<AttendanceSettingsProps> = ({ isOpen, onClose
         .order('branch_name');
 
       if (error) throw error;
-      setSettings(data || []);
+      setSettings(loose(data || []));
     } catch (error) {
       console.error('Error loading attendance settings:', error);
       toast('Error loading attendance settings');
@@ -109,7 +110,7 @@ const AttendanceSettings: React.FC<AttendanceSettingsProps> = ({ isOpen, onClose
 
       if (error) throw error;
 
-      setSettings([...settings, data]);
+      setSettings([...settings, loose(data)]);
       setNewBranchName('');
       toast('New branch added successfully');
     } catch (error) {

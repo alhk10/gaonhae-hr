@@ -23,7 +23,7 @@ interface EditProductDialogProps {
   product: Product;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onProductUpdated?: () => void;
+  onProductUpdated?: (() => void) | undefined;
 }
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -143,9 +143,9 @@ export const EditProductDialog: React.FC<EditProductDialogProps> = ({
         max_age: formData.max_age !== '' ? Number(formData.max_age) : null,
         is_lesson: formData.is_lesson,
         is_adhoc_lesson: formData.is_lesson ? formData.is_adhoc_lesson : false,
-        lessons_per_week: formData.is_lesson && !formData.is_adhoc_lesson ? formData.lessons_per_week : null,
-        lesson_days: formData.is_lesson && !formData.is_adhoc_lesson ? formData.lesson_days : null,
-        allowed_class_types: formData.is_lesson ? formData.allowed_class_types : null
+        lessons_per_week: (formData.is_lesson && !formData.is_adhoc_lesson ? formData.lessons_per_week : null)!,
+        lesson_days: (formData.is_lesson && !formData.is_adhoc_lesson ? formData.lesson_days : null)!,
+        allowed_class_types: (formData.is_lesson ? formData.allowed_class_types : null)!
       });
 
       // Save branch pricing if there are changes

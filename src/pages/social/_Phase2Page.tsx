@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router-compat';
 import { ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import SocialLayout from '@/components/layout/SocialLayout';

@@ -34,7 +34,7 @@ const MembershipTab: React.FC<{ branchFilter: string }> = ({ branchFilter }) => 
   const scoped = useMemo(() => rows.filter((r) => branchFilter === 'all' || (r.branch_name || '—') === branchFilter), [rows, branchFilter]);
   const counts = useMemo(() => {
     const c: Record<string, number> = { none: 0, t1: 0 };
-    scoped.forEach((r) => { if (!r.membership_id) { if (r.status === 'exempt') c.exempt = (c.exempt || 0) + 1; else { c.none++; if (r.paid_term1) c.t1++; } } else if (r.status === 'paid') c[r.tier!] = (c[r.tier!] || 0) + 1; });
+    scoped.forEach((r) => { if (!r.membership_id) { if (r.status === 'exempt') c["exempt"] = (c["exempt"] || 0) + 1; else { c["none"]!++; if (r.paid_term1) c["t1"]!++; } } else if (r.status === 'paid') c[r.tier!] = (c[r.tier!] || 0) + 1; });
     return c;
   }, [scoped]);
   const list = useMemo(() => {
@@ -56,9 +56,9 @@ const MembershipTab: React.FC<{ branchFilter: string }> = ({ branchFilter }) => 
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-lg font-semibold mr-auto">Membership {year}</h2>
           {TIERS.map((t) => <span key={t} className={`rounded-full border px-2 py-0.5 text-xs font-medium ${tierClass(t)}`}>{cap(t)}: {counts[t] || 0}</span>)}
-          <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">No membership: {counts.none}</span>
-          {counts.exempt > 0 && <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">Exempt: {counts.exempt}</span>}
-          {counts.t1 > 0 && <button type="button" onClick={() => setStatus('t1')} className="rounded-full border border-amber-500 bg-amber-50 px-2 py-0.5 text-xs text-amber-700">Paid Term 1, no membership: {counts.t1}</button>}
+          <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">No membership: {counts["none"]}</span>
+          {counts["exempt"]! > 0 && <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">Exempt: {counts["exempt"]}</span>}
+          {counts["t1"]! > 0 && <button type="button" onClick={() => setStatus('t1')} className="rounded-full border border-amber-500 bg-amber-50 px-2 py-0.5 text-xs text-amber-700">Paid Term 1, no membership: {counts["t1"]}</button>}
         </div>
         <div className="flex flex-wrap gap-2">
           <Input placeholder="Search name or invoice" value={search} onChange={(e) => setSearch(e.target.value)} className="h-8 w-56 text-xs" />

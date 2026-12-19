@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
 
@@ -8,7 +9,7 @@ export interface LocationException {
   enabled: boolean;
   created_by: string;
   created_at: string;
-  expires_at?: string;
+  expires_at?: string | undefined;
   updated_at: string;
 }
 
@@ -32,23 +33,23 @@ export const getLocationExceptions = async (employeeId?: string): Promise<Locati
   }
 
   logger.debug(`Fetched ${data?.length || 0} location exceptions`);
-  return data || [];
+  return loose(data || []);
 };
 
 export const createLocationException = async (exceptionData: {
   employee_id: string;
   reason: string;
   created_by: string;
-  expires_at?: string;
+  expires_at?: string | undefined;
 }): Promise<void> => {
   logger.info('Creating location exception', { employeeId: exceptionData.employee_id });
 
   const { error } = await supabase
     .from('location_exceptions')
-    .insert([{
+    .insert([loose({
       ...exceptionData,
       enabled: true
-    }]);
+    })]);
 
   if (error) {
     logger.error('Error creating location exception', error);
@@ -66,7 +67,7 @@ export const updateLocationException = async (
 
   const { error } = await supabase
     .from('location_exceptions')
-    .update(updates)
+    .update(loose(updates))
     .eq('id', id);
 
   if (error) {

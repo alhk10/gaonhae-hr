@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Shared confidence helpers for submission → student matching.
  *
@@ -77,10 +78,10 @@ const normaliseDate = (value?: string | null): string | null => {
 };
 
 export interface MatchSubject {
-  name?: string | null;
-  dateOfBirth?: string | null;
-  email?: string | null;
-  phone?: string | null;
+  name?: string | null | undefined;
+  dateOfBirth?: string | null | undefined;
+  email?: string | null | undefined;
+  phone?: string | null | undefined;
 }
 
 /** Digits only, last 8, so +65 / spaces / dashes all compare equal. */
@@ -90,13 +91,13 @@ export const normalisePhone = (value?: string | null): string => {
 };
 
 export interface MatchCandidateIdentity {
-  student_id?: string | null;
-  id?: string | null;
-  full_name?: string | null;
-  first_name?: string | null;
-  last_name?: string | null;
-  date_of_birth?: string | null;
-  email?: string | null;
+  student_id?: string | null | undefined;
+  id?: string | null | undefined;
+  full_name?: string | null | undefined;
+  first_name?: string | null | undefined;
+  last_name?: string | null | undefined;
+  date_of_birth?: string | null | undefined;
+  email?: string | null | undefined;
 }
 
 export const candidateStudentId = (candidate: MatchCandidateIdentity): string =>
@@ -116,8 +117,8 @@ export const dateOnlyDayDelta = (
   if (!na || !nb) return null;
   const [ya, ma, da] = na.split('-').map(Number);
   const [yb, mb, db] = nb.split('-').map(Number);
-  const ta = Date.UTC(ya, ma - 1, da);
-  const tb = Date.UTC(yb, mb - 1, db);
+  const ta = Date.UTC(loose(ya), ma! - 1, da);
+  const tb = Date.UTC(loose(yb), mb! - 1, db);
   if (Number.isNaN(ta) || Number.isNaN(tb)) return null;
   return Math.round((ta - tb) / 86400000);
 };
@@ -228,19 +229,19 @@ export const buildIdentityKeys = (subject: MatchSubject): string[] => {
 };
 
 export interface AutoMatchGuardOptions {
-  maxScore?: number;
+  maxScore?: number | undefined;
   /** Details of the person who submitted, used for the contradiction guard. */
-  subject?: MatchSubject | null;
+  subject?: MatchSubject | null | undefined;
   /** Students staff have already rejected for this person. */
-  blockedStudentIds?: string[];
+  blockedStudentIds?: string[] | undefined;
   /** Student staff previously chose for this person — always wins. */
-  preferredStudentId?: string | null;
+  preferredStudentId?: string | null | undefined;
   /**
    * True when the remembered account was only recalled through a shared detail
    * (email or mobile). Siblings share those, so the name/birth date guard still
    * applies before the remembered account is used.
    */
-  preferredIsWeak?: boolean;
+  preferredIsWeak?: boolean | undefined;
 }
 
 /**
@@ -275,10 +276,10 @@ export const pickAutoMatch = <T extends { score: number | string | null }>(
   }
 
   const sorted = [...usable].sort((a, b) => toConfidence(b.score, maxScore) - toConfidence(a.score, maxScore));
-  const top = toConfidence(sorted[0].score, maxScore);
+  const top = toConfidence(sorted[0]!.score, maxScore);
   if (top < AUTO_MATCH_THRESHOLD) return null;
   const second = sorted[1] ? toConfidence(sorted[1].score, maxScore) : 0;
   if (top - second < AUTO_MATCH_GAP) return null;
   if (!personAgrees(options.subject, sorted[0] as MatchCandidateIdentity)) return null;
-  return { match: sorted[0], confidence: top };
+  return { match: sorted[0]!, confidence: top };
 };

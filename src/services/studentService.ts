@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Student Service
  * Handles all student-related data operations for the sales module
@@ -16,47 +17,47 @@ export interface Student {
   student_number: string;
   first_name: string;
   last_name: string;
-  preferred_name?: string;
-  certificate_name?: string;
-  display_name?: string;
-  referral_source?: string;
+  preferred_name?: string | undefined;
+  certificate_name?: string | undefined;
+  display_name?: string | undefined;
+  referral_source?: string | undefined;
   date_of_birth: string;
-  gender?: string;
-  nationality?: string[];
-  nric_passport?: string;
-  phone?: string;
-  whatsapp?: string;
-  email?: string;
+  gender?: string | undefined;
+  nationality?: string[] | undefined;
+  nric_passport?: string | undefined;
+  phone?: string | undefined;
+  whatsapp?: string | undefined;
+  email?: string | undefined;
   /** Extra parent contacts, also used when matching public payments. */
-  alt_emails?: string[];
-  alt_phones?: string[];
-  address?: string;
-  postal_code?: string;
-  branch_id?: string;
-  current_belt?: string; // Match database field name
-  class_type?: string;
-  parent_guardian_name?: string;
-  parent_guardian_phone?: string;
-  parent_guardian_email?: string;
+  alt_emails?: string[] | undefined;
+  alt_phones?: string[] | undefined;
+  address?: string | undefined;
+  postal_code?: string | undefined;
+  branch_id?: string | undefined;
+  current_belt?: string | undefined; // Match database field name
+  class_type?: string | undefined;
+  parent_guardian_name?: string | undefined;
+  parent_guardian_phone?: string | undefined;
+  parent_guardian_email?: string | undefined;
   enrollment_date: string;
   status: string; // Match database field name
-  medical_conditions?: string;
-  emergency_contact_name?: string;
-  emergency_contact_phone?: string;
-  emergency_contact_relationship?: string;
-  previous_experience?: string;
-  training_goals?: string;
-  dietary_restrictions?: string;
-  notes?: string;
+  medical_conditions?: string | undefined;
+  emergency_contact_name?: string | undefined;
+  emergency_contact_phone?: string | undefined;
+  emergency_contact_relationship?: string | undefined;
+  previous_experience?: string | undefined;
+  training_goals?: string | undefined;
+  dietary_restrictions?: string | undefined;
+  notes?: string | undefined;
   created_at: string;
   updated_at: string;
-  created_by?: string;
-  updated_by?: string;
+  created_by?: string | undefined;
+  updated_by?: string | undefined;
   // Trial-specific fields
-  trial_date?: string;
-  trial_time?: string;
+  trial_date?: string | undefined;
+  trial_time?: string | undefined;
   // Class type age exceptions
-  allowed_class_types?: string[];
+  allowed_class_types?: string[] | undefined;
 }
 
 export interface StudentEmergencyContact {
@@ -65,7 +66,7 @@ export interface StudentEmergencyContact {
   name: string;
   relationship: string;
   phone: string;
-  email?: string;
+  email?: string | undefined;
   is_primary: boolean;
   created_at: string;
 }
@@ -77,15 +78,15 @@ export interface StudentAttendance {
   branch_id: string;
   status: string; // Allow any string value from database
   attendance_method: string;
-  recorded_by?: string;
-  notes?: string;
+  recorded_by?: string | undefined;
+  notes?: string | undefined;
   created_at: string;
-  timetable_id?: string;
-  entitlement_id?: string;
-  recorded_at?: string;
-  updated_at?: string;
-  created_by?: string;
-  updated_by?: string;
+  timetable_id?: string | undefined;
+  entitlement_id?: string | undefined;
+  recorded_at?: string | undefined;
+  updated_at?: string | undefined;
+  created_by?: string | undefined;
+  updated_by?: string | undefined;
 }
 
 export interface StudentEntitlement {
@@ -96,12 +97,12 @@ export interface StudentEntitlement {
   sessions_used: number;
   sessions_remaining: number;
   valid_from: string;
-  valid_to?: string;
+  valid_to?: string | undefined;
   is_active: boolean;
-  branch_scope?: string;
-  class_type_scope?: string;
-  belt_level_scope?: string;
-  notes?: string;
+  branch_scope?: string | undefined;
+  class_type_scope?: string | undefined;
+  belt_level_scope?: string | undefined;
+  notes?: string | undefined;
   created_at: string;
 }
 
@@ -140,7 +141,7 @@ export async function getStudents(
     await logSalesModuleAccess('get_students', true, { count: data?.length || 0 });
     
     return {
-      students: data || [],
+      students: loose(data || []),
       total: count || 0
     };
   } catch (error) {
@@ -168,7 +169,7 @@ export async function getStudentById(studentId: string): Promise<Student | null>
 
     await logSalesModuleAccess('get_student_by_id', true, { studentId });
     
-    return data;
+    return loose(data);
   } catch (error) {
     logger.error('Error fetching student', error);
     throw error;
@@ -195,7 +196,7 @@ export async function getStudentEmergencyContacts(studentId: string): Promise<St
 
     await logSalesModuleAccess('get_emergency_contacts', true, { studentId, count: data?.length || 0 });
     
-    return data || [];
+    return loose(data || []);
   } catch (error) {
     logger.error('Error fetching emergency contacts', error);
     throw error;
@@ -254,7 +255,7 @@ export async function getStudentEntitlements(studentId: string): Promise<Student
 
     await logSalesModuleAccess('get_student_entitlements', true, { studentId, count: data?.length || 0 });
     
-    return data || [];
+    return loose(data || []);
   } catch (error) {
     logger.error('Error fetching entitlements', error);
     throw error;
@@ -323,7 +324,7 @@ export async function searchStudents(query: string, limit: number = 10): Promise
 
     await logSalesModuleAccess('search_students', true, { query, count: data?.length || 0 });
     
-    return data || [];
+    return loose(data || []);
   } catch (error) {
     logger.error('Error searching students', error);
     throw error;
@@ -333,41 +334,41 @@ export async function searchStudents(query: string, limit: number = 10): Promise
 export interface CreateStudentData {
   first_name: string;
   last_name: string;
-  preferred_name?: string;
+  preferred_name?: string | undefined;
   certificate_name: string;
   display_name: string;
-  referral_source?: string;
-  date_of_birth?: string;
-  gender?: string;
-  nationality?: string[];
-  languages_spoken?: string[];
-  nric_passport?: string;
-  passport_no?: string;
-  email?: string;
-  phone?: string;
-  whatsapp?: string;
-  address?: string;
-  postal_code?: string;
-  emergency_contact_name?: string;
-  emergency_contact_phone?: string;
-  emergency_contact_relationship?: string;
-  emergency_contact_2_name?: string;
-  emergency_contact_2_phone?: string;
-  emergency_contact_2_relationship?: string;
-  current_belt?: string;
-  previous_experience?: string;
-  training_goals?: string;
-  medical_conditions?: string;
-  dietary_restrictions?: string;
-  branch_id?: string;
-  registered_date?: string;
+  referral_source?: string | undefined;
+  date_of_birth?: string | undefined;
+  gender?: string | undefined;
+  nationality?: string[] | undefined;
+  languages_spoken?: string[] | undefined;
+  nric_passport?: string | undefined;
+  passport_no?: string | undefined;
+  email?: string | undefined;
+  phone?: string | undefined;
+  whatsapp?: string | undefined;
+  address?: string | undefined;
+  postal_code?: string | undefined;
+  emergency_contact_name?: string | undefined;
+  emergency_contact_phone?: string | undefined;
+  emergency_contact_relationship?: string | undefined;
+  emergency_contact_2_name?: string | undefined;
+  emergency_contact_2_phone?: string | undefined;
+  emergency_contact_2_relationship?: string | undefined;
+  current_belt?: string | undefined;
+  previous_experience?: string | undefined;
+  training_goals?: string | undefined;
+  medical_conditions?: string | undefined;
+  dietary_restrictions?: string | undefined;
+  branch_id?: string | undefined;
+  registered_date?: string | undefined;
   status: string;
-  notes?: string;
+  notes?: string | undefined;
   // Trial-specific fields
-  trial_date?: string;
-  trial_time?: string;
-  alt_emails?: string[];
-  alt_phones?: string[];
+  trial_date?: string | undefined;
+  trial_time?: string | undefined;
+  alt_emails?: string[] | undefined;
+  alt_phones?: string[] | undefined;
 }
 
 /**
@@ -439,7 +440,7 @@ export async function createStudent(studentData: CreateStudentData): Promise<Stu
 
     await logSalesModuleAccess('create_student', true, { studentId: data.id });
     
-    return data;
+    return loose(data);
   } catch (error) {
     logger.error('Error creating student', error);
     throw error;
@@ -552,7 +553,7 @@ export async function updateStudent(studentId: string, studentData: Partial<Crea
 
     await logSalesModuleAccess('update_student', true, { studentId });
     
-    return data;
+    return loose(data);
   } catch (error) {
     logger.error('Error updating student', error);
     throw error;
@@ -763,7 +764,7 @@ export const importStudentsFromCSV = async (csvContent: string): Promise<{ succe
       throw new Error('CSV file must contain at least a header row and one data row');
     }
 
-    const headers = lines[0].split(',').map(h => h.replace(/"/g, '').trim());
+    const headers = lines[0]!.split(',').map(h => h.replace(/"/g, '').trim());
     const dataRows = lines.slice(1);
 
     const studentsToInsert: CreateStudentData[] = [];
@@ -771,7 +772,7 @@ export const importStudentsFromCSV = async (csvContent: string): Promise<{ succe
 
     for (let i = 0; i < dataRows.length; i++) {
       try {
-        const values = dataRows[i].split(',').map(v => v.replace(/"/g, '').trim());
+        const values = dataRows[i]!.split(',').map(v => v.replace(/"/g, '').trim());
         
         if (values.length !== headers.length) {
           errors.push(`Row ${i + 2}: Column count mismatch`);
@@ -868,7 +869,7 @@ export async function getTrials(
     await logSalesModuleAccess('get_trials', true, { count: data?.length || 0 });
     
     return {
-      students: data || [],
+      students: loose(data || []),
       total: count || 0
     };
   } catch (error) {
@@ -904,7 +905,7 @@ export async function convertTrialToStudent(studentId: string): Promise<Student>
 
     await logSalesModuleAccess('convert_trial_to_student', true, { studentId });
     
-    return data;
+    return loose(data);
   } catch (error) {
     logger.error('Error converting trial to student', error);
     throw error;

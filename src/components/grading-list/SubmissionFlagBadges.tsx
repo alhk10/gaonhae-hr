@@ -19,7 +19,7 @@ export const useSubmissionFlags = (source: SubmissionDeleteSource) =>
     staleTime: 60_000,
   });
 
-const SubmissionFlagBadges: React.FC<{ flag?: SubmissionFlag | null }> = ({ flag }) => {
+const SubmissionFlagBadges: React.FC<{ flag?: SubmissionFlag | null | undefined }> = ({ flag }) => {
   if (!flag) return null;
   return (
     <>

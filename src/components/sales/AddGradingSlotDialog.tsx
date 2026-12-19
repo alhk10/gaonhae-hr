@@ -21,12 +21,12 @@ import { deriveBeltLevels, type NamedGradingProduct } from '@/utils/gradingProdu
 
 interface GradingSlotDialogProps {
   trigger: React.ReactNode;
-  onSlotSaved?: () => void;
-  editSlot?: GradingSlot | null;
-  duplicateSlot?: GradingSlot | null;
-  mode?: 'add' | 'edit';
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
+  onSlotSaved?: (() => void) | undefined;
+  editSlot?: GradingSlot | null | undefined;
+  duplicateSlot?: GradingSlot | null | undefined;
+  mode?: 'add' | 'edit' | undefined;
+  open?: boolean | undefined;
+  onOpenChange?: ((open: boolean) => void) | undefined;
 }
 
 const GradingSlotDialog: React.FC<GradingSlotDialogProps> = ({ 

@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getEmployees } from '@/services/employeeService';
@@ -6,8 +7,8 @@ import { EmployeeProfile } from '@/types/employee';
 interface PositionAccessGuardProps {
   children: React.ReactNode;
   allowedPositions: string[];
-  requireBranch?: boolean; // If true, employee must have a branch tagged
-  fallback?: React.ReactNode;
+  requireBranch?: boolean | undefined; // If true, employee must have a branch tagged
+  fallback?: React.ReactNode | undefined;
 }
 
 const PositionAccessGuard: React.FC<PositionAccessGuardProps> = ({ 
@@ -73,7 +74,7 @@ const PositionAccessGuard: React.FC<PositionAccessGuardProps> = ({
                 const hasBranch = employee.department && 
                   employee.department !== 'Main Office' && 
                   employee.department.trim() !== '';
-                setHasAccess(hasBranch);
+                setHasAccess(loose(hasBranch!));
               } else {
                 setHasAccess(true);
               }

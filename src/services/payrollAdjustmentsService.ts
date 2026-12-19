@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Loads everything payroll needs from leave for a month, in a few parallel
  * queries: unpaid leave, excess annual leave, encashment, leave balance and
@@ -30,7 +31,7 @@ const isUnpaid = (t: string) => /unpaid/i.test(t || '');
 
 export const loadMonthAdjustments = async (
   period: string,
-  employees: Array<{ id: string; type?: string }>,
+  employees: Array<{ id: string; type?: string | undefined }>,
 ): Promise<MonthAdjustments> => {
   const ids = employees.map((e) => e.id);
   if (!ids.length) return {};
@@ -45,11 +46,11 @@ export const loadMonthAdjustments = async (
       .lte('start_date', end).gte('end_date', `${year}-01-01`),
     supabase.from('leave_encashment_records')
       .select('employee_id, total_encashment_amount, payroll_month, payroll_year, status')
-      .in('employee_id', ids).eq('payroll_year', year),
+      .in('employee_id', ids).eq('payroll_year', year!),
     supabase.from('payroll_monthly_overrides')
       .select('employee_id, base_salary, unpaid_leave_days_override, encashment_override')
-      .in('employee_id', ids).eq('year', year).eq('month', monthKey),
-    ...fullTimeIds.map((id) => supabase.rpc('calculate_annual_leave_entitlement', { employee_id: id, reference_year: year })),
+      .in('employee_id', ids).eq('year', year!).eq('month', monthKey),
+    ...fullTimeIds.map((id) => supabase.rpc('calculate_annual_leave_entitlement', loose({ employee_id: id, reference_year: year }))),
   ]);
 
   const entitlement: Record<string, number> = {};
@@ -91,7 +92,7 @@ export const loadMonthAdjustments = async (
     out[id] = {
       annualTakenMonth: annualMonth,
       annualTakenYear: annualBefore + annualMonth,
-      annualEntitlement: ent,
+      annualEntitlement: ent!,
       annualBalance: ent == null ? null : Math.max(0, ent - annualBefore - annualMonth),
       otherLeaveMonth: other,
       unpaidLeaveDays: unpaid,
@@ -107,7 +108,7 @@ export const loadMonthAdjustments = async (
 };
 
 /** Build the employee used for calculation: pro-rated base minus unpaid leave. */
-export const applyMonthAdjustment = <T extends { baseSalary?: number; joinDate?: string | null; resignDate?: string | null; type?: string }>(
+export const applyMonthAdjustment = <T extends { baseSalary?: number | undefined; joinDate?: string | null | undefined; resignDate?: string | null | undefined; type?: string | undefined }>(
   emp: T,
   adj: MonthAdjustment | undefined,
   period: string,
@@ -128,12 +129,12 @@ export const applyMonthAdjustment = <T extends { baseSalary?: number; joinDate?:
 
 export const saveLeaveOverride = async (
   employeeId: string, period: string,
-  updates: { unpaid_leave_days_override?: number | null; encashment_override?: number | null },
+  updates: { unpaid_leave_days_override?: number | null | undefined; encashment_override?: number | null | undefined },
 ) => {
   const { year, start } = periodBounds(period);
   const month = `${year}-${start.slice(5, 7)}`;
   const { data: existing } = await supabase.from('payroll_monthly_overrides')
-    .select('id').eq('employee_id', employeeId).eq('year', year).eq('month', month).maybeSingle();
+    .select('id').eq('employee_id', employeeId).eq('year', year!).eq('month', month).maybeSingle();
   const res = existing
     ? await supabase.from('payroll_monthly_overrides').update({ ...updates, updated_at: new Date().toISOString() } as any).eq('id', existing.id)
     : await supabase.from('payroll_monthly_overrides').insert({ employee_id: employeeId, year, month, ...updates } as any);

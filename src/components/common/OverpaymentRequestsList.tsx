@@ -26,7 +26,7 @@ const decideFn = (m: Mode, a: Record<string, unknown>) => m === 'access' ? rpc('
 
 const ORIGIN: Record<string, string> = { auto_scan: 'Auto check', invoice_edit: 'Invoice edit' };
 
-const OverpaymentRequestsList: React.FC<{ mode: Mode; onCount?: (n: number) => void }> = ({ mode, onCount }) => {
+const OverpaymentRequestsList: React.FC<{ mode: Mode; onCount?: ((n: number) => void) | undefined }> = ({ mode, onCount }) => {
   const qc = useQueryClient();
   const [open, setOpen] = useState<any | null>(null);
   const { data = [], isError } = useQuery({

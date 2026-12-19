@@ -139,7 +139,7 @@ const EducationResourcesManagement: React.FC = () => {
   const handleRemoveFile = async (index: number) => {
     const file = files[index];
     try {
-      await deleteEducationFile(file.url);
+      await deleteEducationFile(file!.url);
       setFiles(files.filter((_, i) => i !== index));
     } catch (error) {
       console.error('Error removing file:', error);
@@ -291,7 +291,7 @@ const EducationResourcesManagement: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 flex-shrink-0">
+                      <div className="flex items-center gap-2 shrink-0">
                         <Switch
                           checked={resource.is_active}
                           onCheckedChange={() => handleToggleActive(resource)}

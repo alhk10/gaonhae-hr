@@ -31,12 +31,12 @@ interface PayslipRecord {
       date: string;
       branchName: string;
       pay: number;
-      checkIn?: string | null;
-      checkOut?: string | null;
-      hoursWorked?: number;
-    }>;
-    slotBookingPay?: number;
-    employeeType?: string;
+      checkIn?: string | null | undefined;
+      checkOut?: string | null | undefined;
+      hoursWorked?: number | undefined;
+    }> | undefined;
+    slotBookingPay?: number | undefined;
+    employeeType?: string | undefined;
   };
 }
 
@@ -144,7 +144,7 @@ const PayslipManagement = () => {
       // Extract just the month name (e.g., "December 2025" -> "December")
       const aMonthName = a.month.split(' ')[0];
       const bMonthName = b.month.split(' ')[0];
-      return (monthOrder[bMonthName] || 0) - (monthOrder[aMonthName] || 0);
+      return (monthOrder[bMonthName!] || 0) - (monthOrder[aMonthName!] || 0);
     });
 
   const handleSelectAll = () => {

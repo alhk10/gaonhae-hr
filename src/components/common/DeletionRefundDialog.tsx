@@ -6,9 +6,9 @@ import { Label } from '@/components/ui/label';
 
 interface Props {
   open: boolean;
-  invoiceNumber?: string | null;
+  invoiceNumber?: string | null | undefined;
   paid: number;
-  busy?: boolean;
+  busy?: boolean | undefined;
   onCancel: () => void;
   onConfirm: (refund: boolean) => void;
 }

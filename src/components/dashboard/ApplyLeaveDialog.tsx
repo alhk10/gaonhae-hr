@@ -235,7 +235,7 @@ const ApplyLeaveDialog: React.FC<ApplyLeaveDialogProps> = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[85vh] overflow-hidden flex flex-col p-0">
-        <DialogHeader className="p-4 pb-2 border-b flex-shrink-0">
+        <DialogHeader className="p-4 pb-2 border-b shrink-0">
           <DialogTitle className="flex items-center gap-2">
             <Calendar className="w-5 h-5" />
             Apply for Leave
@@ -297,7 +297,7 @@ const ApplyLeaveDialog: React.FC<ApplyLeaveDialogProps> = ({
                 <Card className="border-red-200 bg-red-50">
                   <CardContent className="p-3">
                     <div className="flex items-start gap-2">
-                      <AlertTriangle className="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0" />
+                      <AlertTriangle className="w-4 h-4 text-red-600 mt-0.5 shrink-0" />
                       <div>
                         <p className="font-medium text-red-800 text-sm">Validation Errors</p>
                         <ul className="text-xs text-red-700 mt-1 list-disc list-inside">
@@ -316,7 +316,7 @@ const ApplyLeaveDialog: React.FC<ApplyLeaveDialogProps> = ({
                 <Card className="border-yellow-200 bg-yellow-50">
                   <CardContent className="p-3">
                     <div className="flex items-start gap-2">
-                      <Info className="w-4 h-4 text-yellow-600 mt-0.5 flex-shrink-0" />
+                      <Info className="w-4 h-4 text-yellow-600 mt-0.5 shrink-0" />
                       <div>
                         <p className="font-medium text-yellow-800 text-sm">Please Note</p>
                         <ul className="text-xs text-yellow-700 mt-1 list-disc list-inside">

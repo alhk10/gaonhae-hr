@@ -72,7 +72,7 @@ export const ClassTimetableTab: React.FC<Props> = ({ branchId, branchName }) => 
     try {
       if (editingClass) {
         const single = Array.isArray(data) ? data[0] : data;
-        await updateClassSchedule(editingClass.id, single);
+        await updateClassSchedule(editingClass.id, single!);
         toast.success('Class updated');
       } else {
         const arr = Array.isArray(data) ? data : [data];

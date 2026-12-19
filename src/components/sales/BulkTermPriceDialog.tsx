@@ -18,7 +18,7 @@ interface Row { key: string; productId: string; productName: string; branchId: s
 const incl = (v: number, c: string | undefined, rate: any) => c === 'Australia' ? v : taxRound(v * (1 + (Number(rate) || 9) / 100));
 const money = (n: number) => `$${n.toFixed(2)}`;
 
-export function BulkTermPriceDialog({ open, onOpenChange, onChanged }: { open: boolean; onOpenChange: (o: boolean) => void; onChanged?: () => void }) {
+export function BulkTermPriceDialog({ open, onOpenChange, onChanged }: { open: boolean; onOpenChange: (o: boolean) => void; onChanged?: (() => void) | undefined }) {
   const { branches } = useBranches();
   const [rows, setRows] = useState<Row[]>([]);
   const [edits, setEdits] = useState<Record<string, string>>({});
@@ -76,14 +76,14 @@ export function BulkTermPriceDialog({ open, onOpenChange, onChanged }: { open: b
   const copyCurrent = () => { const next = { ...edits }; visible.forEach(r => { if (!next[r.key]) next[r.key] = r.current.toFixed(2); }); setEdits(next); };
 
   const save = async () => {
-    const bad = changed.find(r => isNaN(parseFloat(edits[r.key])) || parseFloat(edits[r.key]) < 0);
+    const bad = changed.find(r => isNaN(parseFloat(edits[r.key]!)) || parseFloat(edits[r.key]!) < 0);
     if (bad) { toast.error(`Check the price for ${bad.productName} · ${bad.branchName}`); return; }
     if (!changed.length) { toast.info('No changes to save'); return; }
     if (!window.confirm(`Save ${changed.length} new fee(s) from ${termLabel(FROM_YEAR, FROM_TERM)}?`)) return;
     setSaving(true);
     const { error } = await supabase.rpc('access_product_term_prices_bulk_set' as any, {
       p_password: accessPassword(), p_from_year: FROM_YEAR, p_from_term: FROM_TERM,
-      p_rows: changed.map(r => ({ product_id: r.productId, branch_id: r.branchId, price: parseFloat(edits[r.key]) })),
+      p_rows: changed.map(r => ({ product_id: r.productId, branch_id: r.branchId, price: parseFloat(edits[r.key]!) })),
     });
     setSaving(false);
     if (error) { toast.error(error.message); return; }

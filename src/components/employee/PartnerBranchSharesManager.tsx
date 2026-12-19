@@ -26,7 +26,7 @@ interface PartnerBranchShare {
   effective_from: string;
   effective_to: string | null;
   notes: string | null;
-  branch?: Branch;
+  branch?: Branch | undefined;
 }
 
 interface PartnerBranchSharesManagerProps {

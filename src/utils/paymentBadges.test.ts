@@ -1,5 +1,4 @@
-// @ts-nocheck
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { isOverAMonth, termPayBadge, unpaidInvoiceBadge } from './paymentBadges';
 const today = new Date(2026, 10, 17);
 describe('payment badges', () => {

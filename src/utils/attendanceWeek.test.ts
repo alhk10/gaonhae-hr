@@ -20,7 +20,7 @@ const slots = [
 ];
 const dates = weekDates(new Date(2026, 9, 19));
 equal(visibleDays(dates, slots).map((d) => d.date), ['2026-10-21', '2026-10-24'], 'only Wednesday and Saturday have lessons');
-equal(visibleDays(dates, slots)[0].slots.map((s) => s.id), ['wed-a', 'wed-b'], 'slots sorted by start time');
+equal(visibleDays(dates, slots)[0]!.slots.map((s) => s.id), ['wed-a', 'wed-b'], 'slots sorted by start time');
 
 // Public holidays and term breaks are hidden
 equal(visibleDays(dates, slots, ['2026-10-24']).map((d) => d.date), ['2026-10-21'], 'public holiday Saturday hidden');

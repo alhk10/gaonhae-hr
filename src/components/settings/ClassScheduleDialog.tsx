@@ -56,8 +56,8 @@ interface ClassScheduleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   branches: Branch[];
-  classSchedule?: ClassSchedule | null;
-  defaultBranchId?: string;
+  classSchedule?: ClassSchedule | null | undefined;
+  defaultBranchId?: string | undefined;
   onSave: (data: ClassScheduleInput | ClassScheduleInput[]) => Promise<void>;
 }
 
@@ -134,9 +134,9 @@ export function ClassScheduleDialog({
         const slot = timeSlots[0];
         await onSave({
           ...classDetails,
-          weekday: slot.weekday,
-          start_time: slot.start_time,
-          end_time: slot.end_time,
+          weekday: slot!.weekday,
+          start_time: slot!.start_time,
+          end_time: slot!.end_time,
           belt_range_min: null,
           belt_range_max: null,
         });

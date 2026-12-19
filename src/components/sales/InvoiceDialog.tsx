@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { listStudentBranches } from '@/services/studentBranchesService';
 /**
  * Unified Invoice Dialog Component
@@ -72,33 +73,33 @@ import { canApplyScannedPaymentAmount, isSharedTransferPayment, sharedTransferNo
 // ─── Props ──────────────────────────────────────────────────────────
 interface InvoiceDialogProps {
   mode: 'create' | 'view' | 'edit';
-  detailsOnly?: boolean;
-  trigger?: React.ReactNode;
-  invoiceId?: string;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  onInvoiceCreated?: () => void;
-  onInvoiceUpdated?: () => void;
-  branchId?: string;
-  prefilledStudentId?: string;
+  detailsOnly?: boolean | undefined;
+  trigger?: React.ReactNode | undefined;
+  invoiceId?: string | undefined;
+  open?: boolean | undefined;
+  onOpenChange?: ((open: boolean) => void) | undefined;
+  onInvoiceCreated?: (() => void) | undefined;
+  onInvoiceUpdated?: (() => void) | undefined;
+  branchId?: string | undefined;
+  prefilledStudentId?: string | undefined;
   /**
    * When set (password-only /access sessions), create-mode saves are routed
    * through this callback instead of direct table writes, which require a
    * signed-in staff account.
    */
-  onSubmitOverride?: (payload: AccessInvoicePayload) => Promise<{ invoice_id: string; invoice_number: string }>;
+  onSubmitOverride?: ((payload: AccessInvoicePayload) => Promise<{ invoice_id: string; invoice_number: string }>) | undefined;
 }
 
 export interface AccessInvoicePayload extends CreateInvoiceData {
-  credit_to_apply?: number;
+  credit_to_apply?: number | undefined;
   payment?: {
     amount: number;
     payment_date: string;
     payment_method: string;
-    reference_number?: string;
-    proof_of_payment_url?: string;
-  } | null;
-  actor?: string;
+    reference_number?: string | undefined;
+    proof_of_payment_url?: string | undefined;
+  } | null | undefined;
+  actor?: string | undefined;
 }
 
 // ─── Types ──────────────────────────────────────────────────────────
@@ -108,38 +109,38 @@ interface InvoiceItem {
   description: string;
   quantity: number;
   unit_price: number;
-  size_variant?: string;
-  color_variant?: string;
-  term_id?: string;
-  term_name?: string;
-  grading_slot_id?: string;
-  grading_slot_title?: string;
-  selected_class_slots?: string[];
-  discount_type?: 'percentage' | 'amount';
-  discount_value?: number;
+  size_variant?: string | undefined;
+  color_variant?: string | undefined;
+  term_id?: string | undefined;
+  term_name?: string | undefined;
+  grading_slot_id?: string | undefined;
+  grading_slot_title?: string | undefined;
+  selected_class_slots?: string[] | undefined;
+  discount_type?: 'percentage' | 'amount' | undefined;
+  discount_value?: number | undefined;
   /** Sibling amount resolved for this student/term; applied while qty >= 4. */
-  sibling_amount?: number;
-  sibling_value?: number;
-  term_weeks?: number;
-  sibling_applied?: boolean;
+  sibling_amount?: number | undefined;
+  sibling_value?: number | undefined;
+  term_weeks?: number | undefined;
+  sibling_applied?: boolean | undefined;
   /** Early payment discount on this line (full 10/12-week term on or before term start). */
-  early_start?: string;
-  early_value?: number;
-  sibling_removed?: boolean;
-  early_removed?: boolean;
-  sibling_forced?: boolean;
-  early_forced?: boolean;
+  early_start?: string | undefined;
+  early_value?: number | undefined;
+  sibling_removed?: boolean | undefined;
+  early_removed?: boolean | undefined;
+  sibling_forced?: boolean | undefined;
+  early_forced?: boolean | undefined;
   /** Staff added this early discount by hand; the system never changes or removes it. */
-  early_manual?: boolean;
+  early_manual?: boolean | undefined;
   /** Normal weekly price and 1-week ad-hoc price for class lines. */
-  weekly_price?: number;
-  adhoc_price?: number;
+  weekly_price?: number | undefined;
+  adhoc_price?: number | undefined;
   /** Staff confirmed a custom price on a 1-week class line. */
-  price_override_logged?: boolean;
+  price_override_logged?: boolean | undefined;
   /** Staff-picked first week this line pays for (yyyy-mm-dd); unset = next unpaid weeks. */
-  coverage_start?: string;
+  coverage_start?: string | undefined;
   /** UI-only marker: this line's automatic discounts were calculated with another class line. */
-  split_discount?: boolean;
+  split_discount?: boolean | undefined;
   total: number;
 }
 
@@ -149,22 +150,22 @@ interface ProductWithVariants {
   name: string;
   sku: string;
   base_price: number;
-  category_id?: string;
-  available_variants?: { sizes?: string[]; colors?: string[] };
-  available_sizes?: string[];
-  requires_size?: boolean;
-  requires_belt_level?: boolean;
-  allowed_belt_levels?: string[];
-  allowed_class_types?: string[];
-  lesson_days?: string[];
-  lessons_per_week?: number;
-  min_age?: number | null;
-  max_age?: number | null;
+  category_id?: string | undefined;
+  available_variants?: { sizes?: string[] | undefined; colors?: string[] | undefined } | undefined;
+  available_sizes?: string[] | undefined;
+  requires_size?: boolean | undefined;
+  requires_belt_level?: boolean | undefined;
+  allowed_belt_levels?: string[] | undefined;
+  allowed_class_types?: string[] | undefined;
+  lesson_days?: string[] | undefined;
+  lessons_per_week?: number | undefined;
+  min_age?: number | null | undefined;
+  max_age?: number | null | undefined;
 }
 
 interface EditableItem {
   id: string;
-  isNew?: boolean;
+  isNew?: boolean | undefined;
   product_id: string;
   product_name: string;
   description: string;
@@ -174,14 +175,14 @@ interface EditableItem {
   tax_amount: number;
   total_amount: number;
   /** Saved line-level GST mode; required for mixed prepaid/membership invoices. */
-  tax_inclusive?: boolean;
-  size_variant?: string;
-  color_variant?: string;
+  tax_inclusive?: boolean | undefined;
+  size_variant?: string | undefined;
+  color_variant?: string | undefined;
   metadata?: any;
-  category_name?: string;
-  is_lesson?: boolean;
-  discount_type?: 'percentage' | 'amount';
-  discount_value?: number;
+  category_name?: string | undefined;
+  is_lesson?: boolean | undefined;
+  discount_type?: 'percentage' | 'amount' | undefined;
+  discount_value?: number | undefined;
 }
 
 // ─── Constants ──────────────────────────────────────────────────────
@@ -212,7 +213,7 @@ const fuzzyMatch = (target: string, query: string): boolean => {
   const q = query.toLowerCase();
   let ti = 0;
   for (let qi = 0; qi < q.length; qi++) {
-    const idx = t.indexOf(q[qi], ti);
+    const idx = t.indexOf(q[qi]!, ti);
     if (idx === -1) return false;
     ti = idx + 1;
   }
@@ -228,11 +229,11 @@ const calculateLineTotal = (qty: number, price: number, discountType?: 'percenta
 
 // ─── Sub-components ─────────────────────────────────────────────────
 const StudentSearchSelect: React.FC<{
-  students: Array<{id: string, name: string, status?: string}>;
+  students: Array<{id: string, name: string, status?: string | undefined}>;
   value: string;
   onValueChange: (value: string) => void;
-  container?: HTMLElement | null;
-  loading?: boolean;
+  container?: HTMLElement | null | undefined;
+  loading?: boolean | undefined;
 }> = ({ students, value, onValueChange, container, loading }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -272,9 +273,9 @@ const ProductSearchSelect: React.FC<{
   products: ProductWithVariants[];
   value: string;
   onValueChange: (value: string) => void;
-  outOfCriteriaIds?: Set<string>;
-  container?: HTMLElement | null;
-  onAddNew?: () => void;
+  outOfCriteriaIds?: Set<string> | undefined;
+  container?: HTMLElement | null | undefined;
+  onAddNew?: (() => void) | undefined;
 }> = ({ products, value, onValueChange, outOfCriteriaIds, container, onAddNew }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -336,14 +337,14 @@ const ProductSearchSelect: React.FC<{
 };
 
 const LineDiscountPopover: React.FC<{
-  discountType?: 'percentage' | 'amount';
-  discountValue?: number;
+  discountType?: 'percentage' | 'amount' | undefined;
+  discountValue?: number | undefined;
   onChange: (type: 'percentage' | 'amount', value: number) => void;
-  siblingAvailable?: number;
-  earlyAvailable?: number;
-  onAddSibling?: () => void;
-  onAddEarly?: (amount?: number) => void;
-  disabled?: boolean;
+  siblingAvailable?: number | undefined;
+  earlyAvailable?: number | undefined;
+  onAddSibling?: (() => void) | undefined;
+  onAddEarly?: ((amount?: number) => void) | undefined;
+  disabled?: boolean | undefined;
 }> = ({ discountType = 'percentage', discountValue = 0, onChange, siblingAvailable, earlyAvailable, onAddSibling, onAddEarly, disabled = false }) => {
   const [open, setOpen] = useState(false);
   const [localType, setLocalType] = useState<'percentage' | 'amount'>(discountType);
@@ -422,11 +423,11 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   const queryClient = useQueryClient();
 
   // ─── Shared Data ────────────────────────────────────────────────
-  const [students, setStudents] = useState<Array<{id: string, name: string, email: string, branch_id?: string, status?: string, current_belt?: string, date_of_birth?: string, allowed_class_types?: string[]}>>([]);
+  const [students, setStudents] = useState<Array<{id: string, name: string, email: string, branch_id?: string | undefined, status?: string | undefined, current_belt?: string | undefined, date_of_birth?: string | undefined, allowed_class_types?: string[] | undefined}>>([]);
   const [products, setProducts] = useState<ProductWithVariants[]>([]);
   // Limited Edition products: product_id -> { name, designs, sizes }
   const [leByProduct, setLeByProduct] = useState<Record<string, { name: string; designs: string[]; sizes: string[] }>>({});
-  const [viewProducts, setViewProducts] = useState<Array<{id: string, name: string, sku: string, base_price: number, category_name?: string, is_lesson?: boolean, is_active?: boolean, tax_rate?: number, available_sizes?: string[], available_variants?: any, allowed_class_types?: string[], lesson_days?: string[], lessons_per_week?: number, metadata?: any}>>([]);
+  const [viewProducts, setViewProducts] = useState<Array<{id: string, name: string, sku: string, base_price: number, category_name?: string | undefined, is_lesson?: boolean | undefined, is_active?: boolean | undefined, tax_rate?: number | undefined, available_sizes?: string[] | undefined, available_variants?: any, allowed_class_types?: string[] | undefined, lesson_days?: string[] | undefined, lessons_per_week?: number | undefined, metadata?: any}>>([]);
   const [branches, setBranches] = useState<Array<{id: string, name: string, country: string | null}>>([]);
   const [categories, setCategories] = useState<Array<{id: string, name: string}>>([]);
   const [hiddenProductIds, setHiddenProductIds] = useState<Set<string>>(new Set());
@@ -502,7 +503,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   const [isRefunding, setIsRefunding] = useState(false);
   const [refundCreditOpen, setRefundCreditOpen] = useState(false);
   const [refundCreditItemId, setRefundCreditItemId] = useState<string | null>(null);
-  const [pendingReq, setPendingReq] = useState<{ cancel_pending?: boolean; refund_item_ids?: string[] }>({});
+  const [pendingReq, setPendingReq] = useState<{ cancel_pending?: boolean | undefined; refund_item_ids?: string[] | undefined }>({});
 
 
   // Record-payment-with-invoice (create mode)
@@ -568,7 +569,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
 
   useEffect(() => {
     if (isCreateMode && availableBranches.length === 1 && !formData.branch_id) {
-      handleInputChange('branch_id', availableBranches[0].id);
+      handleInputChange('branch_id', availableBranches[0]!.id);
     }
   }, [availableBranches.length, formData.branch_id]);
 
@@ -824,7 +825,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     const currentOrUpcoming = terms.filter(t => t.end_date >= today);
     const ended = terms.filter(t => t.end_date < today);
     const previous = ended.length > 0 ? [ended[ended.length - 1]] : [];
-    return [...previous, ...currentOrUpcoming];
+    return loose([...previous, ...currentOrUpcoming]);
   };
 
   const loadBranchTerms = async (branchId: string) => {
@@ -871,7 +872,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
 
   useEffect(() => {
     if (isCreateMode && filteredStudents.length === 1 && !formData.student_id) {
-      handleInputChange('student_id', filteredStudents[0].id);
+      handleInputChange('student_id', filteredStudents[0]!.id);
     }
   }, [filteredStudents.length, formData.student_id, formData.branch_id]);
 
@@ -946,8 +947,8 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     try {
       const { data, error } = await supabase.from('invoice_items').select('product_id, products!inner(name, category_id), invoices!inner(student_id, created_at, status)').eq('product_id', productId).eq('invoices.student_id', studentId).neq('invoices.status', 'cancelled').gte('invoices.created_at', sixtyDaysAgo.toISOString());
       if (error || !data || data.length === 0) return { exists: false };
-      const invoiceData = data[0].invoices as unknown as { created_at: string };
-      const productData = data[0].products as unknown as { name: string };
+      const invoiceData = data[0]!.invoices as unknown as { created_at: string };
+      const productData = data[0]!.products as unknown as { name: string };
       return { exists: true, productName: productData?.name, createdAt: invoiceData?.created_at };
     } catch { return { exists: false }; }
   };
@@ -991,7 +992,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   // Auto-select product
   useEffect(() => {
     if (isCreateMode && newItem.category_id && filteredProducts.length === 1 && !newItem.product_id) {
-      handleProductChangeCreate(filteredProducts[0].id);
+      handleProductChangeCreate(filteredProducts[0]!.id);
     }
   }, [filteredProducts.length, newItem.category_id, newItem.product_id]);
 
@@ -999,7 +1000,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   useEffect(() => {
     if (isCreateMode) {
       const categoryName = categories.find(c => c.id === newItem.category_id)?.name;
-      if (categoryName === 'Classes' && branchTerms.length === 1 && !newItem.term_id) handleNewItemChange('term_id', branchTerms[0].id);
+      if (categoryName === 'Classes' && branchTerms.length === 1 && !newItem.term_id) handleNewItemChange('term_id', branchTerms[0]!.id);
     }
   }, [branchTerms.length, newItem.category_id, newItem.term_id, categories]);
 
@@ -1008,7 +1009,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     if (isCreateMode) {
       const categoryName = categories.find(c => c.id === newItem.category_id)?.name;
       const filtered = getFilteredGradingSlots();
-      if (categoryName === 'Grading' && filtered.length === 1 && !newItem.grading_slot_id) handleNewItemChange('grading_slot_id', filtered[0].id);
+      if (categoryName === 'Grading' && filtered.length === 1 && !newItem.grading_slot_id) handleNewItemChange('grading_slot_id', filtered[0]!.id);
     }
   }, [gradingSlots, formData.branch_id, studentBelt, newItem.category_id, newItem.grading_slot_id, categories]);
 
@@ -1106,7 +1107,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         const hasExisting = await checkExistingClassInvoice(studentId, term.id);
         if (!hasExisting) return term.id;
       }
-      return candidates[0].id;
+      return candidates[0]!.id;
     } catch (error: any) {
       if (error?.code === 'PGRST301' || error?.message?.includes('JWT')) setTermError('Session expired. Please refresh the page.');
       return '';
@@ -1261,37 +1262,37 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
 
   const updateItemQuantity = (index: number, value: string) => {
     let u = [...items]; const q = value === '' ? 0 : (parseInt(value) || 1);
-    u[index] = { ...u[index], quantity: q };
+    u[index] = loose({ ...u[index], quantity: q });
     const it = u[index];
-    if (it.weekly_price != null && it.adhoc_price != null && q > 0 && !it.price_override_logged) {
-      it.unit_price = classLineUnitPrice(q, it.weekly_price, it.adhoc_price);
+    if (it!.weekly_price != null && it!.adhoc_price != null && q > 0 && !it!.price_override_logged) {
+      it!.unit_price = classLineUnitPrice(q, it!.weekly_price, it!.adhoc_price);
     }
-    if (it.sibling_amount && q > 0 && !it.sibling_forced) {
-      const prevVal = it.sibling_applied ? (it.sibling_value ?? it.sibling_amount) : 0;
-      const base = it.discount_type === 'amount' ? (it.discount_value || 0) - prevVal : 0;
-      const amt = siblingAmountFor(q, it.term_weeks, it.sibling_amount);
-      if (it.sibling_applied && amt === 0) {
-        it.sibling_applied = false; it.sibling_value = undefined; it.discount_type = base > 0 ? 'amount' : undefined; it.discount_value = base > 0 ? base : undefined;
+    if (it!.sibling_amount && q > 0 && !it!.sibling_forced) {
+      const prevVal = it!.sibling_applied ? (it!.sibling_value ?? it!.sibling_amount) : 0;
+      const base = it!.discount_type === 'amount' ? (it!.discount_value || 0) - prevVal : 0;
+      const amt = siblingAmountFor(q, it!.term_weeks, it!.sibling_amount);
+      if (it!.sibling_applied && amt === 0) {
+        it!.sibling_applied = false; it!.sibling_value = undefined; it!.discount_type = base > 0 ? 'amount' : undefined; it!.discount_value = base > 0 ? base : undefined;
         toast.info('Sibling discount removed: needs at least 4 weeks');
-      } else if (amt > 0 && amt !== prevVal && !it.sibling_removed && (it.sibling_applied || !it.discount_type || it.discount_type === 'amount')) {
-        it.sibling_applied = true; it.sibling_value = amt; it.discount_type = 'amount'; it.discount_value = base + amt;
+      } else if (amt > 0 && amt !== prevVal && !it!.sibling_removed && (it!.sibling_applied || !it!.discount_type || it!.discount_type === 'amount')) {
+        it!.sibling_applied = true; it!.sibling_value = amt; it!.discount_type = 'amount'; it!.discount_value = base + amt;
         toast.info(`Sibling discount of $${amt.toFixed(2)} applied`);
       }
     }
-    if (it.early_start && q > 0 && !it.early_forced) {
-      const prevE = it.early_value || 0;
-      const e = earlyPaymentDiscountFor(it.early_start, q, it.term_weeks, undefined, earlyBranch);
-      if (e !== prevE && !(it.early_removed && e > 0) && (!it.discount_type || it.discount_type === 'amount')) {
-        const base = (it.discount_value || 0) - prevE;
-        it.early_value = e || undefined;
-        it.discount_value = base + e > 0 ? base + e : undefined;
-        it.discount_type = it.discount_value ? 'amount' : undefined;
+    if (it!.early_start && q > 0 && !it!.early_forced) {
+      const prevE = it!.early_value || 0;
+      const e = earlyPaymentDiscountFor(it!.early_start, q, it!.term_weeks, undefined, earlyBranch);
+      if (e !== prevE && !(it!.early_removed && e > 0) && (!it!.discount_type || it!.discount_type === 'amount')) {
+        const base = (it!.discount_value || 0) - prevE;
+        it!.early_value = e || undefined;
+        it!.discount_value = base + e > 0 ? base + e : undefined;
+        it!.discount_type = it!.discount_value ? 'amount' : undefined;
         toast.info(e > 0 ? `Early payment discount of $${e.toFixed(2)} applied` : 'Early payment discount removed: needs a full 10/12-week term');
       }
     }
-    it.total = calculateLineTotal(q || 1, it.unit_price, it.discount_type, it.discount_value);
-    if (it.term_id) {
-      const termId = it.term_id;
+    it!.total = calculateLineTotal(q || 1, it!.unit_price, it!.discount_type, it!.discount_value);
+    if (it!.term_id) {
+      const termId = it!.term_id;
       const strip = newItem.term_id === termId ? newTermStrip : (queryClient.getQueryData<StripWeek[]>(['term-week-strip', formData.student_id, termId, null]) || []);
       const coverageLines = u.map((line, lineIndex) => ({ line, lineIndex }))
         .filter(({ line }) => line.term_id === termId)
@@ -1306,33 +1307,33 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     setItems(u);
   };
   const finalizeItemQuantity = (index: number) => {
-    if (items[index].quantity < 1) { const u = [...items]; u[index].quantity = 1; u[index].total = calculateLineTotal(1, u[index].unit_price, u[index].discount_type, u[index].discount_value); setItems(u); }
+    if (items[index]!.quantity < 1) { const u = [...items]; u[index]!.quantity = 1; u[index]!.total = calculateLineTotal(1, u[index]!.unit_price, u[index]!.discount_type, u[index]!.discount_value); setItems(u); }
   };
   const updateItemPrice = (index: number, value: string) => {
     const u = [...items]; const p = value === '' ? 0 : (parseFloat(value) || 0);
-    u[index].unit_price = p; u[index].total = calculateLineTotal(u[index].quantity, p, u[index].discount_type, u[index].discount_value);
+    u[index]!.unit_price = p; u[index]!.total = calculateLineTotal(u[index]!.quantity, p, u[index]!.discount_type, u[index]!.discount_value);
     // Staff-typed price on a multi-week class line is a manual override: keep it when weeks change.
     // (1-week lines keep the ad-hoc price warning flow in finalizeItemPrice instead.)
-    if (u[index].weekly_price != null && u[index].quantity !== 1) u[index].price_override_logged = true;
+    if (u[index]!.weekly_price != null && u[index]!.quantity !== 1) u[index]!.price_override_logged = true;
     setItems(u);
   };
   const finalizeItemPrice = (index: number) => {
     const cur = items[index];
-    if (cur.adhoc_price != null && cur.quantity === 1 && !cur.price_override_logged && Math.round(cur.unit_price * 100) !== Math.round(cur.adhoc_price * 100)) {
-      const custom = cur.unit_price; const adhoc = cur.adhoc_price;
+    if (cur!.adhoc_price != null && cur!.quantity === 1 && !cur!.price_override_logged && Math.round(cur!.unit_price * 100) !== Math.round(cur!.adhoc_price * 100)) {
+      const custom = cur!.unit_price; const adhoc = cur!.adhoc_price;
       setDiscountWarn({
         reason: `1 week of classes normally uses the Ad-Hoc Lesson price ($${adhoc.toFixed(2)}). You entered $${custom.toFixed(2)}.`,
-        amount: Math.round((adhoc - custom) * 100) / 100, productName: cur.product_name || cur.description, termId: cur.term_id,
+        amount: Math.round((adhoc - custom) * 100) / 100, productName: cur!.product_name || cur!.description, termId: cur!.term_id,
         logReason: `1-week class price override: $${custom.toFixed(2)} used instead of ad-hoc price $${adhoc.toFixed(2)}`,
         apply: () => setItems(prev => prev.map((x, i) => i === index ? { ...x, price_override_logged: true } : x)),
         cancel: () => setItems(prev => prev.map((x, i) => i === index ? { ...x, unit_price: adhoc, total: calculateLineTotal(x.quantity, adhoc, x.discount_type, x.discount_value) } : x)),
       });
       return;
     }
-    if (items[index].unit_price < 0) { const u = [...items]; u[index].unit_price = 0; u[index].total = calculateLineTotal(u[index].quantity, 0, u[index].discount_type, u[index].discount_value); setItems(u); }
+    if (items[index]!.unit_price < 0) { const u = [...items]; u[index]!.unit_price = 0; u[index]!.total = calculateLineTotal(u[index]!.quantity, 0, u[index]!.discount_type, u[index]!.discount_value); setItems(u); }
   };
   const discountWarnConfirmed = useRef(false);
-  const [discountWarn, setDiscountWarn] = useState<null | { reason: string; amount: number; productName: string; termId?: string; apply: () => void; cancel?: () => void; logReason?: string }>(null);
+  const [discountWarn, setDiscountWarn] = useState<null | { reason: string; amount: number; productName: string; termId?: string | undefined; apply: () => void; cancel?: (() => void) | undefined; logReason?: string | undefined }>(null);
   /** Returns a warning reason when a manual discount needs staff override, else null. */
   const discountWarnReason = (prevType: string | undefined, prevValue: number | undefined, type: string, value: number, qty: number, termId?: string): string | null => {
     if (type !== 'amount' || !(value > 0)) return null;
@@ -1352,9 +1353,9 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   };
   const updateItemDiscount = (index: number, type: 'percentage' | 'amount', value: number) => {
     const cur = items[index];
-    const m = manualOf(cur);
-    const reason = discountWarnReason(m.type, m.value, type, value, cur.quantity, cur.term_id);
-    if (reason) { setDiscountWarn({ reason, amount: value, productName: cur.product_name || cur.description, termId: cur.term_id, apply: () => applyItemDiscount(index, type, value) }); return; }
+    const m = manualOf(cur!);
+    const reason = discountWarnReason(m.type, m.value, type, value, cur!.quantity, cur!.term_id);
+    if (reason) { setDiscountWarn({ reason, amount: value, productName: cur!.product_name || cur!.description, termId: cur!.term_id, apply: () => applyItemDiscount(index, type, value) }); return; }
     applyItemDiscount(index, type, value);
   };
   const applyItemDiscount = (index: number, type: 'percentage' | 'amount', value: number) => {
@@ -1363,7 +1364,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   // Sibling / early discounts are kept on the class line for saving (split into their own Discount lines by the DB),
   // but shown as separate rows here. Disc column shows only the manual part.
   const sibOf = (it: InvoiceItem) => it.sibling_applied ? (it.sibling_value ?? it.sibling_amount ?? 0) : 0;
-  const manualOf = (it: InvoiceItem): { type?: 'percentage' | 'amount'; value: number } => {
+  const manualOf = (it: InvoiceItem): { type?: 'percentage' | 'amount' | undefined; value: number } => {
     if (it.discount_type === 'percentage') return { type: 'percentage', value: it.discount_value || 0 };
     const v = Math.max(0, Math.round(((it.discount_value || 0) - sibOf(it) - (it.early_value || 0)) * 100) / 100);
     return { type: v > 0 ? 'amount' : undefined, value: v };
@@ -1384,9 +1385,9 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     if (!group.length || (group.length < 2 && !group.some((item) => item.split_discount))) return list;
     const first = group[0];
     const allocations = splitTermDiscounts(group.map((item) => ({ id: String(list.indexOf(item)), weeks: item.quantity })), {
-      termWeeks: first.term_weeks,
-      termStartDate: first.early_start,
-      siblingAmount: siblingAvailable ?? first.sibling_amount ?? 0,
+      termWeeks: first!.term_weeks,
+      termStartDate: first!.early_start,
+      siblingAmount: siblingAvailable ?? first!.sibling_amount ?? 0,
       branch: earlyBranch,
     });
     return list.map((item, index) => {
@@ -1404,21 +1405,21 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   const siblingAvailableFor = (it: InvoiceItem) => (!it.sibling_applied && it.sibling_amount) ? (siblingRuleAmount(it) || Math.min(SIBLING_DISCOUNT_PARTIAL, it.sibling_amount)) : 0;
   const earlyAvailableFor = (it: InvoiceItem) => (!it.early_value && it.early_start) ? (earlyRuleAmount(it) || earlyDiscountForBranch(earlyBranch)) : 0;
   const setLineExtra = (index: number, kind: 'sibling' | 'early', on: boolean, customAmt?: number) => {
-    const cur = items[index]; const m = manualOf(cur);
-    const amt = on ? (kind === 'sibling' ? siblingAvailableFor(cur) : (customAmt && customAmt > 0 ? Math.round(customAmt * 100) / 100 : earlyAvailableFor(cur))) : 0;
-    const inRule = kind === 'sibling' ? siblingRuleAmount(cur) > 0 : earlyRuleAmount(cur) > 0;
+    const cur = items[index]; const m = manualOf(cur!);
+    const amt = on ? (kind === 'sibling' ? siblingAvailableFor(cur!) : (customAmt && customAmt > 0 ? Math.round(customAmt * 100) / 100 : earlyAvailableFor(cur!))) : 0;
+    const inRule = kind === 'sibling' ? siblingRuleAmount(cur!) > 0 : earlyRuleAmount(cur!) > 0;
     const apply = () => {
-      const sib = kind === 'sibling' ? amt : sibOf(cur);
-      const early = kind === 'early' ? amt : (cur.early_value || 0);
+      const sib = kind === 'sibling' ? amt : sibOf(cur!);
+      const early = kind === 'early' ? amt : (cur!.early_value || 0);
       setItems(prev => prev.map((x, i) => i !== index ? x : { ...composeDiscount(x, m.type, m.value, sib, early), ...(kind === 'sibling' ? { sibling_removed: !on, sibling_forced: on && !inRule } : { early_removed: !on, early_forced: on, early_manual: on }) }));
     };
-    if (!on) { logDiscountOverride(`Staff removed ${kind === 'sibling' ? 'sibling' : 'early payment'} discount`, kind === 'sibling' ? sibOf(cur) : (cur.early_value || 0), cur.product_name || cur.description, cur.term_id); apply(); return; }
+    if (!on) { logDiscountOverride(`Staff removed ${kind === 'sibling' ? 'sibling' : 'early payment'} discount`, kind === 'sibling' ? sibOf(cur!) : (cur!.early_value || 0), cur!.product_name || cur!.description, cur!.term_id); apply(); return; }
     if (!inRule) {
-      const started = cur.early_start && new Date(cur.early_start).setHours(0,0,0,0) < new Date().setHours(0,0,0,0);
+      const started = cur!.early_start && new Date(cur!.early_start).setHours(0,0,0,0) < new Date().setHours(0,0,0,0);
       const reason = kind === 'early'
         ? (started ? 'Term already started: early payment discount applies only when paid on or before the term start date.' : 'Not a full term: early payment discount needs a full 10/12-week term.')
         : 'Sibling discount needs at least 4 weeks paid on this line.';
-      setDiscountWarn({ reason, amount: amt, productName: cur.product_name || cur.description, termId: cur.term_id, apply, logReason: `Staff forced ${kind === 'sibling' ? 'sibling' : 'early payment'} discount: ${reason}` });
+      setDiscountWarn({ reason, amount: amt, productName: cur!.product_name || cur!.description, termId: cur!.term_id, apply, logReason: `Staff forced ${kind === 'sibling' ? 'sibling' : 'early payment'} discount: ${reason}` });
       return;
     }
     apply();
@@ -1555,7 +1556,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       if (bundleDiscount.amount > 0) {
         for (const desc of bundleDiscount.descriptions) {
           const amt = BUNDLE_AMOUNTS[desc] ?? 10;
-          invoiceItems.push({ product_id: items[0].product_id, description: `Bundle Discount: ${desc}`, quantity: 1, unit_price: -amt, size_variant: undefined, total_override: -amt, metadata: { is_bundle_discount: true, bundle_description: desc } as any });
+          invoiceItems.push({ product_id: items[0]!.product_id, description: `Bundle Discount: ${desc}`, quantity: 1, unit_price: -amt, size_variant: undefined, total_override: -amt, metadata: { is_bundle_discount: true, bundle_description: desc } as any });
         }
       }
 
@@ -1789,7 +1790,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   };
   // ─── Edit mode: Early payment / Sibling discount buttons add separate Discount lines ───
   const [editSiblingAmount, setEditSiblingAmount] = useState(0);
-  const [discountProductIds, setDiscountProductIds] = useState<{ early?: string; sibling?: string; early2027?: string }>({});
+  const [discountProductIds, setDiscountProductIds] = useState<{ early?: string | undefined; sibling?: string | undefined; early2027?: string | undefined }>({});
   useEffect(() => {
     if (discountProductIds.early) return;
     (async () => {
@@ -1870,7 +1871,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       const parent = group.find((item) => item.id === row.id);
       if (!parent) { next.push(row); continue; }
       const allocation = allocations[parent.id] || { early: 0, sibling: 0 };
-      const earlyTarget = Math.max(0, allocation.early - manualTotal('early', fullGroup && parent.id !== group[0].id ? 'none' : (fullGroup ? undefined : parent.id)));
+      const earlyTarget = Math.max(0, allocation.early - manualTotal('early', fullGroup && parent.id !== group[0]!.id ? 'none' : (fullGroup ? undefined : parent.id)));
       const siblingTarget = Math.max(0, allocation.sibling - manualTotal('sibling', fullGroup ? undefined : parent.id));
       const earlyBase = earlyTarget > earlyDiscountForBranch(earlyBranch) && discountProductIds.early2027
         ? earlyDiscountForBranch(earlyBranch)
@@ -1960,7 +1961,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       if (!termId) continue;
       byTerm.set(termId, [...(byTerm.get(termId) || []), item]);
     }
-    const resolved = new Map<string, { start: string; end?: string }>();
+    const resolved = new Map<string, { start: string; end?: string | undefined }>();
     for (const [termId, lines] of byTerm) {
       const strip = queryClient.getQueryData<StripWeek[]>(['term-week-strip', invoice.student_id, termId, invoice.id]) || [];
       const coverage = resolveSplitCoverage(strip, lines.map((item) => ({
@@ -1971,7 +1972,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       })));
       if (coverage.error) throw new Error(coverage.error);
       for (const item of lines) {
-        if (coverage.starts[item.id]) resolved.set(item.id, { start: coverage.starts[item.id], end: coverage.ends[item.id] });
+        if (coverage.starts[item.id]) resolved.set(item.id, { start: coverage.starts[item.id]!, end: coverage.ends[item.id] });
       }
     }
     return source.map((item) => {
@@ -2037,18 +2038,18 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         const newDue = new Date(newIssue);
         newDue.setDate(newDue.getDate() + terms);
         const toISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        invoiceUpdate.issue_date = editIssueDate;
-        invoiceUpdate.due_date = toISO(newDue);
+        invoiceUpdate["issue_date"] = editIssueDate;
+        invoiceUpdate["due_date"] = toISO(newDue);
         dateChanged = true;
       }
-      await supabase.from('invoices').update(invoiceUpdate).eq('id', invoice.id);
+      await supabase.from('invoices').update(loose(invoiceUpdate)).eq('id', invoice.id);
       // Status always follows the balance after an edit (never Paid with money outstanding).
       { const { error } = await (supabase as any).rpc('admin_recalc_invoice', { p_invoice_id: invoice.id }); if (error) throw new Error(error.message); }
       let creditedAmount = 0;
       if (convertOverpaymentToCredit) {
         const { data, error } = await supabase.rpc('convert_invoice_edit_overpayment_to_credit', {
           p_invoice_id: invoice.id,
-          p_actor: user?.email || null,
+          p_actor: (user?.email || null)!,
         });
         if (error) throw new Error(error.message);
         creditedAmount = Number(data || 0);
@@ -2155,7 +2156,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         try {
           const changes = invoiceDetailChanges(invoice.items, itemsForSave, editingClassSlots);
           if (changes.length) {
-            const { error } = await supabase.rpc('access_invoice_limited_edit', { p_password: pw, p_invoice_id: invoice.id, p_changes: changes, p_actor: null });
+            const { error } = await supabase.rpc('access_invoice_limited_edit', { p_password: pw, p_invoice_id: invoice.id, p_changes: changes, p_actor: loose(null) });
             if (error) throw error;
           }
           toast.success('Invoice details saved');
@@ -2214,7 +2215,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
     } else { await handleSave(convertOverpaymentToCredit); }
   };
 
-  const [rescan, setRescan] = useState<Record<string, { busy?: boolean; status?: string; amount?: number | null; applying?: boolean; shared?: boolean; note?: string | null }>>({});
+  const [rescan, setRescan] = useState<Record<string, { busy?: boolean | undefined; status?: string | undefined; amount?: number | null | undefined; applying?: boolean | undefined; shared?: boolean | undefined; note?: string | null | undefined }>>({});
   const handleRescanPayment = async (paymentId: string) => {
     setRescan(r => ({ ...r, [paymentId]: { busy: true } }));
     const { data, error } = await supabase.functions.invoke('scan-payment-proof', { body: { rescan_payment_id: paymentId } });
@@ -2269,7 +2270,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
             p_password: sessionStorage.getItem('access_pw_v1') || '',
             p_invoice_id: invoice.id,
             p_changes: changes,
-            p_actor: user?.email || null,
+            p_actor: (user?.email || null)!,
           });
           if (error) throw error;
         }
@@ -2361,7 +2362,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         const [ttId, datePart] = slot.split('_');
         if (!datePart) return null;
         try {
-          const tt = timetableTimeMap[ttId];
+          const tt = timetableTimeMap[ttId!];
           const date = parseISO(datePart);
           return (
             <Badge key={slot} variant="secondary" className="text-[10px] px-1.5 py-0.5 flex flex-col items-center leading-tight">
@@ -2960,7 +2961,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                         const term = termDataMap[termId];
                         if (!term) return null;
                         return (
-                          <ClassScheduleSelector key={termId} branchId={invoice.branch_id} classesLoader={accessMode ? async () => (await getCatalog()).timetables.filter(t => t.branch_id === invoice.branch_id) : undefined} studentAge={studentAge} selectedSlots={editingClassSlots[item.id] || []} onSlotsChange={(slots) => setEditingClassSlots(prev => ({ ...prev, [item.id]: slots }))} term={term} allowedClassTypes={product?.allowed_class_types} allowedDays={product?.lesson_days} lessonsPerWeek={product?.lessons_per_week} studentAllowedClassTypes={viewStudentAllowedClassTypes} />
+                          <ClassScheduleSelector key={termId} branchId={invoice.branch_id!} classesLoader={accessMode ? async () => (await getCatalog()).timetables.filter(t => t.branch_id === invoice.branch_id) : undefined} studentAge={studentAge} selectedSlots={editingClassSlots[item.id] || []} onSlotsChange={(slots) => setEditingClassSlots(prev => ({ ...prev, [item.id]: slots }))} term={term} allowedClassTypes={product?.allowed_class_types} allowedDays={product?.lesson_days} lessonsPerWeek={product?.lessons_per_week} studentAllowedClassTypes={viewStudentAllowedClassTypes} />
                         );
                       })}
                       {classSlots.length > 0 && renderClassSlotBadges(classSlots)}
@@ -3084,15 +3085,15 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                     {sharedTransferNote(payment) && <div className="text-[10px] text-muted-foreground break-words">{sharedTransferNote(payment)}</div>}
                     {rescan[payment.id]?.status && (() => {
                       const rs = rescan[payment.id];
-                      if (rs.status === 'unreadable' || rs.amount == null) return <div className="text-[10px] text-muted-foreground">Couldn't read amount</div>;
-                      const same = Math.round(Number(rs.amount) * 100) === Math.round(Number(payment.amount) * 100);
-                      const shared = rs.shared || isSharedTransferPayment(payment);
+                      if (rs!.status === 'unreadable' || rs!.amount == null) return <div className="text-[10px] text-muted-foreground">Couldn't read amount</div>;
+                      const same = Math.round(Number(rs!.amount) * 100) === Math.round(Number(payment.amount) * 100);
+                      const shared = rs!.shared || isSharedTransferPayment(payment);
                       return (
                         <div className="flex flex-wrap items-center justify-between gap-1 text-[10px]">
-                          <span className={same ? 'text-green-600' : 'text-muted-foreground'}>{same ? 'Matches · ' : ''}Proof shows {formatCurrency(Number(rs.amount))} · Recorded {formatCurrency(Number(payment.amount))}</span>
+                          <span className={same ? 'text-green-600' : 'text-muted-foreground'}>{same ? 'Matches · ' : ''}Proof shows {formatCurrency(Number(rs!.amount))} · Recorded {formatCurrency(Number(payment.amount))}</span>
                           {shared
-                            ? <span className="w-full text-muted-foreground">{rs.note && !sharedTransferNote(payment) ? rs.note : 'The full transfer cannot be applied to one invoice.'}</span>
-                            : !same && <Button size="sm" variant="outline" className="h-6 text-[10px]" disabled={detailsOnly || rs.applying} onClick={() => handleApplyScannedAmount(payment.id)}>Update payment to {formatCurrency(Number(rs.amount))}</Button>}
+                            ? <span className="w-full text-muted-foreground">{rs!.note && !sharedTransferNote(payment) ? rs!.note : 'The full transfer cannot be applied to one invoice.'}</span>
+                            : !same && <Button size="sm" variant="outline" className="h-6 text-[10px]" disabled={detailsOnly || rs!.applying} onClick={() => handleApplyScannedAmount(payment.id)}>Update payment to {formatCurrency(Number(rs!.amount))}</Button>}
                         </div>
                       );
                     })()}

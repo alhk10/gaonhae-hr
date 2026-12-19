@@ -11,7 +11,7 @@ export function isSupabaseWrite(url: string, method: string): boolean {
   const m = (method || 'GET').toUpperCase();
   const rpc = url.match(/\/rest\/v1\/rpc\/([a-z0-9_]+)/i);
   if (rpc) {
-    const name = rpc[1].toLowerCase();
+    const name = rpc[1]!.toLowerCase();
     if (/^get_|^list_|^search_|_context$|(^|_)get(_|$)|^match_student_by_identity$/.test(name)) return false;
     return WRITE_RPC.test(name) && !(READ_RPC.test(name) && !/(^|_)(set|save|upsert|delete|mark|add|remove|update|copy)(_|$)/.test(name));
   }
@@ -19,7 +19,7 @@ export function isSupabaseWrite(url: string, method: string): boolean {
   // Background services: only those that change what the lists show. Signing proof links, emails and
   // tokens are not saves; treating them as saves made the page reload itself in a loop.
   const fn = url.match(/\/functions\/v1\/([a-z0-9-]+)/i);
-  if (fn) return m === 'POST' && WRITE_FUNCTIONS.includes(fn[1].toLowerCase());
+  if (fn) return m === 'POST' && WRITE_FUNCTIONS.includes(fn[1]!.toLowerCase());
   return false;
 }
 

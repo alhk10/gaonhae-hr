@@ -43,7 +43,7 @@ import {
 } from '@/services/claimTypesService';
 
 interface ClaimSettingsDialogProps {
-  onClaimTypesUpdated?: () => void;
+  onClaimTypesUpdated?: (() => void) | undefined;
 }
 
 const ClaimSettingsDialog: React.FC<ClaimSettingsDialogProps> = ({

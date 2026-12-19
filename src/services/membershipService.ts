@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { accessPassword } from '@/services/lessonBookingService';
 
-export interface StudentMembership { id: string; student_id: string; tier: string; branch_id: string | null; private_lessons_total: number; private_lessons_used: number; valid_to: string | null; invoice_id: string | null; invoice_status?: string | null; membership_year?: number }
+export interface StudentMembership { id: string; student_id: string; tier: string; branch_id: string | null; private_lessons_total: number; private_lessons_used: number; valid_to: string | null; invoice_id: string | null; invoice_status?: string | null | undefined; membership_year?: number | undefined }
 
 /** This year's memberships (Singapore from 2027, Morley yearly) for the given students (scoped by the /access password in the database). */
 export async function listMemberships(studentIds: string[]): Promise<StudentMembership[]> {

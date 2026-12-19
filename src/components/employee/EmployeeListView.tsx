@@ -16,11 +16,11 @@ import ActionMenu from './ActionMenu';
 interface EmployeeListViewProps {
   employees: EmployeeProfile[];
   onView: (id: string) => void;
-  onEdit?: (id: string) => void;
-  onDelete?: (id: string, name: string) => void;
-  onResetPassword?: (name: string, email: string) => void;
-  onToggleStatus?: (id: string, name: string, currentStatus: boolean) => void;
-  isSuperAdmin?: boolean;
+  onEdit?: ((id: string) => void) | undefined;
+  onDelete?: ((id: string, name: string) => void) | undefined;
+  onResetPassword?: ((name: string, email: string) => void) | undefined;
+  onToggleStatus?: ((id: string, name: string, currentStatus: boolean) => void) | undefined;
+  isSuperAdmin?: boolean | undefined;
 }
 
 const EmployeeListView: React.FC<EmployeeListViewProps> = ({
@@ -49,7 +49,7 @@ const EmployeeListView: React.FC<EmployeeListViewProps> = ({
         return (
           <Card 
             key={employee.id} 
-            className={`transition-all duration-200 hover:shadow-sm cursor-pointer ${
+            className={`transition-all duration-200 hover:shadow-xs cursor-pointer ${
               !isActive ? 'opacity-60 bg-gray-50' : 'hover:bg-gray-50/50'
             }`}
             onClick={() => onView(employee.id)}
@@ -58,7 +58,7 @@ const EmployeeListView: React.FC<EmployeeListViewProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-4 min-w-0 flex-1">
                   {/* Avatar */}
-                  <Avatar className="h-10 w-10 flex-shrink-0">
+                  <Avatar className="h-10 w-10 shrink-0">
                     <AvatarImage src={employee.profilePhoto} alt={employee.display_name || employee.name} />
                     <AvatarFallback className={`text-sm font-medium ${
                       employee.type === 'Full-Time' 
@@ -77,12 +77,12 @@ const EmployeeListView: React.FC<EmployeeListViewProps> = ({
                     </h3>
                       <Badge 
                         variant={employee.type === 'Full-Time' ? 'default' : 'secondary'}
-                        className="text-xs flex-shrink-0"
+                        className="text-xs shrink-0"
                       >
                         {employee.type}
                       </Badge>
                       {!isActive && (
-                        <Badge variant="destructive" className="text-xs flex-shrink-0">
+                        <Badge variant="destructive" className="text-xs shrink-0">
                           Resigned
                         </Badge>
                       )}
@@ -92,27 +92,27 @@ const EmployeeListView: React.FC<EmployeeListViewProps> = ({
                     <div className="flex items-center space-x-4 text-sm text-gray-600">
                       {employee.position && (
                         <div className="flex items-center space-x-1 min-w-0">
-                          <Briefcase className="w-3 h-3 flex-shrink-0 text-gray-400" />
+                          <Briefcase className="w-3 h-3 shrink-0 text-gray-400" />
                           <span className="truncate">{employee.position}</span>
                         </div>
                       )}
                       
                       {employee.email && (
                         <div className="flex items-center space-x-1 min-w-0">
-                          <Mail className="w-3 h-3 flex-shrink-0 text-gray-400" />
+                          <Mail className="w-3 h-3 shrink-0 text-gray-400" />
                           <span className="truncate">{employee.email}</span>
                         </div>
                       )}
                       
                       {employee.branch && (
                         <div className="flex items-center space-x-1 min-w-0">
-                          <MapPin className="w-3 h-3 flex-shrink-0 text-gray-400" />
+                          <MapPin className="w-3 h-3 shrink-0 text-gray-400" />
                           <span className="truncate">{employee.branch}</span>
                         </div>
                       )}
 
                       <div className="flex items-center space-x-1 text-xs">
-                        <User className="w-3 h-3 flex-shrink-0 text-gray-400" />
+                        <User className="w-3 h-3 shrink-0 text-gray-400" />
                         <span>ID: {employee.id}</span>
                       </div>
                     </div>
@@ -120,7 +120,7 @@ const EmployeeListView: React.FC<EmployeeListViewProps> = ({
                 </div>
 
                 {/* Action Menu */}
-                <div className="flex-shrink-0 ml-4" onClick={(e) => e.stopPropagation()}>
+                <div className="shrink-0 ml-4" onClick={(e) => e.stopPropagation()}>
                   <ActionMenu
                     employeeId={employee.id}
                     employeeName={employee.name}

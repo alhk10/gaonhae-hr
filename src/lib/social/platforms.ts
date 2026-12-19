@@ -18,8 +18,8 @@ export interface PlatformCaption {
   caption: string;
   cta: string;
   hashtags: string[];
-  overlay_text?: string;
-  reel_title?: string;
+  overlay_text?: string | undefined;
+  reel_title?: string | undefined;
 }
 
 export type PlatformCaptions = Partial<Record<Platform, PlatformCaption>>;

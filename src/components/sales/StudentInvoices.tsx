@@ -26,31 +26,31 @@ interface Invoice {
   id: string;
   invoice_number: string;
   issue_date: string;
-  due_date?: string;
+  due_date?: string | undefined;
   total_amount: number;
   amount_paid: number;
   balance_due: number;
   status: string;
-  notes?: string;
+  notes?: string | undefined;
   invoice_items?: Array<{
     id: string;
     description: string;
     quantity: number;
     unit_price: number;
     total_amount: number;
-  }>;
+  }> | undefined;
   payments?: Array<{
     id: string;
     amount: number;
     payment_date: string;
     payment_method: string;
-    reference_number?: string;
-  }>;
+    reference_number?: string | undefined;
+  }> | undefined;
 }
 
 interface StudentInvoicesProps {
   invoices: Invoice[];
-  loading?: boolean;
+  loading?: boolean | undefined;
 }
 
 export const StudentInvoices: React.FC<StudentInvoicesProps> = ({
@@ -82,10 +82,10 @@ export const StudentInvoices: React.FC<StudentInvoicesProps> = ({
       draft: { variant: "secondary", className: "bg-gray-100 text-gray-800 border-gray-200" }
     };
 
-    const config = variants[status.toLowerCase()] || variants.draft;
+    const config = variants[status.toLowerCase()] || variants["draft"];
     
     return (
-      <Badge variant={config.variant} className={`${config.className} capitalize`}>
+      <Badge variant={config!.variant} className={`${config!.className} capitalize`}>
         {status}
       </Badge>
     );

@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Invoice Service
  * Handles all invoice-related database operations for the Sales Module
@@ -30,7 +31,7 @@ export interface Invoice {
   id: string;
   invoice_number: string;
   student_id: string;
-  student_name?: string; // Joined from students
+  student_name?: string | undefined; // Joined from students
   subtotal: number;
   tax_amount: number;
   discount_amount: number;
@@ -38,33 +39,33 @@ export interface Invoice {
   amount_paid: number;
   balance_due: number;
   status: 'draft' | 'unpaid' | 'partially_paid' | 'paid' | 'verified' | 'cancelled';
-  issue_date?: string;
-  due_date?: string;
-  payment_terms_days?: number;
-  branch_id?: string;
-  branch_currency?: string; // Currency from branch
-  notes?: string;
-  internal_notes?: string;
+  issue_date?: string | undefined;
+  due_date?: string | undefined;
+  payment_terms_days?: number | undefined;
+  branch_id?: string | undefined;
+  branch_currency?: string | undefined; // Currency from branch
+  notes?: string | undefined;
+  internal_notes?: string | undefined;
   created_at: string;
   updated_at: string;
-  created_by?: string;
-  updated_by?: string;
+  created_by?: string | undefined;
+  updated_by?: string | undefined;
 }
 
 export interface InvoiceItem {
   id: string;
   invoice_id: string;
   product_id: string;
-  product_name?: string; // Joined from products
-  product_sku?: string; // Joined from products
+  product_name?: string | undefined; // Joined from products
+  product_sku?: string | undefined; // Joined from products
   description: string;
   quantity: number;
   unit_price: number;
   tax_rate: number;
   tax_amount: number;
   total_amount: number;
-  size_variant?: string;
-  metadata?: Record<string, any>;
+  size_variant?: string | undefined;
+  metadata?: Record<string, any> | undefined;
   created_at: string;
   updated_at: string;
 }
@@ -76,20 +77,20 @@ export interface InvoicesResponse {
 
 export interface CreateInvoiceData {
   student_id: string;
-  branch_id?: string;
-  payment_terms_days?: number;
-  notes?: string;
-  internal_notes?: string;
-  tax_included?: boolean;
-  issue_date?: string; // YYYY-MM-DD; superadmin override (defaults to today)
+  branch_id?: string | undefined;
+  payment_terms_days?: number | undefined;
+  notes?: string | undefined;
+  internal_notes?: string | undefined;
+  tax_included?: boolean | undefined;
+  issue_date?: string | undefined; // YYYY-MM-DD; superadmin override (defaults to today)
   items: Array<{
     product_id: string;
     description: string;
     quantity: number;
     unit_price: number;
-    size_variant?: string;
-    total_override?: number;
-    metadata?: Record<string, any>;
+    size_variant?: string | undefined;
+    total_override?: number | undefined;
+    metadata?: Record<string, any> | undefined;
   }>;
 }
 
@@ -152,7 +153,7 @@ export const getInvoices = async (
       const { data: branches } = await supabase
         .from('branches')
         .select('id, currency')
-        .in('id', branchIds);
+        .in('id', loose(branchIds));
       
       if (branches) {
         branchCurrencies = branches.reduce((acc, branch) => {
@@ -286,7 +287,7 @@ export const createInvoice = async (invoiceData: CreateInvoiceData): Promise<Inv
     // Create invoice
     const { data: invoice, error: invoiceError } = await supabase
       .from('invoices')
-      .insert([{
+      .insert([loose({
         invoice_number: invoiceNumber,
         student_id: invoiceData.student_id,
         subtotal,
@@ -304,7 +305,7 @@ export const createInvoice = async (invoiceData: CreateInvoiceData): Promise<Inv
         internal_notes: totalAmount <= 0
           ? [invoiceData.internal_notes, 'Sponsored — 100% discount, no payment required'].filter(Boolean).join(' ')
           : invoiceData.internal_notes
-      }])
+      })])
       .select(`
         *,
         students(first_name, last_name, email)
@@ -317,7 +318,7 @@ export const createInvoice = async (invoiceData: CreateInvoiceData): Promise<Inv
 
     // Create invoice items with proper tax calculation
     const itemsToInsert = invoiceData.items.map((item, index) => {
-      const { tax: itemTaxAmount, total: itemTotal } = calculated.lines[index];
+      const { tax: itemTaxAmount, total: itemTotal } = calculated.lines[index]!;
       const membershipIncluded = sgMembershipIncluded(metadataByProduct.get(item.product_id), branchCountry);
       return {
         invoice_id: invoice.id,
@@ -335,7 +336,7 @@ export const createInvoice = async (invoiceData: CreateInvoiceData): Promise<Inv
 
     const { data: insertedItems, error: itemsError } = await supabase
       .from('invoice_items')
-      .insert(itemsToInsert)
+      .insert(loose(itemsToInsert))
       .select('id, product_id');
 
     if (itemsError) {
@@ -400,29 +401,29 @@ export const createInvoice = async (invoiceData: CreateInvoiceData): Promise<Inv
             const { data: inWindow } = await supabase
               .from('term_calendars')
               .select('id, start_date, end_date')
-              .eq('branch_id', slotBranchId)
+              .eq('branch_id', slotBranchId!)
               .lte('start_date', slotDate)
               .gte('end_date', slotDate)
               .limit(1);
-            if (inWindow && inWindow.length > 0) return inWindow[0].id;
+            if (inWindow && inWindow.length > 0) return inWindow[0]!.id;
 
             const { data: prevTerm } = await supabase
               .from('term_calendars')
               .select('id, end_date')
-              .eq('branch_id', slotBranchId)
+              .eq('branch_id', slotBranchId!)
               .lte('end_date', slotDate)
               .order('end_date', { ascending: false })
               .limit(1);
-            if (prevTerm && prevTerm.length > 0) return prevTerm[0].id;
+            if (prevTerm && prevTerm.length > 0) return prevTerm[0]!.id;
 
             const { data: nextTerm } = await supabase
               .from('term_calendars')
               .select('id, start_date')
-              .eq('branch_id', slotBranchId)
+              .eq('branch_id', slotBranchId!)
               .gte('start_date', slotDate)
               .order('start_date', { ascending: true })
               .limit(1);
-            if (nextTerm && nextTerm.length > 0) return nextTerm[0].id;
+            if (nextTerm && nextTerm.length > 0) return nextTerm[0]!.id;
 
             return null;
           };
@@ -432,7 +433,7 @@ export const createInvoice = async (invoiceData: CreateInvoiceData): Promise<Inv
             if (!name) return { from: null, to: null };
             const parts = name.split(/\s*>>\s*|\s+-\s+/);
             if (parts.length < 2) return { from: null, to: null };
-            return { from: parts[0].trim() || null, to: parts[parts.length - 1].trim() || null };
+            return { from: parts[0]!.trim() || null, to: parts[parts.length - 1]!.trim() || null };
           };
 
           // A grading registration is auto-marked Ready only when the term has started.
@@ -459,7 +460,7 @@ export const createInvoice = async (invoiceData: CreateInvoiceData): Promise<Inv
             if (!product) continue;
             const originalItem = invoiceData.items.find(i => i.product_id === insertedItem.product_id);
             const itemMetadata = originalItem?.metadata;
-            const termId = itemMetadata?.term_id || itemMetadata?.term_ids?.[0] || product.term_id;
+            const termId = itemMetadata?.["term_id"] || itemMetadata?.["term_ids"]?.[0] || product.term_id;
             if (termId) lessonTermIds.add(termId);
           }
 
@@ -470,13 +471,13 @@ export const createInvoice = async (invoiceData: CreateInvoiceData): Promise<Inv
             if ((meta.category_name || '').toLowerCase() !== 'grading') continue;
 
             const originalItem = invoiceData.items.find(i => i.product_id === insertedItem.product_id);
-            const slotId = originalItem?.metadata?.grading_slot_id || null;
+            const slotId = originalItem?.metadata?.["grading_slot_id"] || null;
 
             // Term id: 1) slot-derived  2) item metadata  3) any lesson term on this invoice
             let termId: string | null = null;
             if (slotId) termId = await resolveTermFromSlot(slotId);
-            if (!termId) termId = originalItem?.metadata?.term_id || originalItem?.metadata?.term_ids?.[0] || null;
-            if (!termId && lessonTermIds.size > 0) termId = Array.from(lessonTermIds)[0];
+            if (!termId) termId = originalItem?.metadata?.["term_id"] || originalItem?.metadata?.["term_ids"]?.[0] || null;
+            if (!termId && lessonTermIds.size > 0) termId = Array.from(lessonTermIds)[0]!;
             if (!termId) continue; // can't place this registration without a term
 
             // Belt transition derived from the product name; fall back to student's belt
@@ -563,7 +564,7 @@ export const createInvoice = async (invoiceData: CreateInvoiceData): Promise<Inv
 
           // Try to get term end date from item metadata
           const itemMetadata = originalItem?.metadata;
-          const termId = itemMetadata?.term_id || itemMetadata?.term_ids?.[0] || product.term_id;
+          const termId = itemMetadata?.["term_id"] || itemMetadata?.["term_ids"]?.[0] || product.term_id;
           if (termId) {
             const { data: termData } = await supabase
               .from('term_calendars')
@@ -616,8 +617,8 @@ export const createInvoice = async (invoiceData: CreateInvoiceData): Promise<Inv
             for (const insertedItem of insertedItems) {
               const originalItem = invoiceData.items.find(i => i.product_id === insertedItem.product_id);
               const itemMetadata = originalItem?.metadata;
-              const selectedClassSlots = itemMetadata?.selected_class_slots as string[] | undefined;
-              const termId = itemMetadata?.term_id || itemMetadata?.term_ids?.[0];
+              const selectedClassSlots = itemMetadata?.["selected_class_slots"] as string[] | undefined;
+              const termId = itemMetadata?.["term_id"] || itemMetadata?.["term_ids"]?.[0];
               if (!selectedClassSlots?.length || !termId) continue;
               const slots = slotsByTerm.get(termId) || [];
               slots.push(...selectedClassSlots);
@@ -705,7 +706,7 @@ export const updateInvoiceStatus = async (
         invoice_id: invoiceId,
         action: 'status_changed',
         field_name: 'status',
-        old_value: oldStatus,
+        old_value: oldStatus!,
         new_value: status
       });
     }
@@ -769,7 +770,7 @@ export const deleteInvoice = async (invoiceId: string, refund = true): Promise<v
     const itemTermIds = new Set<string>();
     (invoiceItems || []).forEach((it: any) => {
       const md = it.metadata as Record<string, any> | null;
-      const tid = md?.term_id || md?.term_ids?.[0];
+      const tid = md?.["term_id"] || md?.["term_ids"]?.[0];
       if (tid) itemTermIds.add(tid);
     });
 
@@ -893,7 +894,7 @@ const generateInvoiceNumber = async (): Promise<string> => {
 
   let nextNumber = 1;
   if (data && data.length > 0) {
-    const lastNumber = data[0].invoice_number.replace(prefix, '');
+    const lastNumber = data[0]!.invoice_number.replace(prefix, '');
     nextNumber = parseInt(lastNumber) + 1;
   }
 
@@ -934,7 +935,7 @@ export const getInvoiceStats = async (): Promise<{
         stats.paidInvoices++;
       }
       
-      if (invoice.status !== 'paid' && invoice.status !== 'cancelled' && invoice.due_date < currentDate) {
+      if (invoice.status !== 'paid' && invoice.status !== 'cancelled' && invoice.due_date! < currentDate) {
         stats.overdueInvoices++;
       }
     });
@@ -989,7 +990,7 @@ export const getSiblingDiscount = async (studentId: string): Promise<number> => 
  */
 export const cancelInvoice = async (
   invoiceId: string,
-  options: { refund?: boolean; reason?: string } = {},
+  options: { refund?: boolean | undefined; reason?: string | undefined } = {},
 ): Promise<void> => {
   try {
     const refund = options.refund ?? true;
@@ -1153,27 +1154,27 @@ export const syncGradingRegistrationsForInvoice = async (invoiceId: string): Pro
       const { data: inWindow } = await supabase
         .from('term_calendars')
         .select('id')
-        .eq('branch_id', slotBranchId)
+        .eq('branch_id', slotBranchId!)
         .lte('start_date', slotDate)
         .gte('end_date', slotDate)
         .limit(1);
-      if (inWindow && inWindow.length > 0) return inWindow[0].id;
+      if (inWindow && inWindow.length > 0) return inWindow[0]!.id;
       const { data: prevTerm } = await supabase
         .from('term_calendars')
         .select('id')
-        .eq('branch_id', slotBranchId)
+        .eq('branch_id', slotBranchId!)
         .lte('end_date', slotDate)
         .order('end_date', { ascending: false })
         .limit(1);
-      if (prevTerm && prevTerm.length > 0) return prevTerm[0].id;
+      if (prevTerm && prevTerm.length > 0) return prevTerm[0]!.id;
       const { data: nextTerm } = await supabase
         .from('term_calendars')
         .select('id')
-        .eq('branch_id', slotBranchId)
+        .eq('branch_id', slotBranchId!)
         .gte('start_date', slotDate)
         .order('start_date', { ascending: true })
         .limit(1);
-      if (nextTerm && nextTerm.length > 0) return nextTerm[0].id;
+      if (nextTerm && nextTerm.length > 0) return nextTerm[0]!.id;
       return null;
     };
 
@@ -1181,7 +1182,7 @@ export const syncGradingRegistrationsForInvoice = async (invoiceId: string): Pro
       if (!name) return { from: null, to: null };
       const parts = name.split(/\s*>>\s*|\s+-\s+/);
       if (parts.length < 2) return { from: null, to: null };
-      return { from: parts[0].trim() || null, to: parts[parts.length - 1].trim() || null };
+      return { from: parts[0]!.trim() || null, to: parts[parts.length - 1]!.trim() || null };
     };
 
     const todayStr = toISODate(new Date());
@@ -1216,17 +1217,17 @@ export const syncGradingRegistrationsForInvoice = async (invoiceId: string): Pro
     const itemsToSync = combinedSpan ? [gradingItems[0]] : items;
 
     for (const item of itemsToSync) {
-      const meta = productMetaMap.get(item.product_id);
+      const meta = productMetaMap.get(item!.product_id);
       if (!meta) continue;
       if ((meta.category_name || '').toLowerCase() !== 'grading') continue;
 
-      const itemMeta: any = item.metadata || {};
+      const itemMeta: any = item!.metadata || {};
       const slotId = itemMeta?.grading_slot_id || null;
 
       let termId: string | null = null;
       if (slotId) termId = await resolveTermFromSlot(slotId);
       if (!termId) termId = itemMeta?.term_id || itemMeta?.term_ids?.[0] || null;
-      if (!termId && lessonTermIds.size > 0) termId = Array.from(lessonTermIds)[0];
+      if (!termId && lessonTermIds.size > 0) termId = Array.from(lessonTermIds)[0]!;
       if (!termId) continue;
 
       const { from: parsedFrom, to: parsedTo } = combinedSpan ?? parseBeltTransition(meta.name || '');
@@ -1244,7 +1245,7 @@ export const syncGradingRegistrationsForInvoice = async (invoiceId: string): Pro
       const { data: existingByItem } = await supabase
         .from('grading_registrations')
         .select('id, ready_for_grading, result, result_manual_override')
-        .eq('invoice_item_id', item.id)
+        .eq('invoice_item_id', item!.id)
         .maybeSingle();
       if (existingByItem) {
         const alreadyGraded = existingByItem.result_manual_override === true || !!existingByItem.result;
@@ -1276,7 +1277,7 @@ export const syncGradingRegistrationsForInvoice = async (invoiceId: string): Pro
           ready_for_grading: existingByTerm.ready_for_grading === true ? true : readyForGrading,
           current_belt: currentBelt,
           target_belt: targetBelt,
-          invoice_item_id: item.id,
+          invoice_item_id: item!.id,
         };
         if (!existingByTerm.grading_slot_id && slotId) updatePayload.grading_slot_id = slotId;
         await supabase.from('grading_registrations').update(updatePayload).eq('id', existingByTerm.id);
@@ -1287,7 +1288,7 @@ export const syncGradingRegistrationsForInvoice = async (invoiceId: string): Pro
           current_belt: currentBelt,
           target_belt: targetBelt,
           ready_for_grading: readyForGrading,
-          invoice_item_id: item.id,
+          invoice_item_id: item!.id,
           grading_slot_id: slotId,
           result: null,
           created_by: createdByEmail,

@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
 
@@ -37,7 +38,7 @@ export const getAttendanceSettings = async (): Promise<AttendanceSetting[]> => {
   }
 
   logger.debug(`Fetched ${data?.length || 0} attendance settings`);
-  return data || [];
+  return loose(data || []);
 };
 
 export const getAttendanceSettingByBranch = async (branchName: string): Promise<AttendanceSetting | null> => {
@@ -58,7 +59,7 @@ export const getAttendanceSettingByBranch = async (branchName: string): Promise<
     throw error;
   }
 
-  return data;
+  return loose(data);
 };
 
 export const isLateArrival = (checkInTime: string, dayOfWeek: string, setting: AttendanceSetting): boolean => {

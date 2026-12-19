@@ -10,8 +10,8 @@ interface EnhancedBranchSelectorProps {
   branches: Branch[];
   selectedBranch: string;
   onBranchChange: (branchId: string) => void;
-  currentBranch?: Branch;
-  isLoading?: boolean;
+  currentBranch?: Branch | undefined;
+  isLoading?: boolean | undefined;
 }
 
 const EnhancedBranchSelector: React.FC<EnhancedBranchSelectorProps> = ({
@@ -48,7 +48,7 @@ const EnhancedBranchSelector: React.FC<EnhancedBranchSelectorProps> = ({
                 <SelectItem key={branch.id} value={branch.id}>
                   <div className="flex items-center space-x-3 w-full">
                     <div 
-                      className="w-4 h-4 rounded-full flex-shrink-0" 
+                      className="w-4 h-4 rounded-full shrink-0" 
                       style={{ backgroundColor: getBranchColorStyle(branch.color) }}
                     ></div>
                     <div className="flex-1 min-w-0">
@@ -72,7 +72,7 @@ const EnhancedBranchSelector: React.FC<EnhancedBranchSelectorProps> = ({
           >
             <div className="flex items-center gap-3">
               <div 
-                className="w-4 h-4 rounded-full flex-shrink-0" 
+                className="w-4 h-4 rounded-full shrink-0" 
                 style={{ backgroundColor: getBranchColorStyle(currentBranch.color) }}
               ></div>
               <div className="flex-1 min-w-0">

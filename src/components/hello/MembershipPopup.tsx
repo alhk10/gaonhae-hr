@@ -14,10 +14,10 @@ interface Props {
   /** Called with the new membership invoice id. */
   onAdded: (invoiceId: string) => void;
   /** Reports whether the popup is showing, so other popups can wait. */
-  onVisible?: (open: boolean) => void;
+  onVisible?: ((open: boolean) => void) | undefined;
 }
 
-interface Status { eligible: boolean; invoice_id?: string; invoice_number?: string; options?: { tier: MembershipTier; price: number; lessons: number }[] }
+interface Status { eligible: boolean; invoice_id?: string | undefined; invoice_number?: string | undefined; options?: { tier: MembershipTier; price: number; lessons: number }[] | undefined }
 
 /** 2027 Annual Membership choice, shown once 2027 Term 1 fees are paid (Singapore). */
 const MembershipPopup: React.FC<Props> = ({ enabled, sessionId, studentId, studentName, onAdded, onVisible }) => {

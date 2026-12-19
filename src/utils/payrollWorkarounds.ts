@@ -8,8 +8,8 @@ export interface MissingEmployeeData {
   name: string;
   type: 'Full-Time' | 'Casual';
   paymentType: 'Monthly' | 'Hourly' | 'Daily';
-  hourlyRate?: number;
-  baseSalary?: number;
+  hourlyRate?: number | undefined;
+  baseSalary?: number | undefined;
   residencyStatus: string;
   nric: string;
   bankName: string;
@@ -33,11 +33,11 @@ export async function getAttendanceDataForMissingEmployees(period: string, emplo
   const attendanceSummary: Record<string, { totalHours: number; totalDays: number }> = {};
   
   attendanceData?.forEach(record => {
-    if (!attendanceSummary[record.employee_id]) {
-      attendanceSummary[record.employee_id] = { totalHours: 0, totalDays: 0 };
+    if (!attendanceSummary[record.employee_id!]) {
+      attendanceSummary[record.employee_id!] = { totalHours: 0, totalDays: 0 };
     }
-    attendanceSummary[record.employee_id].totalHours += record.hours_worked || 0;
-    attendanceSummary[record.employee_id].totalDays += 1;
+    attendanceSummary[record.employee_id!]!.totalHours += record.hours_worked || 0;
+    attendanceSummary[record.employee_id!]!.totalDays += 1;
   });
   
   return attendanceSummary;
@@ -46,7 +46,7 @@ export async function getAttendanceDataForMissingEmployees(period: string, emplo
 export function getPeriodDates(period: string): [string, string] {
   const [year, month] = period.split('-');
   const startDate = `${year}-${month}-01`;
-  const endDate = toISODate(new Date(parseInt(year), parseInt(month), 0));
+  const endDate = toISODate(new Date(parseInt(year!), parseInt(month!), 0));
   return [startDate, endDate];
 }
 

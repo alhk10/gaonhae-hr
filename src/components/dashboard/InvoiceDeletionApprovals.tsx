@@ -27,7 +27,7 @@ import DeletionRefundDialog from '@/components/common/DeletionRefundDialog';
 const InvoiceDeletionApprovals: React.FC = () => {
   const queryClient = useQueryClient();
   const [viewInvoiceId, setViewInvoiceId] = useState<string | null>(null);
-  const [refundAsk, setRefundAsk] = useState<{ id: string; number?: string; paid: number } | null>(null);
+  const [refundAsk, setRefundAsk] = useState<{ id: string; number?: string | undefined; paid: number } | null>(null);
 
   const { data: requests = [], isLoading, error } = useQuery({
     queryKey: ['pending-invoice-deletion-requests'],

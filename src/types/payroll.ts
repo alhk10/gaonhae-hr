@@ -11,10 +11,10 @@ export interface FullTimeEmployee {
   grossPay: number;
   cpfEmployee: number;
   cpfEmployer: number;
-  paymentType?: 'Monthly' | 'Hourly' | 'Daily';
-  claims?: number;
-  allowancesArray?: EmployeeAllowance[];
-  deductions?: EmployeeDeduction[];
+  paymentType?: 'Monthly' | 'Hourly' | 'Daily' | undefined;
+  claims?: number | undefined;
+  allowancesArray?: EmployeeAllowance[] | undefined;
+  deductions?: EmployeeDeduction[] | undefined;
 }
 
 export interface CasualEmployee {
@@ -25,20 +25,20 @@ export interface CasualEmployee {
   hoursWorked: number;
   totalPay: number;
   employeeCPF: number;
-  claims?: number;
+  claims?: number | undefined;
   employerCPF: number;
   grossPay: number;
-  daysWorked?: number;
-  paymentType?: string;
-  baseSalary?: number;
-  allowances?: any[];
-  deductions?: any[];
-  cpfEmployee?: number;
-  cpfEmployer?: number;
-  netPay?: number;
-  cpf?: number;
-  total?: number;
-  slotBookingPay?: number;
+  daysWorked?: number | undefined;
+  paymentType?: string | undefined;
+  baseSalary?: number | undefined;
+  allowances?: any[] | undefined;
+  deductions?: any[] | undefined;
+  cpfEmployee?: number | undefined;
+  cpfEmployer?: number | undefined;
+  netPay?: number | undefined;
+  cpf?: number | undefined;
+  total?: number | undefined;
+  slotBookingPay?: number | undefined;
   slotBookingMetadata?: {
     totalSlots: number;
     hasBookings: boolean;
@@ -46,10 +46,10 @@ export interface CasualEmployee {
       date: string;
       branchName: string;
       pay: number;
-    }>;
-    calculationMethod?: 'dynamic_pricing' | 'legacy_rates';
-  };
-  warnings?: string[];
+    }> | undefined;
+    calculationMethod?: 'dynamic_pricing' | 'legacy_rates' | undefined;
+  } | undefined;
+  warnings?: string[] | undefined;
 }
 
 export interface PayrollState {

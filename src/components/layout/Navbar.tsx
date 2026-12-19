@@ -9,8 +9,8 @@ import { SetPinDialog } from '@/components/auth/SetPinDialog';
 import { useScreenLockContext } from '@/contexts/ScreenLockContext';
 
 interface NavbarProps {
-  onToggleSidebar?: () => void;
-  sidebarOpen?: boolean;
+  onToggleSidebar?: (() => void) | undefined;
+  sidebarOpen?: boolean | undefined;
 }
 
 const Navbar = ({ onToggleSidebar, sidebarOpen }: NavbarProps) => {
@@ -62,7 +62,7 @@ const Navbar = ({ onToggleSidebar, sidebarOpen }: NavbarProps) => {
 
   return (
     <>
-      <nav className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50 overflow-hidden">
+      <nav className="bg-white shadow-xs border-b border-gray-200 sticky top-0 z-50 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center min-h-[4rem]">
             {/* Logo + Sidebar Toggle */}

@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { parseDateOnly } from '@/utils/birthDate';
 /**
  * Belt Level Constants
@@ -171,7 +172,7 @@ export const getNextBeltLevel = (
   const list = resolveList(country);
   const index = list.indexOf(currentBelt);
   if (index === -1 || index === list.length - 1) return null;
-  return list[index + 1];
+  return loose(list[index + 1]);
 };
 
 /**

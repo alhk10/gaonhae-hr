@@ -17,9 +17,9 @@ import { countryCodes, parsePhone, formatPhone } from '@/constants/formOptions';
 interface PhoneInputProps {
   value: string;
   onChange: (value: string) => void;
-  placeholder?: string;
-  className?: string;
-  disabled?: boolean;
+  placeholder?: string | undefined;
+  className?: string | undefined;
+  disabled?: boolean | undefined;
 }
 
 export const PhoneInput: React.FC<PhoneInputProps> = ({
@@ -58,8 +58,8 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
         <SelectTrigger className="h-9 w-[100px] shrink-0 px-2 text-xs">
           <SelectValue>
             <span className="flex items-center gap-1">
-              <span>{selectedCountry.flag}</span>
-              <span>{selectedCountry.code}</span>
+              <span>{selectedCountry!.flag}</span>
+              <span>{selectedCountry!.code}</span>
             </span>
           </SelectValue>
         </SelectTrigger>

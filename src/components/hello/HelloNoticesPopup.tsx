@@ -14,7 +14,7 @@ interface PublicNotice {
 export default function HelloNoticesPopup({ enabled, studentKey, branchId, onOrder, onDone }: {
   enabled: boolean; studentKey: string; branchId: string; onOrder: (productId: string) => void;
   /** Called once all notices are closed (or there are none), so later pop-ups can show. */
-  onDone?: (studentKey: string) => void;
+  onDone?: ((studentKey: string) => void) | undefined;
 }) {
   // Dismissed only for this visit, so every notice shows again next time.
   const [seen, setSeen] = useState<string[]>([]);

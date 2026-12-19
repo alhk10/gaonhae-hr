@@ -13,7 +13,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toISODate } from '@/utils/dateFormat';
 import { DatePicker } from '@/components/ui/date-picker';
 
-interface Props { invoiceId: string; invoiceNumber: string; balance: number; country: string | null; defaultAmount?: number; onClose: () => void; onDone: () => void }
+interface Props { invoiceId: string; invoiceNumber: string; balance: number; country: string | null; defaultAmount?: number | undefined; onClose: () => void; onDone: () => void }
 
 const AccessRecordPaymentDialog: React.FC<Props> = ({ invoiceId, invoiceNumber, balance, country, defaultAmount, onClose, onDone }) => {
   const isAU = String(country || '').toUpperCase().startsWith('AU');

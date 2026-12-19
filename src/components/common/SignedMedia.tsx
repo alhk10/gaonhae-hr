@@ -27,12 +27,12 @@ export const useResolvedUrl = (storedUrl?: string | null): string | null => {
 };
 
 interface SignedImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> {
-  src?: string | null;
-  fallback?: React.ReactNode;
+  src?: string | null | undefined;
+  fallback?: React.ReactNode | undefined;
 }
 
 export const SignedImage = ({ src, fallback = null, ...rest }: SignedImageProps) => {
-  const [state, setState] = useState<{ src?: string | null; url: string | null; done: boolean }>({ url: null, done: false });
+  const [state, setState] = useState<{ src?: string | null | undefined; url: string | null; done: boolean }>({ url: null, done: false });
   useEffect(() => {
     let cancelled = false;
     setState({ src, url: null, done: !src });
@@ -64,7 +64,7 @@ export const SignedImageWithStatus = ({ src, ...rest }: SignedImageProps) => {
 };
 
 interface SignedLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> {
-  href?: string | null;
+  href?: string | null | undefined;
   children: React.ReactNode;
 }
 

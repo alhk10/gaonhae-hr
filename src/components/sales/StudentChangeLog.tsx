@@ -86,7 +86,7 @@ export const StudentChangeLog: React.FC<StudentChangeLogProps> = ({ changeLogs, 
             <div key={field} className="text-xs text-muted-foreground flex items-start gap-1 flex-wrap">
               <span className="font-medium text-foreground">{formatFieldName(field)}:</span>
               <span className="text-destructive/70 line-through">{formatValue(change.old, field)}</span>
-              <ArrowRight className="w-3 h-3 flex-shrink-0 mt-0.5" />
+              <ArrowRight className="w-3 h-3 shrink-0 mt-0.5" />
               <span className="text-primary">{formatValue(change.new, field)}</span>
             </div>
           ))}

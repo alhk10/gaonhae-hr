@@ -20,7 +20,7 @@ interface Row {
   proof_url: string | null; created_at: string;
 }
 
-interface Props { mode: 'access' | 'superadmin'; lockedBranchName?: string; excludeInvoiceIds?: Set<string> }
+interface Props { mode: 'access' | 'superadmin'; lockedBranchName?: string | undefined; excludeInvoiceIds?: Set<string> | undefined }
 
 /** Shared by this list and Payment Verification (same cache key), so a shortage is shown once. */
 export const fetchPaymentShortages = async (mode: 'access' | 'superadmin'): Promise<Row[]> => {

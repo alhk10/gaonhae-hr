@@ -6,7 +6,7 @@ import { Bold, Italic, Underline, List, IndentIncrease, IndentDecrease, AlignLef
 
 export interface RichTextareaProps
   extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
-  onValueChange?: (value: string) => void;
+  onValueChange?: ((value: string) => void) | undefined;
 }
 
 const RichTextarea = React.forwardRef<HTMLTextAreaElement, RichTextareaProps>(

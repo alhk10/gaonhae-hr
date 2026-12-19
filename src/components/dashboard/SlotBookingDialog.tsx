@@ -111,7 +111,7 @@ const SlotBookingDialog: React.FC<SlotBookingDialogProps> = ({
       setWeeklySlotConfig(weeklyConfig);
       
       if (filteredBranches.length > 0 && !selectedBranch) {
-        setSelectedBranch(filteredBranches[0].id);
+        setSelectedBranch(filteredBranches[0]!.id);
       }
     } catch (error) {
       console.error('Error loading slot booking data:', error);
@@ -313,7 +313,7 @@ const SlotBookingDialog: React.FC<SlotBookingDialogProps> = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[85vh] overflow-hidden flex flex-col p-0">
-        <DialogHeader className="p-4 pb-2 border-b flex-shrink-0">
+        <DialogHeader className="p-4 pb-2 border-b shrink-0">
           <DialogTitle className="flex items-center gap-2">
             <CalendarPlus className="w-5 h-5" />
             Book Slots

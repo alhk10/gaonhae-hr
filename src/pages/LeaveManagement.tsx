@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 
 import React, { useState, useEffect } from 'react';
 import { useSessionState } from '@/hooks/useSessionState';
@@ -29,8 +30,8 @@ interface LeaveRequestWithEmployee {
   reason: string;
   status: 'Pending' | 'Approved' | 'Rejected';
   appliedDate: string;
-  reviewedBy?: string;
-  reviewedDate?: string;
+  reviewedBy?: string | undefined;
+  reviewedDate?: string | undefined;
 }
 
 const LeaveManagement = () => {
@@ -83,7 +84,7 @@ const LeaveManagement = () => {
 
       setLeaveRequests(requestsWithEmployees);
       // Store only active employees for UI filtering
-      setEmployees(employeesData.filter(emp => !emp.resignDate));
+      setEmployees(loose(employeesData.filter(emp => !emp.resignDate)));
       console.log('📋 Loaded leave requests (active employees only):', requestsWithEmployees.length);
       console.log('👥 Loaded active employees:', employeesData.filter(emp => !emp.resignDate).length);
     } catch (error) {

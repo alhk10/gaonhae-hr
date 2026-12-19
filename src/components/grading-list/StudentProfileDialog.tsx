@@ -33,12 +33,12 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Show Edit / Create invoice icons (unlocked /access staff). */
-  canEdit?: boolean;
-  readOnly?: boolean;
+  canEdit?: boolean | undefined;
+  readOnly?: boolean | undefined;
 }
 
 
-const Row: React.FC<{ label: string; value?: React.ReactNode }> = ({ label, value }) => {
+const Row: React.FC<{ label: string; value?: React.ReactNode | undefined }> = ({ label, value }) => {
   if (value === null || value === undefined || value === '') return null;
   return (
     <div className="flex gap-2 text-xs">
@@ -68,7 +68,7 @@ export const StudentProfileDialog: React.FC<Props> = ({ studentId, open, onOpenC
     finally { setLoadingAction(false); }
   };
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [invoiceView, setInvoiceView] = useState<{ id: string; number?: string | null } | null>(null);
+  const [invoiceView, setInvoiceView] = useState<{ id: string; number?: string | null | undefined } | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['public-student-profile', studentId],

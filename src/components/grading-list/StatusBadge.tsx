@@ -83,10 +83,10 @@ export const statusLabel = (raw?: string | null): string => META[normalizeStatus
 export const statusClasses = (raw?: string | null): string => META[normalizeStatus(raw)].className;
 
 interface StatusBadgeProps {
-  status?: string | null;
-  className?: string;
+  status?: string | null | undefined;
+  className?: string | undefined;
   /** Override the displayed text while keeping standard colours. */
-  label?: string;
+  label?: string | undefined;
 }
 
 const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className, label }) => (

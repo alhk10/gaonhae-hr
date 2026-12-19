@@ -21,8 +21,8 @@ export const isSlotBookingPayrollPeriod = (period: string): boolean => {
   // Handle "Month Year" format (e.g., "November 2025")
   if (period.includes(' ')) {
     const [monthName, yearStr] = period.split(' ');
-    const monthIndex = monthMap[monthName];
-    const year = parseInt(yearStr);
+    const monthIndex = monthMap[monthName!];
+    const year = parseInt(yearStr!);
     
     if (monthIndex !== undefined && !isNaN(year)) {
       const periodDate = new Date(year, monthIndex, 1);
@@ -34,8 +34,8 @@ export const isSlotBookingPayrollPeriod = (period: string): boolean => {
   
   // Handle "YYYY-MM" format
   const [yearStr, monthStr] = period.split('-');
-  const year = parseInt(yearStr);
-  const month = parseInt(monthStr) - 1; // 0-indexed
+  const year = parseInt(yearStr!);
+  const month = parseInt(monthStr!) - 1; // 0-indexed
   
   if (!isNaN(year) && !isNaN(month)) {
     const periodDate = new Date(year, month, 1);
@@ -58,7 +58,7 @@ export interface PayrollCalculationResult {
   totalCPF: number;
   approvedClaims: number;
   netSalary: number;
-  encashmentAmount?: number;
+  encashmentAmount?: number | undefined;
   errors: string[];
   warnings: string[];
 }
@@ -66,7 +66,7 @@ export interface PayrollCalculationResult {
 export interface CasualPayrollCalculationResult extends PayrollCalculationResult {
   hoursWorked: number;
   daysWorked: number;
-  hourlyRate?: number;
+  hourlyRate?: number | undefined;
   paymentType: string;
 }
 

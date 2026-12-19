@@ -19,7 +19,7 @@ export const getEmployeePayrollDataOptimized = async (employeeIds: string[], per
 
   return withSessionRefresh(async () => {
     // Parse period for attendance queries
-    let attendanceFilter: { startDate?: string; endDate?: string } = {};
+    let attendanceFilter: { startDate?: string | undefined; endDate?: string | undefined } = {};
     if (period) {
       const { year, month } = parsePeriod(period);
       
@@ -79,20 +79,20 @@ export const getEmployeePayrollDataOptimized = async (employeeIds: string[], per
 
     // Group data by employee ID
     const allowancesByEmployee = (allowancesResult.data || []).reduce((acc, item) => {
-      if (!acc[item.employee_id]) acc[item.employee_id] = [];
-      acc[item.employee_id].push(item);
+      if (!acc[item.employee_id!]) acc[item.employee_id!] = [];
+      acc[item.employee_id!]!.push(item);
       return acc;
     }, {} as Record<string, any[]>);
 
     const deductionsByEmployee = (deductionsResult.data || []).reduce((acc, item) => {
-      if (!acc[item.employee_id]) acc[item.employee_id] = [];
-      acc[item.employee_id].push(item);
+      if (!acc[item.employee_id!]) acc[item.employee_id!] = [];
+      acc[item.employee_id!]!.push(item);
       return acc;
     }, {} as Record<string, any[]>);
 
     const claimsByEmployee = (claimsResult.data || []).reduce((acc, item) => {
-      if (!acc[item.employee_id]) acc[item.employee_id] = [];
-      acc[item.employee_id].push(item);
+      if (!acc[item.employee_id!]) acc[item.employee_id!] = [];
+      acc[item.employee_id!]!.push(item);
       return acc;
     }, {} as Record<string, any[]>);
 
@@ -104,8 +104,8 @@ export const getEmployeePayrollDataOptimized = async (employeeIds: string[], per
         if (!attendanceByEmployee[record.employee_id]) {
           attendanceByEmployee[record.employee_id] = { totalHours: 0, totalDays: 0 };
         }
-        attendanceByEmployee[record.employee_id].totalHours += Number(record.hours_worked) || 0;
-        attendanceByEmployee[record.employee_id].totalDays += 1;
+        attendanceByEmployee[record.employee_id]!.totalHours += Number(record.hours_worked) || 0;
+        attendanceByEmployee[record.employee_id]!.totalDays += 1;
       });
     }
 

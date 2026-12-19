@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useSessionState } from '@/hooks/useSessionState';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -72,7 +73,7 @@ import {
 } from '@/components/ui/alert-dialog';
 
 import StudentDetailsDialog from './StudentDetailsDialog';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -191,20 +192,20 @@ const BranchDashboard: React.FC<BranchDashboardProps> = ({ branchId }) => {
     try {
       for (const studentId of changedIds) {
         const changes = massEditData[studentId];
-        if (Object.keys(changes).length === 0) continue;
+        if (Object.keys(loose(changes)).length === 0) continue;
         // Convert "No belt" back to null for database constraint
-        if (changes.current_belt === 'No belt') {
-          changes.current_belt = null;
+        if (changes!["current_belt"] === 'No belt') {
+          changes!["current_belt"] = loose(null);
         }
-        const normalized = normalizePartyData(changes);
+        const normalized = normalizePartyData(changes!);
         // If first_name or last_name changed, also update the name field
         const student = filteredStudents.find(s => s.id === studentId);
-        if (student && (normalized.first_name || normalized.last_name)) {
-          const firstName = normalized.first_name || student.first_name;
-          const lastName = normalized.last_name !== undefined ? normalized.last_name : (student.last_name || '');
-          normalized.name = `${firstName} ${lastName}`.trim();
+        if (student && (normalized["first_name"] || normalized["last_name"])) {
+          const firstName = normalized["first_name"] || student.first_name;
+          const lastName = normalized["last_name"] !== undefined ? normalized["last_name"] : (student.last_name || '');
+          normalized["name"] = `${firstName} ${lastName}`.trim();
         }
-        const { error } = await supabase.from('students').update(normalized).eq('id', studentId);
+        const { error } = await supabase.from('students').update(loose(normalized)).eq('id', studentId);
         if (error) throw error;
       }
       toast.success(`Updated ${changedIds.length} student(s)`);
@@ -383,7 +384,7 @@ const BranchDashboard: React.FC<BranchDashboardProps> = ({ branchId }) => {
     const toInvoiceData = (
       inv: any,
       full: any,
-      student: { name: string; email?: string | null } | undefined
+      student: { name: string; email?: string | null | undefined } | undefined
     ): InvoiceData => {
       const source = full ?? inv;
       return {
@@ -502,7 +503,7 @@ const BranchDashboard: React.FC<BranchDashboardProps> = ({ branchId }) => {
       const { invoices, terms } = await buildShareInvoicePayload(invoice);
 
       if (invoices.length === 1) {
-        await shareInvoiceViaSMS(invoices[0], number, terms);
+        await shareInvoiceViaSMS(invoices[0]!, number, terms);
         return;
       }
 
@@ -533,7 +534,7 @@ const BranchDashboard: React.FC<BranchDashboardProps> = ({ branchId }) => {
       const { invoices, terms } = await buildShareInvoicePayload(invoice);
 
       if (invoices.length === 1) {
-        await shareInvoiceViaWhatsApp(invoices[0], number, terms);
+        await shareInvoiceViaWhatsApp(invoices[0]!, number, terms);
         return;
       }
 
@@ -633,7 +634,7 @@ const BranchDashboard: React.FC<BranchDashboardProps> = ({ branchId }) => {
       };
 
       // Resolve current term for the message body
-      let currentTerm: { name?: string; start_date?: string; end_date?: string } | null = null;
+      let currentTerm: { name?: string | undefined; start_date?: string | undefined; end_date?: string | undefined } | null = null;
       if (invoice.branch_id) {
         const current = (await getCurrentTerm(invoice.branch_id)) || (await getMostRecentTerm(invoice.branch_id));
         if (current) currentTerm = { name: current.name, start_date: current.start_date, end_date: current.end_date };
@@ -673,7 +674,7 @@ const BranchDashboard: React.FC<BranchDashboardProps> = ({ branchId }) => {
       const termIds: string[] = [];
       const gradingSlotIds: string[] = [];
       fullInvoice?.items?.forEach((item: any) => {
-        const metadata = item.metadata as { term_id?: string; grading_slot_id?: string } | null;
+        const metadata = item.metadata as { term_id?: string | undefined; grading_slot_id?: string | undefined } | null;
         if (metadata?.term_id) termIds.push(metadata.term_id);
         if (metadata?.grading_slot_id) gradingSlotIds.push(metadata.grading_slot_id);
       });
@@ -701,8 +702,8 @@ const BranchDashboard: React.FC<BranchDashboardProps> = ({ branchId }) => {
         total_amount: sourceInvoice.total_amount, amount_paid: sourceInvoice.amount_paid, balance_due: sourceInvoice.balance_due,
         notes: sourceInvoice.notes, status: sourceInvoice.status,
         student: studentData ? { name: `${studentData.first_name} ${studentData.last_name}`, address: studentData.address, phone: studentData.phone, email: studentData.email } : undefined,
-        items: fullInvoice?.items?.map((item: any) => {
-          const metadata = item.metadata as { term_id?: string; grading_slot_id?: string } | null;
+        items: loose(fullInvoice?.items?.map((item: any) => {
+          const metadata = item.metadata as { term_id?: string | undefined; grading_slot_id?: string | undefined } | null;
           let term_info: string | undefined;
           let grading_info: string | undefined;
           if (metadata?.term_id && termMap[metadata.term_id]) {
@@ -714,7 +715,7 @@ const BranchDashboard: React.FC<BranchDashboardProps> = ({ branchId }) => {
             grading_info = s.start_time ? `${fmtFull(s.grading_date)} at ${s.start_time.substring(0, 5)}` : fmtFull(s.grading_date);
           }
           return { id: item.id, description: item.description, quantity: item.quantity, unit_price: item.unit_price, total_amount: item.total_amount, tax_rate: item.tax_rate, tax_amount: item.tax_amount, size_variant: item.size_variant ?? null, metadata, term_info, grading_info };
-        }) || [],
+        }) || []),
         branch: branch ? { name: branch.name, address: branch.address } : undefined,
          template
       };
@@ -881,7 +882,7 @@ const BranchDashboard: React.FC<BranchDashboardProps> = ({ branchId }) => {
       const map = new Map<string, number>();
       (items || []).forEach((row: any) => {
         const md = row.metadata as Record<string, any> | null;
-        if (md?.term_id !== displayTerm.id) return;
+        if (md?.["term_id"] !== displayTerm.id) return;
         const inv = row.invoices;
         if (!inv) return;
         if (!map.has(inv.id)) map.set(inv.id, Number(inv.balance_due) || 0);
@@ -930,7 +931,7 @@ const BranchDashboard: React.FC<BranchDashboardProps> = ({ branchId }) => {
         const allTermStudentIds = new Set<string>();
         (allTermInvoiceItems || []).forEach(item => {
           const metadata = item.metadata as Record<string, any> | null;
-          if (metadata?.term_id === termToUse.id) {
+          if (metadata?.["term_id"] === termToUse.id) {
             allTermStudentIds.add((item.invoices as any).student_id);
           }
         });
@@ -1023,7 +1024,7 @@ const BranchDashboard: React.FC<BranchDashboardProps> = ({ branchId }) => {
       const ids = new Set<string>();
       (invoiceItems || []).forEach(item => {
         const metadata = item.metadata as Record<string, any> | null;
-        if (metadata?.term_id === displayTerm.id) {
+        if (metadata?.["term_id"] === displayTerm.id) {
           ids.add((item.invoices as any).student_id);
         }
       });

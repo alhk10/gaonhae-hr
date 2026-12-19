@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Service for the public competition payment module.
  * Used by /comps and the Competitions tab on /access.
@@ -49,8 +50,8 @@ export interface PublicCompetitionListRow {
   registered: boolean;
   matched_invoice_id: string | null;
   matched_student_id: string | null;
-  invoice_status?: string | null;
-  invoice_number?: string | null;
+  invoice_status?: string | null | undefined;
+  invoice_number?: string | null | undefined;
 }
 
 export const setCompetitionRegistered = async (id: string, registered: boolean) => {
@@ -62,13 +63,13 @@ export const setCompetitionRegistered = async (id: string, registered: boolean) 
 };
 
 export interface CompetitionExtraLine {
-  key?: string;
-  coaching_amount?: number;
+  key?: string | undefined;
+  coaching_amount?: number | undefined;
   label: string;
   amount: number;
-  required?: boolean;
-  weight_kg?: number | null;
-  kind?: 'category' | 'other';
+  required?: boolean | undefined;
+  weight_kg?: number | null | undefined;
+  kind?: 'category' | 'other' | undefined;
 }
 
 export interface CompetitionExtraLinePreset {
@@ -98,8 +99,8 @@ export const adminUpsertCompetitionExtraLinePreset = async (input: {
   name: string;
   default_amount: number;
   requires_weight: boolean;
-  display_order?: number;
-  is_active?: boolean;
+  display_order?: number | undefined;
+  is_active?: boolean | undefined;
 }): Promise<string> => {
   const { data, error } = await supabase.rpc('admin_upsert_competition_extra_line_preset' as any, {
     p_id: input.id,
@@ -125,7 +126,7 @@ export interface CompetitionEvent {
   coaching_label: string | null;
   coaching_amount: number;
   coaching_required: boolean;
-  coaching_pricing_mode?: 'flat' | 'highest_category';
+  coaching_pricing_mode?: 'flat' | 'highest_category' | undefined;
   extra_lines: CompetitionExtraLine[];
   indemnity_template_url: string | null;
   indemnity_template_name: string | null;
@@ -187,15 +188,15 @@ export const adminUpsertCompetitionEvent = async (input: {
   coaching_label: string | null;
   coaching_amount: number;
   coaching_required: boolean;
-  coaching_pricing_mode?: 'flat' | 'highest_category';
+  coaching_pricing_mode?: 'flat' | 'highest_category' | undefined;
   extra_lines: CompetitionExtraLine[];
-  indemnity_template_url?: string | null;
-  indemnity_template_name?: string | null;
-  require_grading_card?: boolean;
-  require_one_option?: boolean;
-  tshirt_size_enabled?: boolean;
-  gst_inclusive?: boolean;
-  registration_deadline?: string | null;
+  indemnity_template_url?: string | null | undefined;
+  indemnity_template_name?: string | null | undefined;
+  require_grading_card?: boolean | undefined;
+  require_one_option?: boolean | undefined;
+  tshirt_size_enabled?: boolean | undefined;
+  gst_inclusive?: boolean | undefined;
+  registration_deadline?: string | null | undefined;
 }): Promise<string> => {
   const { data, error } = await supabase.rpc('admin_save_competition_pricing_event' as any, {
     p_event: {
@@ -263,7 +264,7 @@ export const updateCompetitionPoomsae = async (
 
 export const updateCompetitionSchedule = async (
   id: string,
-  patch: { competition_at?: string | null; reporting_at?: string | null; court?: string | null },
+  patch: { competition_at?: string | null | undefined; reporting_at?: string | null | undefined; court?: string | null | undefined },
 ): Promise<void> => {
   const { error } = await supabase
     .from('competition_payment_submissions' as any)
@@ -280,12 +281,12 @@ export interface PendingCompetitionSubmission {
   student_name: string;
   email: string | null;
   branch_id: string;
-  branch_name?: string | null;
+  branch_name?: string | null | undefined;
   date_of_birth: string | null;
   current_belt: string | null;
   coaching_product_id: string | null;
   category_product_ids: string[];
-  category_names?: string[];
+  category_names?: string[] | undefined;
   amount: number | null;
   payment_method: string;
   proof_url: string | null;
@@ -310,7 +311,7 @@ export interface CompetitionStudentMatch {
 }
 
 export interface SubmitCompetitionPaymentInput {
-  tshirt_size?: string | null;
+  tshirt_size?: string | null | undefined;
   first_name: string;
   last_name: string;
   email: string;
@@ -318,23 +319,23 @@ export interface SubmitCompetitionPaymentInput {
   date_of_birth: string; // yyyy-MM-dd
   current_belt: string;
   amount: number;
-  amount_net?: number | null;
-  gst_amount?: number | null;
+  amount_net?: number | null | undefined;
+  gst_amount?: number | null | undefined;
   payment_method: 'paynow' | 'bank_transfer';
   proof_file: File | null;
-  certificate_file?: File | null;
+  certificate_file?: File | null | undefined;
   coaching_label: string;
   coaching_amount: number;
   extra_lines: CompetitionExtraLine[];
   event_id: string;
   event_name: string;
-  gender?: string | null;
-  signature_data_url?: string | null;
-  indemnity_form_file?: File | null;
-  passport_file?: File | null;
-  photo_file?: File | null;
-  weight_kg?: number | null;
-  client_ref?: string;
+  gender?: string | null | undefined;
+  signature_data_url?: string | null | undefined;
+  indemnity_form_file?: File | null | undefined;
+  passport_file?: File | null | undefined;
+  photo_file?: File | null | undefined;
+  weight_kg?: number | null | undefined;
+  client_ref?: string | undefined;
 }
 
 export const getCompetitionProducts = async (): Promise<CompetitionProduct[]> => {
@@ -426,7 +427,7 @@ const dataUrlToFile = (dataUrl: string, filename: string, fallbackType = 'image/
   if (!match) throw new Error('Invalid signature data URL');
   const mime = match[1] || fallbackType;
   const isBase64 = /;base64,/i.test(dataUrl);
-  const raw = isBase64 ? atob(match[2]) : decodeURIComponent(match[2]);
+  const raw = isBase64 ? atob(loose(match[2])) : decodeURIComponent(match[2]!);
   const bytes = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
   return new File([bytes], filename, { type: mime });
@@ -696,12 +697,12 @@ export const updateCompetitionSubmissionCategories = async (
 export const updateCompetitionSubmissionDetails = async (
   id: string,
   patch: {
-    first_name?: string;
-    last_name?: string;
-    email?: string | null;
-    date_of_birth?: string | null;
-    current_belt?: string | null;
-    branch_id?: string;
+    first_name?: string | undefined;
+    last_name?: string | undefined;
+    email?: string | null | undefined;
+    date_of_birth?: string | null | undefined;
+    current_belt?: string | null | undefined;
+    branch_id?: string | undefined;
   },
 ): Promise<void> => {
   const clean: any = { ...patch };
@@ -798,7 +799,7 @@ export const adminReplaceCompetitionSubmissionFile = async (
   };
   const { error: updErr } = await supabase
     .from('competition_payment_submissions' as any)
-    .update({ [colMap[kind]]: url })
+    .update({ [colMap[kind]!]: url })
     .eq('id', id);
   if (updErr) throw updErr;
   return url;
@@ -817,9 +818,9 @@ export const adminUploadCompetitionGradingCards = async (
   const newUrls: string[] = [];
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
-    const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
+    const ext = (file!.name.split('.').pop() || 'bin').toLowerCase();
     const path = `competition/${submissionId}/grading-card-${ts}-${i}.${ext}`;
-    await safeUpload('Grading card', path, file, file.type);
+    await safeUpload('Grading card', path, file!, file!.type);
     const url = await safeSignedUrl('Grading card', path);
     newUrls.push(url);
   }

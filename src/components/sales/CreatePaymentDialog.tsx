@@ -27,21 +27,21 @@ import { creditPayCap } from '@/utils/creditPayment';
 
 interface CreatePaymentDialogProps {
   trigger: React.ReactNode;
-  onPaymentCreated?: () => void;
-  preSelectedInvoiceId?: string;
-  isStudentPortal?: boolean;
+  onPaymentCreated?: (() => void) | undefined;
+  preSelectedInvoiceId?: string | undefined;
+  isStudentPortal?: boolean | undefined;
 }
 
 interface InvoiceOption {
   id: string;
   invoice_number: string;
   student_name: string;
-  student_id?: string;
+  student_id?: string | undefined;
   total_amount: number;
   balance_due: number;
   status: string;
-  branch_id?: string;
-  branch_country?: string;
+  branch_id?: string | undefined;
+  branch_country?: string | undefined;
 }
 
 const CreatePaymentDialog: React.FC<CreatePaymentDialogProps> = ({ 
@@ -108,7 +108,7 @@ const CreatePaymentDialog: React.FC<CreatePaymentDialogProps> = ({
         id: data.id,
         invoice_number: data.invoice_number,
         student_name: studentName,
-        student_id: data.student_id,
+        student_id: data.student_id!,
         total_amount: data.total_amount,
         balance_due: data.balance_due,
         status: data.status || 'draft',
@@ -190,7 +190,8 @@ const CreatePaymentDialog: React.FC<CreatePaymentDialogProps> = ({
       }, 300);
       return () => clearTimeout(debounceTimer);
     }
-  }, [searchQuery, open]);
+  return undefined;
+}, [searchQuery, open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

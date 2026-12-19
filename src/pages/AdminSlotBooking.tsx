@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import React, { useState, useEffect } from 'react';
 import Navbar from '@/components/layout/Navbar';
 import Sidebar from '@/components/layout/Sidebar';
@@ -777,7 +778,7 @@ const AdminSlotBooking = () => {
                                   <div className="flex-1">
                                     <div className="flex items-center space-x-3">
                                         <div 
-                                          className="w-3 h-3 rounded-full flex-shrink-0" 
+                                          className="w-3 h-3 rounded-full shrink-0" 
                                           style={{ backgroundColor: convertTailwindColorToHex(branches.find(b => b.id === booking.branchId)?.color || '#3B82F6') }}
                                         />
                                       <div>
@@ -1016,7 +1017,7 @@ const AdminSlotBooking = () => {
                   <Calendar
                     mode="single"
                     selected={selectedDate}
-                    onSelect={setSelectedDate}
+                    onSelect={loose(setSelectedDate)}
                     className="w-full max-w-full border-0 p-0"
                     classNames={{
                       months: "flex flex-col w-full max-w-full",
@@ -1052,7 +1053,7 @@ const AdminSlotBooking = () => {
                               onClick={() => handleDateClick(date)}
                             >
                               <div className="w-full h-full flex flex-col overflow-hidden">
-                                <span className={`font-medium text-left flex-shrink-0 ${isMobile ? 'text-[10px]' : 'text-xs'}`}>{date.getDate()}</span>
+                                <span className={`font-medium text-left shrink-0 ${isMobile ? 'text-[10px]' : 'text-xs'}`}>{date.getDate()}</span>
                                 {hasBookings && (
                                   <div className="flex flex-col gap-px w-full flex-1 overflow-hidden">
                                     {dayBookings.slice(0, maxVisible).map((booking, idx) => {
@@ -1066,7 +1067,7 @@ const AdminSlotBooking = () => {
                                             e.stopPropagation();
                                             handleApprovalClick(booking, e);
                                           }}
-                                          className={`px-0.5 rounded text-white truncate hover:opacity-80 transition-opacity cursor-pointer flex-shrink-0 ${isMobile ? 'text-[8px] leading-[1.2]' : 'text-[10px] leading-tight'}`}
+                                          className={`px-0.5 rounded text-white truncate hover:opacity-80 transition-opacity cursor-pointer shrink-0 ${isMobile ? 'text-[8px] leading-[1.2]' : 'text-[10px] leading-tight'}`}
                                            style={{ 
                                              backgroundColor: convertTailwindColorToHex(branch?.color || '#6b7280'),
                                              ...(booking.status === 'pending' && { border: '1px solid #fbbf24' }),
@@ -1087,7 +1088,7 @@ const AdminSlotBooking = () => {
                                       );
                                     })}
                                     {dayBookings.length > maxVisible && (
-                                      <span className={`text-muted-foreground flex-shrink-0 ${isMobile ? 'text-[7px]' : 'text-[9px]'}`}>+{dayBookings.length - maxVisible}</span>
+                                      <span className={`text-muted-foreground shrink-0 ${isMobile ? 'text-[7px]' : 'text-[9px]'}`}>+{dayBookings.length - maxVisible}</span>
                                     )}
                                   </div>
                                 )}

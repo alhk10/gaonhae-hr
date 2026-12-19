@@ -18,7 +18,7 @@ interface VariantRow {
   variant_key: string; // unique label, also stored as size_variant in DB
   current_qty: number;
   edit_qty: string;
-  inventory_id?: string;
+  inventory_id?: string | undefined;
   dirty: boolean;
 }
 
@@ -59,7 +59,7 @@ export const InventoryTab: React.FC<Props> = ({ branchId, branchName }) => {
       .eq('is_active', true)
       .limit(1);
     if (le) throw le;
-    if (locs && locs.length > 0) return locs[0].id;
+    if (locs && locs.length > 0) return locs[0]!.id;
 
     setCreatingLocation(true);
     const { data: newLoc, error: ce } = await supabase
@@ -320,7 +320,7 @@ export const InventoryTab: React.FC<Props> = ({ branchId, branchName }) => {
                   return [
                     <TableRow
                       key={g.product_id}
-                      className={v.dirty ? 'bg-primary/5' : ''}
+                      className={v!.dirty ? 'bg-primary/5' : ''}
                     >
                       <TableCell className="font-medium">{g.product_name}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">{g.product_sku}</TableCell>
@@ -329,8 +329,8 @@ export const InventoryTab: React.FC<Props> = ({ branchId, branchName }) => {
                         <Input
                           type="number"
                           min="0"
-                          value={v.edit_qty}
-                          onChange={(e) => updateQty(g.product_id, v.variant_key, e.target.value)}
+                          value={v!.edit_qty}
+                          onChange={(e) => updateQty(g.product_id, v!.variant_key, e.target.value)}
                           className="h-8 w-24 ml-auto text-right font-mono"
                         />
                       </TableCell>

@@ -35,49 +35,49 @@ export function submissionDeletionDetailLines(source: SubmissionDeleteSource, de
   };
 
   if (source === 'grading' || source === 'grading_registration') {
-    const current = text(details.current_belt);
-    const target = text(details.target_belt);
-    const product = text(details.product_name);
+    const current = text(details["current_belt"]);
+    const target = text(details["target_belt"]);
+    const product = text(details["product_name"]);
     if (current && target) add('Belt', `${current} → ${target}`);
     else add('Grading', product || current);
-    const slotDate = date(details.grading_date);
-    const start = text(details.start_time)?.slice(0, 5);
-    const end = text(details.end_time)?.slice(0, 5);
-    const slot = [slotDate, start ? `${start}${end ? `–${end}` : ''}` : null, text(details.slot_title)]
+    const slotDate = date(details["grading_date"]);
+    const start = text(details["start_time"])?.slice(0, 5);
+    const end = text(details["end_time"])?.slice(0, 5);
+    const slot = [slotDate, start ? `${start}${end ? `–${end}` : ''}` : null, text(details["slot_title"])]
       .filter(Boolean).join(' · ');
     add('Slot', slot);
-    const term = text(details.term_name) || (details.term_year && details.term_number
-      ? `${details.term_year} Term ${details.term_number}` : null);
+    const term = text(details["term_name"]) || (details["term_year"] && details["term_number"]
+      ? `${details["term_year"]} Term ${details["term_number"]}` : null);
     add('Term', term);
-    add('Remark', details.remark);
-    add('Result', details.result);
+    add('Remark', details["remark"]);
+    add('Result', details["result"]);
     return lines;
   }
 
   if (source === 'competition') {
-    add('Event', details.event_name);
-    add('Belt', details.current_belt);
-    const categories = Array.isArray(details.categories) ? details.categories.map(text).filter(Boolean).join(', ') : null;
+    add('Event', details["event_name"]);
+    add('Belt', details["current_belt"]);
+    const categories = Array.isArray(details["categories"]) ? details["categories"].map(text).filter(Boolean).join(', ') : null;
     add('Categories', categories);
-    add('Competition', dateTime(details.competition_at));
-    add('Reporting', dateTime(details.reporting_at));
-    add('Court', details.court);
+    add('Competition', dateTime(details["competition_at"]));
+    add('Reporting', dateTime(details["reporting_at"]));
+    add('Court', details["court"]);
     return lines;
   }
 
   if (source === 'seminar') {
-    add('Event', details.event_name);
-    add('Package', details.package_label);
-    add('Belt', details.current_belt);
-    const sessions = Array.isArray(details.session_dates)
-      ? details.session_dates.map(date).filter(Boolean).join(', ') : null;
+    add('Event', details["event_name"]);
+    add('Package', details["package_label"]);
+    add('Belt', details["current_belt"]);
+    const sessions = Array.isArray(details["session_dates"])
+      ? details["session_dates"].map(date).filter(Boolean).join(', ') : null;
     add('Sessions', sessions);
     return lines;
   }
 
   if (source === 'guards') {
-    const items = Array.isArray(details.items) ? details.items : [];
-    return guardsOrderDisplayLines(items, details.gender ?? null, details.variant_selections ?? {}).map((line) => {
+    const items = Array.isArray(details["items"]) ? details["items"] : [];
+    return guardsOrderDisplayLines(items, details["gender"] ?? null, details["variant_selections"] ?? {}).map((line) => {
       const facts = [
         line.size ? `Size ${line.size}` : null,
         line.color ? `Colour ${line.color}` : null,
@@ -90,8 +90,8 @@ export function submissionDeletionDetailLines(source: SubmissionDeleteSource, de
   }
 
   if (source === 'school_fees') {
-    add('Category', details.category);
-    const items = Array.isArray(details.items) ? details.items : [];
+    add('Category', details["category"]);
+    const items = Array.isArray(details["items"]) ? details["items"] : [];
     items.map(submittedItemLine).filter((line): line is string => !!line).forEach((line) => lines.push(line));
   }
   return lines;

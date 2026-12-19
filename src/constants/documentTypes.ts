@@ -1,8 +1,8 @@
 export interface DocumentTypeOption {
   value: string;
   label: string;
-  levels?: { value: string; label: string }[];
-  hasCustomLabel?: boolean;
+  levels?: { value: string; label: string }[] | undefined;
+  hasCustomLabel?: boolean | undefined;
 }
 
 export const DOCUMENT_TYPES: DocumentTypeOption[] = [

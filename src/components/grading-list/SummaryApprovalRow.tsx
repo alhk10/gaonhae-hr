@@ -36,10 +36,10 @@ interface Props {
   name: string;
   branch: string;
   amount: number | null;
-  canApprove?: boolean;
+  canApprove?: boolean | undefined;
   onOpenStudent: (id: string) => void;
   onOpenInvoice: (id: string, number?: string | null) => void;
-  shortage?: { shortfall: number; balance_due: number; country: string | null } | null;
+  shortage?: { shortfall: number; balance_due: number; country: string | null } | null | undefined;
 }
 
 const money = (n: number | null | undefined) => (n == null ? '—' : `$${Number(n).toFixed(2)}`);

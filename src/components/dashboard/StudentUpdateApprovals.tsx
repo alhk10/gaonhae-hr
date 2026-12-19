@@ -21,8 +21,8 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 
 interface StudentUpdateApprovalsProps {
-  branchId?: string;
-  showAll?: boolean;
+  branchId?: string | undefined;
+  showAll?: boolean | undefined;
 }
 
 const StudentUpdateApprovals: React.FC<StudentUpdateApprovalsProps> = ({ branchId, showAll = false }) => {

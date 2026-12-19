@@ -36,7 +36,7 @@ const beltRank = (belt: string | null | undefined): number => {
 };
 import { createGradingDeletionRequest } from '@/services/gradingDeletionRequestService';
 import { Award, FileText, Loader2, User, Trash2, Eye, Pencil, Printer } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 
 import GradingStudentDetailDialog from '@/components/sales/GradingStudentDetailDialog';
 import GradingBulkEditDialog, { type BulkEditStudent } from '@/components/grading/GradingBulkEditDialog';
@@ -71,9 +71,9 @@ interface GradingListStudent {
   grading_slot_date: string | null;
   grading_slot_id: string | null;
   scorecard: ScorecardRow[];
-  student_status?: string | null;
-  date_of_birth?: string | null;
-  grading_fee_name?: string | null;
+  student_status?: string | null | undefined;
+  date_of_birth?: string | null | undefined;
+  grading_fee_name?: string | null | undefined;
 }
 
 type CompletionFilter = 'all' | 'missing' | 'ready_print' | 'yet_to_receive';
@@ -101,7 +101,7 @@ const MORLEY_BRANCH_ID = 'BR1768967806476';
 
 interface BranchGradingListProps {
   branchId: string;
-  onStudentClick?: (studentId: string) => void;
+  onStudentClick?: ((studentId: string) => void) | undefined;
 }
 
 const RESULT_LABELS: Record<string, string> = {
@@ -199,7 +199,7 @@ const BranchGradingList: React.FC<BranchGradingListProps> = ({ branchId, onStude
 
         (items || []).forEach((it: any) => {
           const md = it.metadata as Record<string, any> | null;
-          const tid = md?.term_id || md?.term_ids?.[0];
+          const tid = md?.["term_id"] || md?.["term_ids"]?.[0];
           if (tid) termIds.add(tid);
         });
       }
@@ -239,7 +239,7 @@ const BranchGradingList: React.FC<BranchGradingListProps> = ({ branchId, onStude
       } else {
         const invoicedSet = new Set(invoicedTermIds);
         const mostRecentWithInvoices = availableTerms.find(t => invoicedSet.has(t.id));
-        setSelectedTerm(mostRecentWithInvoices?.id || availableTerms[0].id);
+        setSelectedTerm(mostRecentWithInvoices?.id || availableTerms[0]!.id);
       }
     } else {
       setSelectedTerm('');
@@ -298,7 +298,7 @@ const BranchGradingList: React.FC<BranchGradingListProps> = ({ branchId, onStude
           .in('invoices.status', ['draft', 'sent', 'unpaid', 'partial', 'partially_paid', 'overdue', 'paid', 'verified']);
         lessonInvoicedItems = (items || []).filter((it: any) => {
           const md = it.metadata as Record<string, any> | null;
-          return md?.term_id === selectedTerm;
+          return md?.["term_id"] === selectedTerm;
         });
       }
       const lessonInvoicedStudentIds = [...new Set(
@@ -328,7 +328,7 @@ const BranchGradingList: React.FC<BranchGradingListProps> = ({ branchId, onStude
       const studentToBranchInvoices: Record<string, Array<{ id: string; status: string }>> = {};
       (branchInvoices || []).forEach((i: any) => {
         if (!studentToBranchInvoices[i.student_id]) studentToBranchInvoices[i.student_id] = [];
-        studentToBranchInvoices[i.student_id].push({ id: i.id, status: i.status });
+        studentToBranchInvoices[i.student_id]!.push({ id: i.id, status: i.status });
       });
       const branchScopedStudentIds = Object.keys(studentToBranchInvoices);
       if (branchScopedStudentIds.length === 0) return [];

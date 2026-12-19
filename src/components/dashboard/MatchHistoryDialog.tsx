@@ -25,8 +25,8 @@ import { searchStudentsForMatch } from '@/services/submissionApprovalSources';
 import AddStudentDialog from '@/components/grading-list/AddStudentDialog';
 
 interface Props {
-  scope?: string;
-  title?: string;
+  scope?: string | undefined;
+  title?: string | undefined;
 }
 
 const useStudentNames = (events: MatchEvent[]) => {
@@ -162,7 +162,7 @@ export const MatchHistoryDialog: React.FC<Props> = ({ scope, title = 'Match hist
                 <div key={e.id} className="rounded border text-xs overflow-hidden">
                   <button
                     type="button"
-                    className="w-full p-2 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="w-full p-2 text-left hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                     aria-expanded={expanded}
                     onClick={() => setExpandedId(expanded ? null : e.id)}
                   >

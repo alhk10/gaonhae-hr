@@ -16,7 +16,7 @@ interface SelectedDatesManagerProps {
   onClearAll: () => void;
   branchColor: string;
   branchName: string;
-  calculatedPay?: { date: string; amount: number; breakdown: { item: string; amount: number }[] }[];
+  calculatedPay?: { date: string; amount: number; breakdown: { item: string; amount: number }[] }[] | undefined;
 }
 
 const SelectedDatesManager: React.FC<SelectedDatesManagerProps> = ({
@@ -86,7 +86,7 @@ const SelectedDatesManager: React.FC<SelectedDatesManagerProps> = ({
                 >
                   <div className="flex items-center gap-2 flex-1 min-w-0">
                     <div 
-                      className="w-2 h-2 rounded-full flex-shrink-0" 
+                      className="w-2 h-2 rounded-full shrink-0" 
                       style={{ backgroundColor: convertTailwindColorToHex(branchColor) }}
                     ></div>
                     <span className="font-medium truncate">
@@ -125,7 +125,7 @@ const SelectedDatesManager: React.FC<SelectedDatesManagerProps> = ({
                     variant="ghost"
                     size="sm"
                     onClick={() => onRemoveDate(index)}
-                    className="h-5 w-5 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 flex-shrink-0 ml-2"
+                    className="h-5 w-5 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0 ml-2"
                   >
                     <X className="w-3 h-3" />
                   </Button>

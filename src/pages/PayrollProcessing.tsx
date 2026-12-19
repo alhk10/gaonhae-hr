@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { isEmployedInPeriod } from '@/utils/payrollEmployment';
 import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -12,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { DollarSign, ArrowLeft, CreditCard, FileText, Users, Calculator, Edit, Trash2, UserPlus, Save, ArrowRight, RefreshCw, History, AlertCircle, Download } from 'lucide-react';
 import { toast } from '@/components/ui/sonner';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { usePayroll } from '@/contexts/PayrollContext';
 import { getEmployees, getEmployeeById, getEmployeesForPayroll } from '@/services/employeeService';
 import { getEmployeePayrollDataOptimized } from '@/services/payrollOptimizationService';
@@ -48,8 +49,8 @@ const parsePeriod = (period: string) => {
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'
   ];
-  const monthIndex = monthNames.indexOf(monthName) + 1;
-  return { year: parseInt(yearStr), monthName, monthIndex, formatted: `${yearStr}-${monthIndex.toString().padStart(2, '0')}` };
+  const monthIndex = monthNames.indexOf(monthName!) + 1;
+  return { year: parseInt(yearStr!), monthName, monthIndex, formatted: `${yearStr}-${monthIndex.toString().padStart(2, '0')}` };
 };
 
 // Load monthly overrides from payroll_monthly_overrides table
@@ -71,7 +72,7 @@ const loadMonthlyOverrides = async (employeeIds: string[], year: number, month: 
 // Upsert a monthly override for a specific employee
 const upsertMonthlyOverride = async (
   employeeId: string, year: number, month: string,
-  updates: { base_salary?: number; hourly_rate?: number; allowances?: any[]; deductions?: any[] }
+  updates: { base_salary?: number | undefined; hourly_rate?: number | undefined; allowances?: any[] | undefined; deductions?: any[] | undefined }
 ) => {
   // First try to get existing
   const { data: existing } = await supabase
@@ -85,13 +86,13 @@ const upsertMonthlyOverride = async (
   if (existing) {
     const { error } = await supabase
       .from('payroll_monthly_overrides')
-      .update({ ...updates, updated_at: new Date().toISOString() })
+      .update(loose({ ...updates, updated_at: new Date().toISOString() }))
       .eq('id', existing.id);
     return { error };
   } else {
     const { error } = await supabase
       .from('payroll_monthly_overrides')
-      .insert({ employee_id: employeeId, year, month, ...updates });
+      .insert(loose({ employee_id: employeeId, year, month, ...updates }));
     return { error };
   }
 };
@@ -123,7 +124,7 @@ const PayrollProcessing = () => {
   const [payrollData, setPayrollData] = useState<any>({});
   const [loading, setLoading] = useState(true);
   const [isPeriodLocked, setIsPeriodLocked] = useState(false);
-  const [periodStatus, setPeriodStatus] = useState<{ status: string; finalizedBy?: string; finalizedAt?: string } | null>(null);
+  const [periodStatus, setPeriodStatus] = useState<{ status: string; finalizedBy?: string | undefined; finalizedAt?: string | undefined } | null>(null);
   const [paidStatus, setPaidStatus] = useState<{[key: string]: boolean}>({});
   const [cpfPaidStatus, setCpfPaidStatus] = useState<{[key: string]: boolean}>({});
   
@@ -144,7 +145,7 @@ const PayrollProcessing = () => {
           'January', 'February', 'March', 'April', 'May', 'June',
           'July', 'August', 'September', 'October', 'November', 'December'
         ];
-        const monthIndex = monthNames.indexOf(monthName) + 1;
+        const monthIndex = monthNames.indexOf(monthName!) + 1;
         return `${year}-${monthIndex.toString().padStart(2, '0')}`;
       };
       
@@ -196,14 +197,14 @@ const PayrollProcessing = () => {
         }
         const empIdx = employees.findIndex(e => e.id === empId);
         if (empIdx >= 0) {
-          if (override.base_salary != null) employees[empIdx] = { ...employees[empIdx], baseSalary: Number(override.base_salary) };
-          if (override.hourly_rate != null) employees[empIdx] = { ...employees[empIdx], hourlyRate: Number(override.hourly_rate) };
+          if (override.base_salary != null) employees[empIdx] = loose({ ...employees[empIdx], baseSalary: Number(override.base_salary) });
+          if (override.hourly_rate != null) employees[empIdx] = loose({ ...employees[empIdx], hourlyRate: Number(override.hourly_rate) });
           // Sync override allowances/deductions onto employee object so calculators see the same source of truth
           if (Array.isArray(override.allowances)) {
-            employees[empIdx] = { ...employees[empIdx], allowances: mergedAllowances[empId] as any };
+            employees[empIdx] = loose({ ...employees[empIdx], allowances: mergedAllowances[empId] as any });
           }
           if (Array.isArray(override.deductions)) {
-            employees[empIdx] = { ...employees[empIdx], deductions: mergedDeductions[empId] as any };
+            employees[empIdx] = loose({ ...employees[empIdx], deductions: mergedDeductions[empId] as any });
           }
         }
       });
@@ -293,18 +294,18 @@ const PayrollProcessing = () => {
       branchName: string; 
       pay: number; 
       hasAttendance: boolean;
-      checkIn?: string | null;
-      checkOut?: string | null;
-      hoursWorked?: number;
-      attendanceId?: number | null;
-      fullSlotRate?: number;
+      checkIn?: string | null | undefined;
+      checkOut?: string | null | undefined;
+      hoursWorked?: number | undefined;
+      attendanceId?: number | null | undefined;
+      fullSlotRate?: number | undefined;
     }>;
     totalPay: number;
     totalSlots: number;
-    fullSlotRate?: number;
-    rateBreakdown?: Array<{ item: string; amount: number }>;
-    milestoneBonus?: number;
-    milestoneBonusThreshold?: number;
+    fullSlotRate?: number | undefined;
+    rateBreakdown?: Array<{ item: string; amount: number }> | undefined;
+    milestoneBonus?: number | undefined;
+    milestoneBonusThreshold?: number | undefined;
   } | null>(null);
 
   // Fresh slot pay after edits in the Slot Breakdown dialog, so rows update without a full recalculation
@@ -336,13 +337,13 @@ const PayrollProcessing = () => {
             'January', 'February', 'March', 'April', 'May', 'June',
             'July', 'August', 'September', 'October', 'November', 'December'
           ];
-          const monthIndex = monthNames.indexOf(monthName) + 1;
+          const monthIndex = monthNames.indexOf(monthName!) + 1;
           return `${year}-${monthIndex.toString().padStart(2, '0')}`;
         };
         
         const formattedPeriod = formatPeriodForAPI(selectedPeriod);
         const [year, month] = formattedPeriod.split('-').map(Number);
-        const isNovember2025OrLater = (year > 2025) || (year === 2025 && month >= 11);
+        const isNovember2025OrLater = (year! > 2025) || (year === 2025 && month! >= 11);
         
         // STEP 1: Check for saved historical payroll data first
         const savedPayroll = await getSavedPayrollForPeriod(selectedPeriod);
@@ -483,10 +484,10 @@ const PayrollProcessing = () => {
           // Override with historical values
           if (optimizedPayrollData) {
             Object.keys(historicalAllowances).forEach(empId => {
-              optimizedPayrollData.allowances[empId] = historicalAllowances[empId];
+              optimizedPayrollData.allowances[empId] = historicalAllowances[empId]!;
             });
             Object.keys(historicalDeductions).forEach(empId => {
-              optimizedPayrollData.deductions[empId] = historicalDeductions[empId];
+              optimizedPayrollData.deductions[empId] = historicalDeductions[empId]!;
             });
           }
           
@@ -600,13 +601,13 @@ const PayrollProcessing = () => {
             // Also update the employees array used for addEmployeesToPayroll
             const empIdx = employees.findIndex(e => e.id === empId);
             if (empIdx >= 0) {
-              if (override.base_salary != null) employees[empIdx] = { ...employees[empIdx], baseSalary: Number(override.base_salary) };
-              if (override.hourly_rate != null) employees[empIdx] = { ...employees[empIdx], hourlyRate: Number(override.hourly_rate) };
+              if (override.base_salary != null) employees[empIdx] = loose({ ...employees[empIdx], baseSalary: Number(override.base_salary) });
+              if (override.hourly_rate != null) employees[empIdx] = loose({ ...employees[empIdx], hourlyRate: Number(override.hourly_rate) });
               if (Array.isArray(override.allowances)) {
-                employees[empIdx] = { ...employees[empIdx], allowances: mergedAllowances[empId] as any };
+                employees[empIdx] = loose({ ...employees[empIdx], allowances: mergedAllowances[empId] as any });
               }
               if (Array.isArray(override.deductions)) {
-                employees[empIdx] = { ...employees[empIdx], deductions: mergedDeductions[empId] as any };
+                employees[empIdx] = loose({ ...employees[empIdx], deductions: mergedDeductions[empId] as any });
               }
             }
           });
@@ -1084,7 +1085,7 @@ const PayrollProcessing = () => {
           'January', 'February', 'March', 'April', 'May', 'June',
           'July', 'August', 'September', 'October', 'November', 'December'
         ];
-        const monthIndex = monthNames.indexOf(monthName) + 1;
+        const monthIndex = monthNames.indexOf(monthName!) + 1;
         return `${year}-${monthIndex.toString().padStart(2, '0')}`;
       };
       
@@ -1407,15 +1408,15 @@ const PayrollProcessing = () => {
             {(() => {
               const [monthName, year] = selectedPeriod.split(' ');
               const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-              const monthIndex = monthNames.indexOf(monthName);
-              const yearNum = parseInt(year);
+              const monthIndex = monthNames.indexOf(monthName!);
+              const yearNum = parseInt(year!);
               const isNovember2025OrLater = (yearNum > 2025) || (yearNum === 2025 && monthIndex >= 10);
               
               if (isNovember2025OrLater) {
                 return (
                   <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                     <div className="flex items-start gap-3">
-                      <div className="flex-shrink-0 w-8 h-8 bg-gradient-to-br from-blue-400 to-indigo-500 rounded-full flex items-center justify-center">
+                      <div className="shrink-0 w-8 h-8 bg-gradient-to-br from-blue-400 to-indigo-500 rounded-full flex items-center justify-center">
                         <span className="text-white text-lg font-bold">⚡</span>
                       </div>
                       <div className="flex-1">

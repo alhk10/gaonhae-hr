@@ -144,35 +144,35 @@ const gstRateForCountry = (country?: string | null): number => {
 };
 
 export interface CompetitionPrefill {
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  branchId?: string;
+  firstName?: string | undefined;
+  lastName?: string | undefined;
+  email?: string | undefined;
+  branchId?: string | undefined;
   /** yyyy-MM-dd */
-  dob?: string | null;
-  belt?: string | null;
-  gender?: string | null;
+  dob?: string | null | undefined;
+  belt?: string | null | undefined;
+  gender?: string | null | undefined;
 }
 
 interface CompetitionRegistrationFormProps {
-  prefill?: CompetitionPrefill;
+  prefill?: CompetitionPrefill | undefined;
   /** Lock the branch selector to the prefilled branch. */
-  lockBranch?: boolean;
+  lockBranch?: boolean | undefined;
   /** Embedded inside another flow (e.g. /hello chat): no page shell. */
-  embedded?: boolean;
+  embedded?: boolean | undefined;
   /** When provided, called with the reference number instead of showing the built-in success screen. */
-  onSuccess?: (referenceNumber: string) => void;
+  onSuccess?: ((referenceNumber: string) => void) | undefined;
   /** /hello only: recognised student's credit, applied before payment. */
-  creditContext?: { sessionId: string; studentId: string; availableCredit: number } | null;
-  savedPhoto?: { sessionId: string; studentId: string; previewUrl: string } | null;
-  savedCertificate?: { sessionId: string; studentId: string; previewUrl: string } | null;
+  creditContext?: { sessionId: string; studentId: string; availableCredit: number } | null | undefined;
+  savedPhoto?: { sessionId: string; studentId: string; previewUrl: string } | null | undefined;
+  savedCertificate?: { sessionId: string; studentId: string; previewUrl: string } | null | undefined;
 }
 
 const parseDob = (iso?: string | null): Date | undefined => {
   if (!iso) return undefined;
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!m) return undefined;
-  return new Date(parseInt(m[1]), parseInt(m[2]) - 1, parseInt(m[3]));
+  return new Date(parseInt(m[1]!), parseInt(m[2]!) - 1, parseInt(m[3]!));
 };
 
 const CompetitionRegistrationForm: React.FC<CompetitionRegistrationFormProps> = ({
@@ -244,7 +244,7 @@ const CompetitionRegistrationForm: React.FC<CompetitionRegistrationFormProps> = 
 
   // Auto-select if only one event
   useEffect(() => {
-    if (!eventId && activeEvents.length === 1) setEventId(activeEvents[0].id);
+    if (!eventId && activeEvents.length === 1) setEventId(activeEvents[0]!.id);
   }, [activeEvents, eventId]);
 
   // When selected event changes, reset extras: required ones pre-selected; coaching reflects required flag
@@ -424,9 +424,9 @@ const CompetitionRegistrationForm: React.FC<CompetitionRegistrationFormProps> = 
         .map(({ line, idx }) => {
           const w = parseFloat(extraWeights[idx] || '');
           return {
-            key: line.key,
-            label: line.label,
-            amount: withGst(Number(line.amount || 0)),
+            key: line!.key,
+            label: line!.label,
+            amount: withGst(Number(line!.amount || 0)),
             kind: ((line as any).kind === 'other' ? 'other' : 'category') as 'category' | 'other',
             ...(extraRequiresWeight(idx) && Number.isFinite(w) ? { weight_kg: w } : {}),
           };

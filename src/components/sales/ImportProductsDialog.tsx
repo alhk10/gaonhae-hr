@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Import Products Dialog
  * Allows CSV import of products with preview, validation, and branch-specific pricing
@@ -91,7 +92,7 @@ const ImportProductsDialog: React.FC<ImportProductsDialogProps> = ({ open, onOpe
       return;
     }
 
-    const headers = parseCSVLine(lines[0]).map(h => h.trim());
+    const headers = parseCSVLine(lines[0]!).map(h => h.trim());
     const headersLower = headers.map(h => h.toLowerCase());
     const missingHeaders = BASE_HEADERS.filter(h => !headersLower.includes(h));
     if (missingHeaders.length > 0) {
@@ -104,7 +105,7 @@ const ImportProductsDialog: React.FC<ImportProductsDialogProps> = ({ open, onOpe
     headers.forEach((h, idx) => {
       const match = h.match(/^price_(.+)$/i);
       if (match && !BASE_HEADERS.includes(h.toLowerCase())) {
-        branchPriceColumns.push({ headerIdx: idx, branchName: match[1].trim() });
+        branchPriceColumns.push({ headerIdx: idx, branchName: match[1]!.trim() });
       }
     });
     
@@ -121,20 +122,20 @@ const ImportProductsDialog: React.FC<ImportProductsDialogProps> = ({ open, onOpe
 
     const products: ParsedProduct[] = [];
     for (let i = 1; i < lines.length; i++) {
-      const values = parseCSVLine(lines[i]);
+      const values = parseCSVLine(lines[i]!);
       const row: Record<string, string> = {};
       headersLower.forEach((h, idx) => {
         row[h] = values[idx] || '';
       });
 
       const errors: string[] = [];
-      if (!row.name) errors.push('Name is required');
-      if (!row.sku) errors.push('SKU is required');
-      if (!row.base_price || isNaN(Number(row.base_price))) errors.push('Valid base price is required');
-      if (row.tax_rate && isNaN(Number(row.tax_rate))) errors.push('Tax rate must be a number');
-      if (row.session_count && isNaN(Number(row.session_count))) errors.push('Session count must be a number');
-      if (row.category && !categoryMap.has(row.category.toLowerCase())) {
-        errors.push(`Category "${row.category}" not found`);
+      if (!row["name"]) errors.push('Name is required');
+      if (!row["sku"]) errors.push('SKU is required');
+      if (!row["base_price"] || isNaN(Number(row["base_price"]))) errors.push('Valid base price is required');
+      if (row["tax_rate"] && isNaN(Number(row["tax_rate"]))) errors.push('Tax rate must be a number');
+      if (row["session_count"] && isNaN(Number(row["session_count"]))) errors.push('Session count must be a number');
+      if (row["category"] && !categoryMap.has(row["category"].toLowerCase())) {
+        errors.push(`Category "${row["category"]}" not found`);
       }
 
       // Parse branch prices
@@ -152,17 +153,17 @@ const ImportProductsDialog: React.FC<ImportProductsDialogProps> = ({ open, onOpe
       });
 
       products.push({
-        name: row.name || '',
-        sku: row.sku || '',
-        description: row.description || '',
-        category: row.category || '',
-        base_price: row.base_price || '',
-        tax_rate: row.tax_rate || '',
-        is_service: row.is_service || '',
-        is_lesson: row.is_lesson || '',
-        session_count: row.session_count || '',
-        min_belt_level: row.min_belt_level || '',
-        is_active: row.is_active || '',
+        name: row["name"] || '',
+        sku: row["sku"] || '',
+        description: row["description"] || '',
+        category: row["category"] || '',
+        base_price: row["base_price"] || '',
+        tax_rate: row["tax_rate"] || '',
+        is_service: row["is_service"] || '',
+        is_lesson: row["is_lesson"] || '',
+        session_count: row["session_count"] || '',
+        min_belt_level: row["min_belt_level"] || '',
+        is_active: row["is_active"] || '',
         branchPrices,
         errors,
       });
@@ -245,7 +246,7 @@ const ImportProductsDialog: React.FC<ImportProductsDialogProps> = ({ open, onOpe
             .filter(Boolean);
 
           if (priceRules.length > 0) {
-            const { error: priceError } = await supabase.from('price_rules').insert(priceRules);
+            const { error: priceError } = await supabase.from('price_rules').insert(loose(priceRules));
             if (priceError) {
               console.error(`Failed to insert price rules for "${p.name}":`, priceError);
             } else {

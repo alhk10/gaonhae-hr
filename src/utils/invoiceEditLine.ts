@@ -6,9 +6,9 @@ export interface InvoiceEditLineLike {
   tax_amount: number;
   total_amount: number;
   metadata?: any;
-  tax_inclusive?: boolean;
-  discount_type?: 'percentage' | 'amount';
-  discount_value?: number;
+  tax_inclusive?: boolean | undefined;
+  discount_type?: 'percentage' | 'amount' | undefined;
+  discount_value?: number | undefined;
 }
 
 /** Read both line-discount shapes used by staff-created and /hello invoices. */
@@ -101,7 +101,7 @@ export function staffExclusiveLineAfterDiscounts(quantity: number, unitPrice: nu
  * own: the line's GST is charged after them. Rows added or changed while
  * editing carry their own (negative) GST and are left out.
  */
-export function linkedDiscountBase(lines: Array<InvoiceEditLineLike & { id?: string }>, lineId: string | undefined): number {
+export function linkedDiscountBase(lines: Array<InvoiceEditLineLike & { id?: string | undefined }>, lineId: string | undefined): number {
   if (!lineId) return 0;
   return lines.reduce((sum, row) => (
     row.metadata?.discount_for_item === lineId && !Number(row.tax_amount || 0)
@@ -151,7 +151,7 @@ export function invoiceEditTotals(lines: InvoiceEditLineLike[], fallbackInclusiv
 }
 
 /** Metadata to save for an edited line: its discount note always matches the edit. */
-export function editItemMetadata(item: { metadata?: any; discount_type?: string; discount_value?: number | null }) {
+export function editItemMetadata(item: { metadata?: any; discount_type?: string | undefined; discount_value?: number | null | undefined }) {
   if (!('discount_value' in item)) return item.metadata || null;
   const md: any = { ...(item.metadata || {}) };
   delete md.line_discount;

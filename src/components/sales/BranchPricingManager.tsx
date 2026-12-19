@@ -47,7 +47,7 @@ interface BranchPricingManagerProps {
   baseTaxRate: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSaved?: () => void;
+  onSaved?: (() => void) | undefined;
 }
 
 export const BranchPricingManager: React.FC<BranchPricingManagerProps> = ({
@@ -250,7 +250,7 @@ export const BranchPricingManager: React.FC<BranchPricingManagerProps> = ({
                         <CardContent className="p-3">
                           <div className="flex items-center justify-between gap-4">
                             <div className="flex items-center gap-2 min-w-0 w-40">
-                              <Building2 className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                              <Building2 className="w-4 h-4 text-muted-foreground shrink-0" />
                               <span className={`font-medium truncate ${bp.is_hidden ? 'line-through text-muted-foreground' : ''}`}>
                                 {bp.branch_name}
                               </span>

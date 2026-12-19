@@ -168,22 +168,22 @@ const CasualEmployees = () => {
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-gray-600">
                             {worker.phone && (
                               <div className="flex items-center space-x-2">
-                                <Phone className="w-4 h-4 flex-shrink-0" />
+                                <Phone className="w-4 h-4 shrink-0" />
                                 <span>{worker.phone}</span>
                               </div>
                             )}
                             {worker.email && (
                               <div className="flex items-center space-x-2">
-                                <Mail className="w-4 h-4 flex-shrink-0" />
+                                <Mail className="w-4 h-4 shrink-0" />
                                 <span className="break-all">{worker.email}</span>
                               </div>
                             )}
                             <div className="flex items-center space-x-2">
-                              <MapPin className="w-4 h-4 flex-shrink-0" />
+                              <MapPin className="w-4 h-4 shrink-0" />
                               <span>{worker.branch || worker.department || 'Main Office'}</span>
                             </div>
                             <div className="flex items-center space-x-2">
-                              <Calendar className="w-4 h-4 flex-shrink-0" />
+                              <Calendar className="w-4 h-4 shrink-0" />
                               <span>Joined: {worker.joinDate}</span>
                             </div>
                           </div>

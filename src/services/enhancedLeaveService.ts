@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import { isEligibleForLeave } from '@/utils/employeeEligibility';
 import { logger } from '@/utils/logger';
@@ -15,13 +16,13 @@ export interface LeaveEntitlementCalculation {
 export interface EligibleEmployee {
   id: string;
   name: string;
-  display_name?: string;
+  display_name?: string | undefined;
   type: string;
   position: string | null;
   joinDate: string | null;
   email: string | null;
-  yearsOfService?: number;
-  leaveEntitlement?: LeaveEntitlementCalculation;
+  yearsOfService?: number | undefined;
+  leaveEntitlement?: LeaveEntitlementCalculation | undefined;
 }
 
 // Get all employees eligible for leave using database function
@@ -93,13 +94,13 @@ export const calculateEmployeeLeaveEntitlement = async (
     if (data && data.length > 0) {
       const result = data[0];
       return {
-        baseAnnualLeave: result.base_annual_leave,
-        yearsOfService: result.years_of_service,
-        serviceBonusDays: result.service_bonus_days,
-        totalAnnualLeave: result.total_annual_leave,
-        mondayHolidayBonus: result.monday_holiday_bonus,
-        finalAnnualLeave: result.final_annual_leave,
-        medicalLeave: result.medical_leave
+        baseAnnualLeave: result!.base_annual_leave,
+        yearsOfService: result!.years_of_service,
+        serviceBonusDays: result!.service_bonus_days,
+        totalAnnualLeave: result!.total_annual_leave,
+        mondayHolidayBonus: result!.monday_holiday_bonus,
+        finalAnnualLeave: result!.final_annual_leave,
+        medicalLeave: result!.medical_leave
       };
     }
 
@@ -134,13 +135,13 @@ export const applyForLeaveWithValidation = async (leaveData: {
   endDate: string;
   days: number;
   reason: string;
-  medicalCertificate?: string;
+  medicalCertificate?: string | undefined;
 }) => {
   try {
     // The database triggers will automatically validate eligibility and entitlements
     const { data, error } = await supabase
       .from('leave_requests')
-      .insert({
+      .insert(loose({
         employee_id: leaveData.employeeId,
         type: leaveData.type,
         start_date: leaveData.startDate,
@@ -150,7 +151,7 @@ export const applyForLeaveWithValidation = async (leaveData: {
         medical_certificate: leaveData.medicalCertificate,
         status: 'Pending',
         applied_date: new Date().toISOString()
-      })
+      }))
       .select()
       .single();
 
@@ -189,7 +190,7 @@ export const cleanupIneligibleLeaveData = async (): Promise<{
     }
 
     const ineligibleIds = employees
-      .filter(emp => !isEligibleForLeave(emp))
+      .filter(emp => !isEligibleForLeave(loose(emp)))
       .map(emp => emp.id);
 
     if (ineligibleIds.length === 0) {

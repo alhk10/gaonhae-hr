@@ -282,7 +282,7 @@ const InvoiceManagementList: React.FC = () => {
     const gradingSlotIds: string[] = [];
     
     fullInvoice?.items?.forEach(item => {
-      const metadata = item.metadata as { term_id?: string; grading_slot_id?: string } | null;
+      const metadata = item.metadata as { term_id?: string | undefined; grading_slot_id?: string | undefined } | null;
       if (metadata?.term_id) termIds.push(metadata.term_id);
       if (metadata?.grading_slot_id) gradingSlotIds.push(metadata.grading_slot_id);
     });
@@ -356,7 +356,7 @@ const InvoiceManagementList: React.FC = () => {
       total_amount: sourceInvoice.total_amount,
       amount_paid: sourceInvoice.amount_paid,
       balance_due: sourceInvoice.balance_due,
-      notes: sourceInvoice.notes,
+      notes: sourceInvoice.notes!,
       status: sourceInvoice.status,
       student: studentData ? {
         name: `${studentData.first_name} ${studentData.last_name}`,
@@ -366,23 +366,23 @@ const InvoiceManagementList: React.FC = () => {
         whatsapp: studentData.whatsapp
       } : undefined,
       items: fullInvoice?.items?.map(item => {
-        const metadata = item.metadata as { term_id?: string; grading_slot_id?: string } | null;
+        const metadata = item.metadata as { term_id?: string | undefined; grading_slot_id?: string | undefined } | null;
         let term_info: string | undefined;
         let grading_info: string | undefined;
 
         // Build term info string
         if (metadata?.term_id && termMap[metadata.term_id]) {
           const term = termMap[metadata.term_id];
-          term_info = `${term.name} (${formatShortDate(term.start_date)} - ${formatShortDate(term.end_date)})`;
+          term_info = `${term!.name} (${formatShortDate(term!.start_date)} - ${formatShortDate(term!.end_date)})`;
         }
 
         // Build grading info string
         if (metadata?.grading_slot_id && gradingMap[metadata.grading_slot_id]) {
           const slot = gradingMap[metadata.grading_slot_id];
-          const timeStr = formatTime(slot.start_time);
+          const timeStr = formatTime(slot!.start_time);
           grading_info = timeStr 
-            ? `${formatFullDate(slot.grading_date)} at ${timeStr}`
-            : formatFullDate(slot.grading_date);
+            ? `${formatFullDate(slot!.grading_date)} at ${timeStr}`
+            : formatFullDate(slot!.grading_date);
         }
 
         return {

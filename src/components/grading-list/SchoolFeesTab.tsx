@@ -59,12 +59,12 @@ import { submitSubmissionDeletionRequest } from '@/services/submissionDeletionRe
 interface Props {
   branchFilter: string;
   /** When set, the branch is fixed by a branch password */
-  lockedBranch?: string;
-  canEdit?: boolean;
-  canDelete?: boolean;
+  lockedBranch?: string | undefined;
+  canEdit?: boolean | undefined;
+  canDelete?: boolean | undefined;
   /** Bump to re-apply drill filters from the Summary tab */
-  drillNonce?: number;
-  drillPendingOnly?: boolean;
+  drillNonce?: number | undefined;
+  drillPendingOnly?: boolean | undefined;
 }
 
 

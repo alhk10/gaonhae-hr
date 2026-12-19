@@ -24,11 +24,11 @@ interface ActionMenuProps {
   employeeEmail: string;
   isActive: boolean;
   onView: (id: string) => void;
-  onEdit?: (id: string) => void;
-  onDelete?: (id: string, name: string) => void;
-  onResetPassword?: (name: string, email: string) => void;
-  onToggleStatus?: (id: string, name: string, currentStatus: boolean) => void;
-  isSuperAdmin?: boolean;
+  onEdit?: ((id: string) => void) | undefined;
+  onDelete?: ((id: string, name: string) => void) | undefined;
+  onResetPassword?: ((name: string, email: string) => void) | undefined;
+  onToggleStatus?: ((id: string, name: string, currentStatus: boolean) => void) | undefined;
+  isSuperAdmin?: boolean | undefined;
 }
 
 const ActionMenu: React.FC<ActionMenuProps> = ({

@@ -18,7 +18,7 @@ export const resolveTermPrice = (
   const hits = rows
     .filter(r => r.product_id === productId && (r.branch_id == null || r.branch_id === branchId) && r.from_year * 10 + r.from_term <= key)
     .sort((a, b) => (a.branch_id == null ? 1 : 0) - (b.branch_id == null ? 1 : 0) || (b.from_year * 10 + b.from_term) - (a.from_year * 10 + a.from_term));
-  return hits.length ? Number(hits[0].price) : null;
+  return hits.length ? Number(hits[0]!.price) : null;
 };
 
 export const termLabel = (year: number, term: number) => `${year} Term ${term}`;

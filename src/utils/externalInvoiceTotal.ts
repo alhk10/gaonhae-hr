@@ -5,7 +5,7 @@ import { sgMembershipIncluded } from './membership';
 export const gstRateFor = (country?: string) => (country === 'Singapore' ? 0.09 : country === 'Australia' ? 0.1 : 0);
 export const defaultTaxInclusive = (country?: string) => taxInclusiveFor(country, null);
 
-export type ExtLine = { productMetadata?: any; quantity: number; unit_price: number; discount_type?: 'percentage' | 'amount'; discount_value?: number };
+export type ExtLine = { productMetadata?: any; quantity: number; unit_price: number; discount_type?: 'percentage' | 'amount' | undefined; discount_value?: number | undefined };
 const r = (n: number) => Math.round(n * 100) / 100;
 
 /** Discount on one line, capped at the line gross and never negative. */

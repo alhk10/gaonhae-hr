@@ -11,7 +11,7 @@ import { formatDate, formatDateTime } from '@/utils/dateFormat';
 import { getPendingCertificates, reviewCertificate, signCertificate, CERT_STATUS_LABEL, type StudentCertificate } from '@/services/certificateService';
 import ConversionDialog from './ConversionDialog';
 
-const Row: React.FC<{ c: StudentCertificate; onUpload: () => void; onOpenStudent?: (id: string) => void; onChanged: () => void }> = ({ c, onUpload, onOpenStudent, onChanged }) => {
+const Row: React.FC<{ c: StudentCertificate; onUpload: () => void; onOpenStudent?: ((id: string) => void) | undefined; onChanged: () => void }> = ({ c, onUpload, onOpenStudent, onChanged }) => {
   const [date, setDate] = useState(c.issue_date ? c.issue_date.split('-').reverse().join('/') : '');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -24,7 +24,8 @@ const Row: React.FC<{ c: StudentCertificate; onUpload: () => void; onOpenStudent
       await reviewCertificate(c.id, approve, { issueDate: m ? `${m[3]}-${m[2]}-${m[1]}` : undefined, reason: reason.trim() || undefined });
       toast.success(approve ? 'Certificate approved' : 'Certificate rejected'); onChanged();
     } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
-  };
+  return undefined;
+};
   return (
     <li className="py-2 space-y-1 text-xs">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -55,7 +56,7 @@ const Row: React.FC<{ c: StudentCertificate; onUpload: () => void; onOpenStudent
   );
 };
 
-export const PendingCertificatesCard: React.FC<{ onOpenStudent?: (id: string) => void }> = ({ onOpenStudent }) => {
+export const PendingCertificatesCard: React.FC<{ onOpenStudent?: ((id: string) => void) | undefined }> = ({ onOpenStudent }) => {
   const qc = useQueryClient();
   const { data = [] } = useQuery({ queryKey: ['pending-certificates'], queryFn: getPendingCertificates, retry: false });
   const [upload, setUpload] = useState<StudentCertificate | null>(null);

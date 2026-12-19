@@ -16,7 +16,7 @@ const DAYS = [
 ] as const;
 
 interface SlotTimingSettingsTabProps {
-  onConfigChange?: (config: Partial<SlotTimingConfig>) => void;
+  onConfigChange?: ((config: Partial<SlotTimingConfig>) => void) | undefined;
 }
 
 export const SlotTimingSettingsTab = ({ onConfigChange }: SlotTimingSettingsTabProps) => {

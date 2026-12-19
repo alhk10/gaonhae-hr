@@ -51,7 +51,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toISODate } from '@/utils/dateFormat';
 
 interface ProductManagementListProps {
-  onDataChange?: () => void;
+  onDataChange?: (() => void) | undefined;
 }
 
 const ProductManagementList: React.FC<ProductManagementListProps> = ({ onDataChange }) => {
@@ -593,9 +593,9 @@ const ProductManagementList: React.FC<ProductManagementListProps> = ({ onDataCha
                              </Badge>
                            ) : inventory[product.id] ? (
                              <InventoryStatusBadge
-                               status={inventory[product.id].status}
-                               quantity={inventory[product.id].available_quantity}
-                               reorderNeeded={inventory[product.id].reorder_needed}
+                               status={inventory[product.id]!.status}
+                               quantity={inventory[product.id]!.available_quantity}
+                               reorderNeeded={inventory[product.id]!.reorder_needed}
                              />
                            ) : (
                              <Badge variant="outline" className="bg-muted text-muted-foreground">

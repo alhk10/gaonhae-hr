@@ -9,19 +9,19 @@ export interface LinkedStudentInfo {
   id: string;
   name: string;
   email: string;
-  studentNumber?: string;
-  currentBelt?: string;
+  studentNumber?: string | undefined;
+  currentBelt?: string | undefined;
 }
 
 export interface SessionUserData {
   id: string;
   email: string;
   name: string;
-  employeeId?: string;
-  studentId?: string;
-  department?: string;
-  position?: string;
-  role?: string;
+  employeeId?: string | undefined;
+  studentId?: string | undefined;
+  department?: string | undefined;
+  position?: string | undefined;
+  role?: string | undefined;
 }
 
 export interface SessionResult {
@@ -59,7 +59,7 @@ export const processUserSession = async (session: Session | null): Promise<Sessi
   logger.debug('Processing user session', { email, authUserId });
 
   try {
-    const isStudentProvisioned = !!(userMetadata?.user_type === 'student' && userMetadata?.student_id);
+    const isStudentProvisioned = !!(userMetadata?.["user_type"] === 'student' && userMetadata?.["student_id"]);
 
     // Run the employee/superadmin checks for everyone — including accounts that
     // were provisioned as students — so dual-access people get both portals.
@@ -72,7 +72,7 @@ export const processUserSession = async (session: Session | null): Promise<Sessi
     let isSuperadmin = isSuperadminInitial;
     let finalUserData = userData;
     const studentData = studentDataRaw || (isStudentProvisioned
-      ? { id: userMetadata.student_id, name: userMetadata.name || email.split('@')[0], email }
+      ? { id: userMetadata["student_id"], name: userMetadata["name"] || email.split('@')[0], email }
       : null);
 
     logger.debug('Parallel auth checks complete', {
@@ -152,7 +152,7 @@ export const processUserSession = async (session: Session | null): Promise<Sessi
     if (fallbackStudents.length > 0) {
       logger.info('No employee record, but linked students found');
       return {
-        user: { id: authUserId, email, name: fallbackStudents[0].name, studentId: fallbackStudents[0].id },
+        user: { id: authUserId, email, name: fallbackStudents[0]!.name, studentId: fallbackStudents[0]!.id },
         userrole: null, userType: 'student', availableUserTypes: ['student'], userDetails: null,
         adminAccess: null, pageAccess: null, isSuperadmin: false, linkedStudents: fallbackStudents
       };
@@ -160,7 +160,7 @@ export const processUserSession = async (session: Session | null): Promise<Sessi
 
     logger.warn('No user data found, returning minimal session', { email });
     return {
-      user: { id: authUserId, email, name: email.split('@')[0] },
+      user: { id: authUserId, email, name: email.split('@')[0]! },
       userrole: 'employee', userType: 'employee', availableUserTypes: ['employee'], userDetails: null,
       adminAccess: null, pageAccess: DEFAULT_PAGE_ACCESS, isSuperadmin: false, linkedStudents: []
     };
@@ -168,7 +168,7 @@ export const processUserSession = async (session: Session | null): Promise<Sessi
   } catch (error) {
     logger.error('Session processing error', error);
     return {
-      user: { id: authUserId, email, name: email.split('@')[0] },
+      user: { id: authUserId, email, name: email.split('@')[0]! },
       userrole: 'employee', userType: 'employee', availableUserTypes: ['employee'], userDetails: null,
       adminAccess: null, pageAccess: DEFAULT_PAGE_ACCESS, isSuperadmin: false, linkedStudents: []
     };
@@ -180,13 +180,13 @@ const getStudentByAuthIdRPC = async (authUserId: string, email?: string): Promis
   try {
     const { data, error } = await supabase.rpc('get_student_by_auth_id_for_auth', {
       p_auth_user_id: authUserId,
-      p_email: email || null
+      p_email: (email || null)!
     });
     
     if (error || !data || (Array.isArray(data) && data.length === 0)) return null;
     
     const row = Array.isArray(data) ? data[0] : data;
-    return { id: row.student_id, name: row.student_name?.trim() || '', email: row.student_email || '' };
+    return { id: row!.student_id, name: row!.student_name?.trim() || '', email: row!.student_email || '' };
   } catch (error) {
     logger.error('Student RPC lookup failed', error);
     return null;

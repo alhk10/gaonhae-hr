@@ -7,7 +7,7 @@ import { EmployeeProfile } from '@/types/employee';
 interface PageAccessGuardProps {
   children: React.ReactNode;
   requiredPermission: keyof EmployeeProfile['pageAccess'] | keyof EmployeeProfile['adminAccess'];
-  fallback?: React.ReactNode;
+  fallback?: React.ReactNode | undefined;
 }
 
 const PageAccessGuard: React.FC<PageAccessGuardProps> = ({ 

@@ -19,8 +19,8 @@ interface LeaveRequest {
   status: string;
   reason: string;
   applied_date: string;
-  reviewed_by?: string;
-  reviewed_date?: string;
+  reviewed_by?: string | undefined;
+  reviewed_date?: string | undefined;
 }
 
 interface EmployeeLeaveHistoryProps {

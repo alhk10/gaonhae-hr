@@ -42,11 +42,11 @@ import type { MatchSubject } from '@/utils/submissionMatchConfidence';
 import { sortSubmissionsByAction } from '@/utils/submissionApprovalSort';
 
 interface Props {
-  branchId?: string;
+  branchId?: string | undefined;
 }
 
 /** Submitted identity used for the contradiction guard and match history. */
-const guardsSubject = (r: { first_name?: string | null; last_name?: string | null; date_of_birth?: string | null; email?: string | null; phone?: string | null } | null | undefined): MatchSubject | null =>
+const guardsSubject = (r: { first_name?: string | null | undefined; last_name?: string | null | undefined; date_of_birth?: string | null | undefined; email?: string | null | undefined; phone?: string | null | undefined } | null | undefined): MatchSubject | null =>
   r
     ? {
         name: `${r.first_name || ''} ${r.last_name || ''}`.trim(),

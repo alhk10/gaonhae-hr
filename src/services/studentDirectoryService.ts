@@ -10,8 +10,8 @@ export interface PublicStudentDirectoryRow {
   name: string;
   first_name: string | null;
   last_name: string | null;
-  display_name?: string | null;
-  certificate_name?: string | null;
+  display_name?: string | null | undefined;
+  certificate_name?: string | null | undefined;
   current_belt: string | null;
   branch_id: string | null;
   branch_name: string | null;
@@ -27,11 +27,11 @@ export interface PublicStudentDirectoryRow {
   invoice_total: number | null;
   invoice_balance: number | null;
   credit_balance: number;
-  is_employee?: boolean;
+  is_employee?: boolean | undefined;
   /** Little Gaonhae | Kids | Teens & Adults | Team Gaonhae, from attended classes (last 90 days) */
-  class_group?: string | null;
-  term_id?: string | null;
-  grading?: { ready: boolean; paid: boolean } | null;
+  class_group?: string | null | undefined;
+  term_id?: string | null | undefined;
+  grading?: { ready: boolean; paid: boolean } | null | undefined;
 }
 
 /** All-branch password only: tag/untag a student as an employee. */
@@ -45,14 +45,14 @@ export async function setStudentEmployee(studentId: string, value: boolean) {
 }
 
 export async function getPublicStudentDirectory(opts: {
-  search?: string;
-  branchId?: string;
-  status?: string;
+  search?: string | undefined;
+  branchId?: string | undefined;
+  status?: string | undefined;
 }): Promise<PublicStudentDirectoryRow[]> {
   const { data, error } = await supabase.rpc('get_public_student_directory', {
-    p_search: opts.search?.trim() || null,
-    p_branch_id: opts.branchId || null,
-    p_status: opts.status || null,
+    p_search: (opts.search?.trim() || null)!,
+    p_branch_id: (opts.branchId || null)!,
+    p_status: (opts.status || null)!,
   });
   if (error) throw error;
   return (data || []) as PublicStudentDirectoryRow[];
@@ -60,14 +60,14 @@ export async function getPublicStudentDirectory(opts: {
 
 export interface CreateStudentInput {
   firstName: string;
-  lastName?: string;
-  dateOfBirth?: string | null;
-  gender?: string | null;
-  email?: string | null;
-  phone?: string | null;
+  lastName?: string | undefined;
+  dateOfBirth?: string | null | undefined;
+  gender?: string | null | undefined;
+  email?: string | null | undefined;
+  phone?: string | null | undefined;
   branchId: string;
-  belt?: string | null;
-  status?: string;
+  belt?: string | null | undefined;
+  status?: string | undefined;
 }
 
 /** Creates a student straight away. Throws with DUPLICATE_STUDENT when a same
@@ -98,7 +98,7 @@ export interface DuplicateStudentRow {
   group_key: string;
   match_reason: 'name' | 'phone' | 'email' | 'dob_name' | 'similar_name' | 'manual';
   /** For similar names: same_dob | dob_near | same_contact | name_only */
-  detail?: string | null;
+  detail?: string | null | undefined;
   student_id: string;
   last_activity_at: string;
   student_number: string | null;
@@ -119,12 +119,12 @@ export interface DuplicateStudentRow {
 export interface PublicDuplicateGroup {
   group_key: string;
   match_reason: DuplicateStudentRow['match_reason'];
-  detail?: string | null;
+  detail?: string | null | undefined;
   students: DuplicateStudentRow[];
 }
 
 export async function findDuplicateStudentsPublic(criteria: {
-  name: boolean; phone: boolean; email: boolean; dob_name: boolean; similar_name?: boolean;
+  name: boolean; phone: boolean; email: boolean; dob_name: boolean; similar_name?: boolean | undefined;
 }): Promise<PublicDuplicateGroup[]> {
   const { data, error } = await (supabase as any).rpc('public_find_duplicate_students', {
     p_criteria: criteria,
@@ -197,21 +197,21 @@ export async function requestStudentMerge(
 }
 
 export interface StudentBasicUpdates {
-  belt?: string | null;
-  clearBelt?: boolean;
-  branchId?: string | null;
-  status?: string | null;
-  firstName?: string | null;
-  lastName?: string | null;
-  dateOfBirth?: string | null;
-  email?: string | null;
-  phone?: string | null;
-  clearEmail?: boolean;
-  clearPhone?: boolean;
-  altEmails?: string[] | null;
-  altPhones?: string[] | null;
+  belt?: string | null | undefined;
+  clearBelt?: boolean | undefined;
+  branchId?: string | null | undefined;
+  status?: string | null | undefined;
+  firstName?: string | null | undefined;
+  lastName?: string | null | undefined;
+  dateOfBirth?: string | null | undefined;
+  email?: string | null | undefined;
+  phone?: string | null | undefined;
+  clearEmail?: boolean | undefined;
+  clearPhone?: boolean | undefined;
+  altEmails?: string[] | null | undefined;
+  altPhones?: string[] | null | undefined;
   /** undefined = leave unchanged; null = clear */
-  poomDanStage?: number | null;
+  poomDanStage?: number | null | undefined;
 }
 
 export async function adminUpdateStudentBasic(
@@ -267,7 +267,7 @@ export interface PublicStudentProfileInvoicePayment {
 
 export interface PublicStudentProfileInvoice {
   id: string;
-  discount_amount?: number | null;
+  discount_amount?: number | null | undefined;
   invoice_number: string | null;
   issue_date: string | null;
   due_date: string | null;

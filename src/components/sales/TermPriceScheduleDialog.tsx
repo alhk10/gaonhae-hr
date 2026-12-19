@@ -11,7 +11,7 @@ import { useBranches } from '@/hooks/useBranches';
 import { accessPassword } from '@/utils/accessBranchScope';
 import { termLabel } from '@/utils/termPrice';
 
-interface Props { productId: string; productName: string; basePrice: number; open: boolean; onOpenChange: (o: boolean) => void; onChanged?: () => void }
+interface Props { productId: string; productName: string; basePrice: number; open: boolean; onOpenChange: (o: boolean) => void; onChanged?: (() => void) | undefined }
 
 export function TermPriceScheduleDialog({ productId, productName, basePrice, open, onOpenChange, onChanged }: Props) {
   const { branches } = useBranches();

@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import React, { useState, useEffect, useMemo } from 'react';
 import { formatDate, formatMonthShort, toISODate } from '@/utils/dateFormat';
 import {
@@ -47,14 +48,14 @@ interface PayGradingDialogProps {
     id: string;
     first_name: string;
     last_name: string;
-    branch_id?: string;
-    current_belt?: string;
-    date_of_birth?: string;
+    branch_id?: string | undefined;
+    current_belt?: string | undefined;
+    date_of_birth?: string | undefined;
   };
   gradingSlots: GradingSlot[];
-  availableTerms?: Term[];
-  previousEnrollment?: any | null;
-  readOnly?: boolean;
+  availableTerms?: Term[] | undefined;
+  previousEnrollment?: any | null | undefined;
+  readOnly?: boolean | undefined;
 }
 
 function calculateAge(dateOfBirth: string): number {
@@ -308,7 +309,7 @@ const PayGradingDialog: React.FC<PayGradingDialogProps> = ({
   // Auto-select first slot
   useEffect(() => {
     if (gradingSlots.length > 0 && !selectedSlotId) {
-      setSelectedSlotId(gradingSlots[0].id);
+      setSelectedSlotId(gradingSlots[0]!.id);
     }
   }, [gradingSlots]);
 
@@ -324,7 +325,7 @@ const PayGradingDialog: React.FC<PayGradingDialogProps> = ({
   // Auto-select first unpaid term when opt-in checked
   useEffect(() => {
     if (alsoPayTermFees && unpaidTerms.length > 0 && !selectedTermId) {
-      setSelectedTermId(unpaidTerms[0].id);
+      setSelectedTermId(unpaidTerms[0]!.id);
     }
   }, [alsoPayTermFees, unpaidTerms, selectedTermId]);
 
@@ -423,11 +424,11 @@ const PayGradingDialog: React.FC<PayGradingDialogProps> = ({
         // Use term_id filter to update only the correct term's registration
         let updateQuery = supabase
           .from('grading_registrations')
-          .update({ 
+          .update(loose({ 
             invoice_item_id: gradingInvoiceItems.id,
             grading_slot_id: selectedSlot.id,
             target_belt: nextBelt || undefined,
-          })
+          }))
           .eq('student_id', studentId)
           .eq('ready_for_grading', true)
           .is('invoice_item_id', null);
@@ -561,7 +562,7 @@ const PayGradingDialog: React.FC<PayGradingDialogProps> = ({
             {duplicateError && (
               <Card className="bg-orange-50 border-orange-200">
                 <CardContent className="p-4 flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
+                  <AlertCircle className="w-5 h-5 text-orange-600 shrink-0 mt-0.5" />
                   <p className="text-sm text-orange-800">{duplicateError}</p>
                 </CardContent>
               </Card>
@@ -685,8 +686,8 @@ const PayGradingDialog: React.FC<PayGradingDialogProps> = ({
                                 selectedSlots={selectedClassSlots}
                                 onSlotsChange={setSelectedClassSlots}
                                 term={selectedTerm}
-                                lessonsPerWeek={selectedProduct?.lessons_per_week}
-                                allowedClassTypes={selectedProduct?.allowed_class_types}
+                                lessonsPerWeek={selectedProduct?.lessons_per_week!}
+                                allowedClassTypes={selectedProduct?.allowed_class_types!}
                               />
                             </div>
                           )}

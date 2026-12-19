@@ -6,7 +6,7 @@ import { LogIn, AlertCircle } from 'lucide-react';
 
 interface LoggedOutPageProps {
   onLoginClick: () => void;
-  hasError?: boolean;
+  hasError?: boolean | undefined;
 }
 
 const LoggedOutPage: React.FC<LoggedOutPageProps> = ({ onLoginClick, hasError = false }) => {

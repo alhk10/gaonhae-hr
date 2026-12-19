@@ -21,9 +21,9 @@ export interface VariantType {
 }
 
 export interface ProductVariants {
-  sizes?: string[];
-  colors?: string[];
-  competitions?: string[];
+  sizes?: string[] | undefined;
+  colors?: string[] | undefined;
+  competitions?: string[] | undefined;
 }
 
 /**
@@ -47,7 +47,7 @@ export const getVariantTypes = async (): Promise<VariantType[]> => {
       let presets: VariantPreset[] = [];
       if (Array.isArray(vt.presets)) {
         presets = vt.presets.map((p: unknown) => {
-          const preset = p as { name?: string; options?: string[] };
+          const preset = p as { name?: string | undefined; options?: string[] | undefined };
           return {
             name: preset.name || '',
             options: Array.isArray(preset.options) ? preset.options : []
@@ -92,7 +92,7 @@ export const getVariantTypeByCode = async (code: string): Promise<VariantType | 
     let presets: VariantPreset[] = [];
     if (Array.isArray(data.presets)) {
       presets = data.presets.map((p: unknown) => {
-        const preset = p as { name?: string; options?: string[] };
+        const preset = p as { name?: string | undefined; options?: string[] | undefined };
         return {
           name: preset.name || '',
           options: Array.isArray(preset.options) ? preset.options : []

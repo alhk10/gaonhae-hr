@@ -22,10 +22,10 @@ import { relationshipOptions, trainingGoalOptions } from '@/constants/formOption
 import { toISODate } from '@/utils/dateFormat';
 
 interface AddStudentDialogProps {
-  trigger?: React.ReactNode;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  onStudentAdded?: () => void;
+  trigger?: React.ReactNode | undefined;
+  open?: boolean | undefined;
+  onOpenChange?: ((open: boolean) => void) | undefined;
+  onStudentAdded?: (() => void) | undefined;
 }
 
 const AddStudentDialog: React.FC<AddStudentDialogProps> = ({

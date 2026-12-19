@@ -13,7 +13,7 @@ import { generateAiImage } from '@/services/social/aiService';
 
 interface Props {
   branch: string;
-  defaultPrompt?: string;
+  defaultPrompt?: string | undefined;
   onGenerated: (img: { url: string; path: string; mime: string }) => void;
 }
 
@@ -35,7 +35,7 @@ const AiImageGenerator = ({ branch, defaultPrompt, onGenerated }: Props) => {
   }, [defaultPrompt]);
 
   useEffect(() => {
-    if (!caricatureId && caricatures.length) setCaricatureId(caricatures[0].id);
+    if (!caricatureId && caricatures.length) setCaricatureId(caricatures[0]!.id);
   }, [caricatures, caricatureId]);
 
   const selected = useMemo(

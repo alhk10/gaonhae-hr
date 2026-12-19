@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -44,7 +45,7 @@ const AdminAccessManager: React.FC<AdminAccessManagerProps> = ({
       ...adminAccess,
       [permissionKey]: checked
     };
-    onAdminAccessChange(updatedPermissions);
+    onAdminAccessChange(loose(updatedPermissions));
   };
 
   const handlePagePermissionChange = (permissionKey: string, checked: boolean) => {
@@ -52,7 +53,7 @@ const AdminAccessManager: React.FC<AdminAccessManagerProps> = ({
       ...pageAccess,
       [permissionKey]: checked
     };
-    onPageAccessChange(updatedPermissions);
+    onPageAccessChange(loose(updatedPermissions));
   };
 
   return (

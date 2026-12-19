@@ -107,7 +107,7 @@ const PasswordChangeModal: React.FC = () => {
         <div className="space-y-4">
           <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
             <div className="flex items-start space-x-3">
-              <AlertTriangle className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
+              <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
               <div className="text-sm">
                 <p className="font-medium text-amber-800">Password Requirements:</p>
                 <ul className="mt-1 text-amber-700 space-y-1">

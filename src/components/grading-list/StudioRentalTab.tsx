@@ -23,8 +23,8 @@ import {
 } from '@/services/studioRentalService';
 
 interface Props {
-  branchFilter?: string;
-  lockedBranchId?: string;
+  branchFilter?: string | undefined;
+  lockedBranchId?: string | undefined;
   canEdit: boolean;
   isAllBranch: boolean;
 }

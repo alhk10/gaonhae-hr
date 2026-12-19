@@ -1,16 +1,16 @@
 
 // Utility functions for employee leave eligibility
-export const isEligibleForLeave = (employee: { type: string; position?: string }): boolean => {
+export const isEligibleForLeave = (employee: { type: string; position?: string | undefined }): boolean => {
   // Only Full-Time employees are eligible, excluding Senior Partners
   return employee.type === 'Full-Time' && employee.position !== 'Senior Partner';
 };
 
-export const isEligibleForMondayHolidayBonus = (employee: { type: string; position?: string }): boolean => {
+export const isEligibleForMondayHolidayBonus = (employee: { type: string; position?: string | undefined }): boolean => {
   // Same eligibility as regular leave
   return isEligibleForLeave(employee);
 };
 
-export const getEmployeeEligibilityMessage = (employee: { type: string; position?: string }): string => {
+export const getEmployeeEligibilityMessage = (employee: { type: string; position?: string | undefined }): string => {
   if (employee.position === 'Senior Partner') {
     return 'Senior Partners have flexible leave arrangements and do not need to apply through the system.';
   }

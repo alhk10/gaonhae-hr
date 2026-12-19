@@ -6,12 +6,12 @@ import { Input } from '@/components/ui/input';
 import { Plus, Trash2, Loader2 } from 'lucide-react';
 import { formatCurrency } from '@/utils/currencyUtils';
 
-export interface PayItem { name: string; amount: number; type?: string }
+export interface PayItem { name: string; amount: number; type?: string | undefined }
 
 interface Props {
   items: PayItem[];
   tone: 'positive' | 'negative';
-  disabled?: boolean;
+  disabled?: boolean | undefined;
   label: string;
   onSave: (items: PayItem[]) => Promise<void>;
 }

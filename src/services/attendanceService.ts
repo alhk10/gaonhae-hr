@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import { getAttendanceSettingByBranch, isLateArrival, calculateExpectedHours } from './attendanceSettingsService';
 import { getAllSlotBookings } from './slotBookingService';
@@ -13,17 +14,17 @@ export interface AttendanceRecord {
   checkOut: string | null;
   status: string;
   hoursWorked: number | null;
-  location?: string;
-  clockInLocation?: string;
-  clockOutLocation?: string;
+  location?: string | undefined;
+  clockInLocation?: string | undefined;
+  clockOutLocation?: string | undefined;
 }
 
 export interface ClockInOutRecord {
   employeeId: string;
   status: 'clocked-in' | 'clocked-out';
-  clockIn?: string;
-  clockOut?: string;
-  location?: string;
+  clockIn?: string | undefined;
+  clockOut?: string | undefined;
+  location?: string | undefined;
 }
 
 export const getAttendanceRecords = async (): Promise<AttendanceRecord[]> => {
@@ -42,7 +43,7 @@ export const getAttendanceRecords = async (): Promise<AttendanceRecord[]> => {
     throw error;
   }
 
-  return records.map(record => ({
+  return loose(records.map(record => ({
     id: record.id,
     employeeId: record.employee_id,
     employee: (record.employees as any)?.name || 'Unknown',
@@ -54,7 +55,7 @@ export const getAttendanceRecords = async (): Promise<AttendanceRecord[]> => {
     location: record.location || 'Office',
     clockInLocation: record.clock_in_location || undefined,
     clockOutLocation: record.clock_out_location || undefined
-  }));
+  })));
 };
 
 export const getEmployeeAttendanceRecords = async (employeeId: string): Promise<AttendanceRecord[]> => {
@@ -74,7 +75,7 @@ export const getEmployeeAttendanceRecords = async (employeeId: string): Promise<
     throw error;
   }
 
-  return records.map(record => ({
+  return loose(records.map(record => ({
     id: record.id,
     employeeId: record.employee_id,
     employee: (record.employees as any)?.name || 'Unknown',
@@ -86,7 +87,7 @@ export const getEmployeeAttendanceRecords = async (employeeId: string): Promise<
     location: record.location || 'Office',
     clockInLocation: record.clock_in_location || undefined,
     clockOutLocation: record.clock_out_location || undefined
-  }));
+  })));
 };
 
 export const addAttendanceRecord = async (record: Omit<AttendanceRecord, 'id' | 'employee'>): Promise<void> => {
@@ -94,7 +95,7 @@ export const addAttendanceRecord = async (record: Omit<AttendanceRecord, 'id' | 
   
   const { error } = await supabase
     .from('attendance')
-    .insert({
+    .insert(loose({
       employee_id: record.employeeId,
       date: record.date,
       check_in: record.checkIn || null,
@@ -104,7 +105,7 @@ export const addAttendanceRecord = async (record: Omit<AttendanceRecord, 'id' | 
       location: record.location,
       clock_in_location: record.clockInLocation,
       clock_out_location: record.clockOutLocation
-    });
+    }));
 
   if (error) {
     logger.error('Error adding attendance record:', error);
@@ -117,7 +118,7 @@ export const updateAttendanceRecord = async (id: number, updates: Partial<Attend
   
   const { error } = await supabase
     .from('attendance')
-    .update({
+    .update(loose({
       employee_id: updates.employeeId,
       date: updates.date,
       check_in: updates.checkIn,
@@ -127,7 +128,7 @@ export const updateAttendanceRecord = async (id: number, updates: Partial<Attend
       location: updates.location,
       clock_in_location: updates.clockInLocation,
       clock_out_location: updates.clockOutLocation
-    })
+    }))
     .eq('id', id);
 
   if (error) {

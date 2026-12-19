@@ -6,10 +6,10 @@ import { copyToClipboard } from '@/lib/social/exportHelpers';
 
 interface Props {
   text: string;
-  label?: string;
-  size?: 'sm' | 'default';
-  variant?: 'outline' | 'default' | 'ghost' | 'secondary';
-  className?: string;
+  label?: string | undefined;
+  size?: 'sm' | 'default' | undefined;
+  variant?: 'outline' | 'default' | 'ghost' | 'secondary' | undefined;
+  className?: string | undefined;
 }
 
 const CopyButton = ({ text, label = 'Copy', size = 'sm', variant = 'outline', className }: Props) => {

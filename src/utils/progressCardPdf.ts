@@ -22,7 +22,7 @@ async function toData(url: string): Promise<string | null> {
 async function loadLogo() {
   if (logoData) return;
   const [l, t, k, b] = await Promise.all([toData(gaonhaeLogo), toData(kidThumbs), toData(kidKick), toData(kidBow)]);
-  logoData = l; art.thumbs = t; art.kick = k; art.bow = b;
+  logoData = l; art["thumbs"] = t; art["kick"] = k; art["bow"] = b;
 }
 const putArt = (doc: jsPDF, key: string, x: number, y: number, h: number, ratio: number) => {
   const d = art[key]; if (!d) return;
@@ -36,7 +36,7 @@ export const summaryName = (r: Pick<ProgressReportRow, 'name' | 'current_belt'>)
 export const summaryBelt = (r: Pick<ProgressReportRow, 'current_belt'>) =>
   (r.current_belt || '').trim() || 'No belt';
 
-export async function buildProgressReportPdf(rows: ProgressReportRow[], branchName: string, termLabel: string, opts: { cardOnly?: boolean; fileName?: string } = {}) {
+export async function buildProgressReportPdf(rows: ProgressReportRow[], branchName: string, termLabel: string, opts: { cardOnly?: boolean | undefined; fileName?: string | undefined } = {}) {
   await loadLogo();
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const W = 210, M = 14;
@@ -56,17 +56,17 @@ export async function buildProgressReportPdf(rows: ProgressReportRow[], branchNa
     const hl = cols.map((c) => doc.splitTextToSize(c.t, c.w - 2 * PAD) as string[]);
     const hh = Math.max(...hl.map((l) => l.length)) * LH + 3;
     doc.setFillColor(...BLUE); doc.rect(M, y, W - 2 * M, hh, 'F'); doc.setTextColor(255);
-    let x = M; hl.forEach((l, k) => { doc.text(l, x + PAD, y + 4.5); x += cols[k].w; });
+    let x = M; hl.forEach((l, k) => { doc.text(l, x + PAD, y + 4.5); x += cols[k]!.w; });
     y += hh; doc.setFont('helvetica', 'normal'); doc.setTextColor(30);
   };
   header();
   rows.forEach((r, i) => {
     doc.setFontSize(9);
     const vals = [String(i + 1), summaryName(r), summaryBelt(r), r.dob ? formatDate(r.dob) : '—', r.has_card === false || !r.report_date ? '-' : formatDate(r.report_date), r.grading_readiness ? READINESS_LABELS[r.grading_readiness] : '—', r.paid_date ? `${formatDate(r.paid_date)}${r.paid_amount != null ? `\n${formatBranchCurrency(Number(r.paid_amount), branchName)}` : ''}` : '—']
-      .map((v, k) => doc.splitTextToSize(v, cols[k].w - 2 * PAD) as string[]);
+      .map((v, k) => doc.splitTextToSize(v, cols[k]!.w - 2 * PAD) as string[]);
     const h = Math.max(...vals.map((l) => l.length)) * LH + 3;
     if (y + h > 280) { doc.addPage(); y = 16; header(); }
-    let x = M; vals.forEach((l, k) => { doc.text(l, x + PAD, y + 4.5); x += cols[k].w; });
+    let x = M; vals.forEach((l, k) => { doc.text(l, x + PAD, y + 4.5); x += cols[k]!.w; });
     doc.setDrawColor(220); doc.line(M, y + h, W - M, y + h);
     y += h;
   });
@@ -155,14 +155,14 @@ export async function buildProgressReportPdf(rows: ProgressReportRow[], branchNa
       doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text(s.title.toUpperCase(), bx + 3, by + 5.5);
       const rx = [bx + bw - 45, bx + bw - 28, bx + bw - 11];
       doc.setTextColor(60); doc.setFontSize(6.5);
-      (Object.keys(RATING_LABELS) as Rating[]).forEach((rt, k) => doc.text(doc.splitTextToSize(RATING_LABELS[rt], 15), rx[k], by + 13, { align: 'center' }));
+      (Object.keys(RATING_LABELS) as Rating[]).forEach((rt, k) => doc.text(doc.splitTextToSize(RATING_LABELS[rt], 15), rx[k]!, by + 13, { align: 'center' }));
       doc.setFontSize(8); doc.setFont('helvetica', 'normal'); doc.setTextColor(30);
       s.items.forEach((it, j) => {
         const iy = by + 25 + j * 10;
         doc.text(doc.splitTextToSize(it, bw - 52), bx + 3, iy);
         (Object.keys(RATING_LABELS) as Rating[]).forEach((rt, k) => {
-          doc.setDrawColor(120); doc.circle(rx[k], iy - 1, 2);
-          if (r.ratings?.[ratingKey(s.key, it)] === rt) { doc.setFillColor(...col); doc.circle(rx[k], iy - 1, 1.4, 'F'); }
+          doc.setDrawColor(120); doc.circle(rx[k]!, iy - 1, 2);
+          if (r.ratings?.[ratingKey(s.key, it)] === rt) { doc.setFillColor(...col); doc.circle(rx[k]!, iy - 1, 1.4, 'F'); }
         });
       });
     });

@@ -13,7 +13,7 @@ export const coverageRange = (weeks: StripWeek[], startWk: number | null, count:
   if (startWk == null || !weeks.length) return null;
   const sel = weeks.filter((w) => w.wk >= startWk && w.wk < startWk + Math.max(1, count));
   if (!sel.length) return null;
-  return { from: sel[0].wk, to: sel[sel.length - 1].wk, start: sel[0].wstart, end: sel[sel.length - 1].wend };
+  return { from: sel[0]!.wk, to: sel[sel.length - 1]!.wk, start: sel[0]!.wstart, end: sel[sel.length - 1]!.wend };
 };
 
 /** Month label of a date range, e.g. "Nov–Dec" (uses the Thursday of each end week). */

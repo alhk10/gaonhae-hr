@@ -1,18 +1,19 @@
+import { loose } from "@/lib/legacyTypes";
 export interface AdjustmentItem {
-  id?: string; isNew?: boolean; product_id?: string; description?: string;
-  quantity?: number; unit_price?: number; total_amount?: number; tax_amount?: number;
-  discount_type?: string; discount_value?: number; size_variant?: string; color_variant?: string;
-  remark?: string; metadata?: Record<string, any> | null;
+  id?: string | undefined; isNew?: boolean | undefined; product_id?: string | undefined; description?: string | undefined;
+  quantity?: number | undefined; unit_price?: number | undefined; total_amount?: number | undefined; tax_amount?: number | undefined;
+  discount_type?: string | undefined; discount_value?: number | undefined; size_variant?: string | undefined; color_variant?: string | undefined;
+  remark?: string | undefined; metadata?: Record<string, any> | null | undefined;
 }
 export interface AdjustmentData {
-  originalItems?: AdjustmentItem[]; editItems?: AdjustmentItem[]; originalTotal?: number;
-  originalTotals?: Record<string, number>; editTotals?: Record<string, number>;
-  note?: string; reason?: string; convertOverpaymentToCredit?: boolean; overpaymentAmount?: number;
+  originalItems?: AdjustmentItem[] | undefined; editItems?: AdjustmentItem[] | undefined; originalTotal?: number | undefined;
+  originalTotals?: Record<string, number> | undefined; editTotals?: Record<string, number> | undefined;
+  note?: string | undefined; reason?: string | undefined; convertOverpaymentToCredit?: boolean | undefined; overpaymentAmount?: number | undefined;
 }
 export interface CurrentAdjustmentInvoice {
-  id: string; subtotal?: number; tax_amount?: number; discount_amount?: number;
-  total_amount?: number; amount_paid?: number; balance_due?: number;
-  currency?: string; items?: AdjustmentItem[]; termNames?: Record<string, string>;
+  id: string; subtotal?: number | undefined; tax_amount?: number | undefined; discount_amount?: number | undefined;
+  total_amount?: number | undefined; amount_paid?: number | undefined; balance_due?: number | undefined;
+  currency?: string | undefined; items?: AdjustmentItem[] | undefined; termNames?: Record<string, string> | undefined;
 }
 export const adjustmentCents = (value: unknown): number | null =>
   value == null || value === '' || !Number.isFinite(Number(value)) ? null : Math.round((Number(value) + Number.EPSILON) * 100);
@@ -34,22 +35,22 @@ export function adjustmentRows(data: AdjustmentData) {
     const kind = !original ? 'unknown' : !old ? 'added' : adjustmentItemChanged(old, item) ? 'changed' : 'same';
     return { kind, before: old, after: item };
   });
-  for (const item of original || []) if (!kept.has(item.id)) rows.push({ kind: 'removed', before: item, after: undefined });
+  for (const item of original || []) if (!kept.has(item.id)) rows.push({ kind: 'removed', before: item, after: loose(undefined) });
   return rows;
 }
 export function adjustmentSummary(data: AdjustmentData, current?: CurrentAdjustmentInvoice) {
-  const before = adjustmentCents(data.originalTotal ?? data.originalTotals?.total);
-  const after = adjustmentCents(data.editTotals?.total);
+  const before = adjustmentCents(data.originalTotal ?? data.originalTotals?.["total"]);
+  const after = adjustmentCents(data.editTotals?.["total"]);
   const paid = adjustmentCents(current?.amount_paid);
   const projected = after !== null && paid !== null ? after - paid : null;
   const totalStale = before !== null && current && adjustmentCents(current.total_amount) !== before;
   const itemsStale = current?.items && data.originalItems && (current.items.length !== data.originalItems.length || data.originalItems.some(old => {
-    const item = current.items.find(i => i.id === old.id);
+    const item = current.items!.find(i => i.id === old.id);
     return !item || adjustmentItemChanged(old, item, true);
   }));
   return { before, after, paid, projected, delta: before === null || after === null ? null : after - before, stale: !!(totalStale || itemsStale) };
 }
 export function adjustmentRequestOrder(request: { id: string; invoice_id: string }, requests: { id: string; invoice_id: string; action_type: string; created_at: string }[]) {
   const same = requests.filter(r => r.invoice_id === request.invoice_id && r.action_type === 'adjustment').sort((a,b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
-  return same.length < 2 ? null : same[0].id === request.id ? 'Latest pending request' : 'Older pending request';
+  return same.length < 2 ? null : same[0]!.id === request.id ? 'Latest pending request' : 'Older pending request';
 }

@@ -32,9 +32,9 @@ interface ClaimWithEmployee {
   submittedDate: string;
   status: 'Pending' | 'Approved' | 'Rejected';
   description: string;
-  receipt_url?: string;
-  reviewed_by?: string;
-  reviewed_date?: string;
+  receipt_url?: string | undefined;
+  reviewed_by?: string | undefined;
+  reviewed_date?: string | undefined;
 }
 
 const ClaimsManagementContent = () => {
@@ -119,8 +119,8 @@ const ClaimsManagementContent = () => {
         .map((claim, index) => ({
           id: claim.id,
           employeeId: claim.employeeId || '',
-          employee: employeeDetails[index].name,
-          employeeName: employeeDetails[index].name,
+          employee: employeeDetails[index]!.name,
+          employeeName: employeeDetails[index]!.name,
           type: claim.type,
           amount: claim.amount,
           date: claim.date || new Date().toISOString(),
@@ -130,7 +130,7 @@ const ClaimsManagementContent = () => {
           receipt_url: claim.receipt_url || undefined,
           reviewed_by: undefined,
           reviewed_date: undefined,
-          _resignDate: employeeDetails[index].resignDate
+          _resignDate: employeeDetails[index]!.resignDate
         }))
         .filter(claim => !(claim as any)._resignDate)
         .map(({ ...claim }) => {

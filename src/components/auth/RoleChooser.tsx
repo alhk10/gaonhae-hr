@@ -5,12 +5,12 @@ import { Briefcase, GraduationCap, Building2 } from 'lucide-react';
 import { UserType } from '@/types/auth';
 
 interface RoleChooserProps {
-  name?: string;
-  options?: UserType[];
+  name?: string | undefined;
+  options?: UserType[] | undefined;
   onSelect: (type: UserType) => void;
 }
 
-const OPTION_META: Record<UserType, { icon: React.ComponentType<{ className?: string }>; title: string; description: string }> = {
+const OPTION_META: Record<UserType, { icon: React.ComponentType<{ className?: string | undefined }>; title: string; description: string }> = {
   employee: {
     icon: Briefcase,
     title: 'Continue as Employee',

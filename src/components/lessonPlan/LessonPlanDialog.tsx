@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -34,7 +35,7 @@ const LessonPlanDialog: React.FC<Props> = ({ open, onOpenChange, initial, onSave
   const patch = (i: number, p: Partial<LessonActivity>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...p } : x)));
   const move = (i: number, d: number) => setRows((r) => {
     const j = i + d; if (j < 0 || j >= r.length) return r;
-    const c = [...r]; [c[i], c[j]] = [c[j], c[i]]; return c;
+    const c = [...r]; [c[i], c[j]] = [c[j]!, c[i]!]; return c;
   });
   const total = rows.reduce((s, r) => s + (Number(r.duration_minutes) || 0), 0);
 
@@ -57,7 +58,8 @@ const LessonPlanDialog: React.FC<Props> = ({ open, onOpenChange, initial, onSave
       onOpenChange(false);
     } catch (e: any) { toast.error(e.message || 'Could not save plan'); }
     finally { setSaving(false); }
-  };
+  return undefined;
+};
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

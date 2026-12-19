@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Month-level payroll adjustments: part-month pro-ration, unpaid leave and
  * excess annual leave. All day maths uses calendar days of the payroll month.
@@ -8,7 +9,7 @@ const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 export const periodBounds = (period: string) => {
   const [y, m] = formatPeriodForAPI(period).split('-').map(Number);
-  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const daysInMonth = new Date(Date.UTC(loose(y), m, 0)).getUTCDate();
   const start = `${y}-${String(m).padStart(2, '0')}-01`;
   const end = `${y}-${String(m).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
   return { year: y, month: m, daysInMonth, start, end };

@@ -1,6 +1,6 @@
 export type GradingBadgeState = 'not_ready' | 'ready' | 'paid';
 
-export const gradingBadgeState = (g?: { ready?: boolean; paid?: boolean } | null): GradingBadgeState =>
+export const gradingBadgeState = (g?: { ready?: boolean | undefined; paid?: boolean | undefined } | null): GradingBadgeState =>
   g?.paid ? 'paid' : g?.ready ? 'ready' : 'not_ready';
 
 /**
@@ -8,5 +8,5 @@ export const gradingBadgeState = (g?: { ready?: boolean; paid?: boolean } | null
  * and the term is paid enough (50% of weeks, or any weeks for late joiners).
  */
 export const helloShowsGrading = (
-  g?: { ready?: boolean; paid?: boolean; term_eligible?: boolean } | null,
+  g?: { ready?: boolean | undefined; paid?: boolean | undefined; term_eligible?: boolean | undefined } | null,
 ): boolean => gradingBadgeState(g) === 'ready' && g?.term_eligible !== false;

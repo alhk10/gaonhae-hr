@@ -13,7 +13,7 @@ import { listPosts } from '@/services/social/postService';
 import { PLATFORMS, type Platform } from '@/lib/social/platforms';
 
 interface MetricRow {
-  id?: string;
+  id?: string | undefined;
   post_id: string;
   platform: Platform;
   likes: number;
@@ -21,7 +21,7 @@ interface MetricRow {
   views: number;
   shares: number;
   saves: number;
-  notes?: string | null;
+  notes?: string | null | undefined;
 }
 
 const Analytics = () => {
@@ -152,7 +152,7 @@ const MetricEditor = ({
 }: {
   postId: string;
   platform: Platform;
-  existing?: MetricRow;
+  existing?: MetricRow | undefined;
   onSaved: () => void;
 }) => {
   const [form, setForm] = useState<MetricRow>(existing ?? {

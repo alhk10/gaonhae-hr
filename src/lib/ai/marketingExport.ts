@@ -53,9 +53,9 @@ export async function assetToDataUrl(src: string): Promise<string> {
 
 export interface ComposeOptions {
   /** Skip pasting the QR (it is already blended into the artwork). */
-  skipQr?: boolean;
+  skipQr?: boolean | undefined;
   /** Skip pasting the logo (it is already blended into the artwork). */
-  skipLogo?: boolean;
+  skipLogo?: boolean | undefined;
 }
 
 /** Composites artwork + QR + logo onto a canvas and returns a PNG data URL. */

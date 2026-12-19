@@ -25,9 +25,9 @@ export interface CasualPayrollResult {
     date: string;
     branchName: string;
     pay: number;
-    checkIn?: string | null;
-    checkOut?: string | null;
-    hoursWorked?: number | null;
+    checkIn?: string | null | undefined;
+    checkOut?: string | null | undefined;
+    hoursWorked?: number | null | undefined;
   }>;
   warnings: string[];
   errors: string[];

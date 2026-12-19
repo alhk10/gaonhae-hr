@@ -26,8 +26,8 @@ interface ViewEditPaymentDialogProps {
   paymentId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onPaymentUpdated?: () => void;
-  initialMode?: 'view' | 'edit';
+  onPaymentUpdated?: (() => void) | undefined;
+  initialMode?: 'view' | 'edit' | undefined;
 }
 
 const ViewEditPaymentDialog: React.FC<ViewEditPaymentDialogProps> = ({

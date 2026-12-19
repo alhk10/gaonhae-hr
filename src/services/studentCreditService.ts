@@ -346,7 +346,7 @@ export interface CreditLedgerRow extends StudentCredit {
   reversible: boolean;
 }
 
-export const isCreditReversible = (row: { type: string; reference_id: string | null; amount?: number }, reversedIds: Set<string>, id: string, invoiceCancelled = false) =>
+export const isCreditReversible = (row: { type: string; reference_id: string | null; amount?: number | undefined }, reversedIds: Set<string>, id: string, invoiceCancelled = false) =>
   !reversedIds.has(id) && !(row.reference_id || '').startsWith('reversal:') &&
   !['credit_hold', 'credit_hold_released', 'refund_pending'].includes(row.type) &&
   !(invoiceCancelled && Number(row.amount ?? 0) > 0);
@@ -385,7 +385,7 @@ export const getCreditLedger = async (studentId?: string): Promise<CreditLedgerR
   }
   const refIds = Array.from(new Set(all.map(c => c.reference_id?.match(UUID_RE)?.[0]).filter(Boolean) as string[]));
   const studentIds = Array.from(new Set(all.map(c => c.student_id)));
-  const invMap = new Map<string, { id: string; invoice_number: string; status?: string }>();
+  const invMap = new Map<string, { id: string; invoice_number: string; status?: string | undefined }>();
   const nameMap = new Map<string, string>();
   for (let i = 0; i < refIds.length; i += 200) {
     const chunk = refIds.slice(i, i + 200);

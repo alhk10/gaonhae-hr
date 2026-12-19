@@ -125,8 +125,8 @@ export const calculateTotalDiscount = (
   items: Array<{
     quantity: number;
     unit_price: number;
-    discount_type?: 'percentage' | 'amount';
-    discount_value?: number;
+    discount_type?: 'percentage' | 'amount' | undefined;
+    discount_value?: number | undefined;
     total: number;
   }>
 ): number => {

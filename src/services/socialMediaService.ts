@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 
 export type ContentType = 'achievement' | 'training' | 'educational' | 'promotion';
@@ -19,8 +20,8 @@ export interface BrandSettings {
   default_hashtags: string[];
   caption_style: string;
   language: string;
-  created_at?: string;
-  updated_at?: string;
+  created_at?: string | undefined;
+  updated_at?: string | undefined;
 }
 
 export interface SocialPost {
@@ -63,12 +64,12 @@ export async function listBrandSettings(): Promise<BrandSettings[]> {
 }
 
 export async function upsertBrandSettings(
-  payload: Omit<BrandSettings, 'id' | 'created_at' | 'updated_at'> & { id?: string },
+  payload: Omit<BrandSettings, 'id' | 'created_at' | 'updated_at'> & { id?: string | undefined },
 ): Promise<BrandSettings> {
   const conflictTarget = 'branch_id';
   const { data, error } = await supabase
     .from('brand_settings')
-    .upsert(payload, { onConflict: conflictTarget })
+    .upsert(loose(payload), { onConflict: conflictTarget })
     .select('*')
     .single();
   if (error) throw error;
@@ -78,8 +79,8 @@ export async function upsertBrandSettings(
 // ---------------- Social posts ----------------
 
 export async function listSocialPosts(filters?: {
-  branchId?: string;
-  status?: PostStatus | PostStatus[];
+  branchId?: string | undefined;
+  status?: PostStatus | PostStatus[] | undefined;
 }): Promise<SocialPost[]> {
   let q = supabase.from('social_posts').select('*').order('created_at', { ascending: false });
   if (filters?.branchId) q = q.eq('branch_id', filters.branchId);
@@ -162,7 +163,7 @@ export interface GeneratedCaption {
 export async function generateCaption(input: {
   branch_id: string;
   content_type: ContentType;
-  custom_notes?: string;
+  custom_notes?: string | undefined;
 }): Promise<GeneratedCaption> {
   const { data, error } = await supabase.functions.invoke('social-generate-caption', {
     body: input,
@@ -178,7 +179,7 @@ export async function generateCaption(input: {
   return data as GeneratedCaption;
 }
 
-export async function publishToInstagram(_postId: string): Promise<{ success: boolean; message?: string }> {
+export async function publishToInstagram(_postId: string): Promise<{ success: boolean; message?: string | undefined }> {
   // Auto-publishing has been removed. Use the manual export workflow under "Social Media" → "Create Post"
   // (Download media + Copy caption, then post manually).
   throw new Error(

@@ -27,10 +27,10 @@ interface BulkAttendanceDialogProps {
 interface EmployeeData {
   id: string;
   name: string;
-  display_name?: string;
+  display_name?: string | undefined;
   type: string;
-  department?: string;
-  position?: string;
+  department?: string | undefined;
+  position?: string | undefined;
 }
 
 const BulkAttendanceDialog: React.FC<BulkAttendanceDialogProps> = ({
@@ -66,7 +66,7 @@ const BulkAttendanceDialog: React.FC<BulkAttendanceDialogProps> = ({
       setBranches(branchData);
       
       if (branchData.length > 0) {
-        setSelectedBranch(branchData[0].name);
+        setSelectedBranch(branchData[0]!.name);
       }
     } catch (error) {
       console.error('BulkAttendanceDialog: Error loading branches:', error);

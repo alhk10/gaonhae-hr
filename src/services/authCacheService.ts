@@ -8,15 +8,15 @@ export interface CachedEmployeeData {
   name: string;
   email: string;
   type: string;
-  position?: string;
-  department?: string;
-  phone?: string;
-  address?: string;
-  nric?: string;
-  base_salary?: number | null;
-  hourly_rate?: number | null;
-  join_date?: string | null;
-  resign_date?: string | null;
+  position?: string | undefined;
+  department?: string | undefined;
+  phone?: string | undefined;
+  address?: string | undefined;
+  nric?: string | undefined;
+  base_salary?: number | null | undefined;
+  hourly_rate?: number | null | undefined;
+  join_date?: string | null | undefined;
+  resign_date?: string | null | undefined;
   isSuperadmin: boolean;
   cachedAt: number;
 }

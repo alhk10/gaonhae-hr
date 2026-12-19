@@ -16,8 +16,8 @@ export interface LimitedEditionProduct {
   ends_on: string | null;
   stock_limit: number | null;
   product_id: string | null;
-  sold?: number;
-  remaining?: number | null;
+  sold?: number | undefined;
+  remaining?: number | null | undefined;
 }
 
 /** Cart key for a limited edition line: le:<id>:<design>:<size>. */

@@ -7,7 +7,7 @@ import type { PayBadge } from '@/utils/paymentBadges';
 export interface InvoiceDue { student_id: string; term_invoice_date: string | null; other_unpaid_total: number | null; other_unpaid_oldest: string | null }
 
 /** Rows: student id + term being shown for that student. */
-export const useInvoiceDues = (rows: { id: string; term_id?: string | null }[]) => {
+export const useInvoiceDues = (rows: { id: string; term_id?: string | null | undefined }[]) => {
   const byTerm = new Map<string, Set<string>>();
   rows.forEach((r) => { if (!r.id) return; const k = r.term_id || ''; if (!byTerm.has(k)) byTerm.set(k, new Set()); byTerm.get(k)!.add(r.id); });
   const groups = [...byTerm.entries()].map(([t, ids]) => ({ t, ids: [...ids].sort() })).sort((a, b) => a.t.localeCompare(b.t));

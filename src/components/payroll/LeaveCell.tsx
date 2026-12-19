@@ -8,9 +8,9 @@ import { formatCurrency } from '@/utils/currencyUtils';
 import type { MonthAdjustment } from '@/services/payrollAdjustmentsService';
 
 interface Props {
-  adj?: MonthAdjustment;
+  adj?: MonthAdjustment | undefined;
   unpaidDeduction: number;
-  disabled?: boolean;
+  disabled?: boolean | undefined;
   onSave: (v: { unpaid: number | null; encashment: number | null }) => Promise<void>;
 }
 

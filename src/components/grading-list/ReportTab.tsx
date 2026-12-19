@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from '@/lib/router-compat';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, Loader2, RefreshCw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -16,7 +16,7 @@ import { REPORT_CATEGORIES, reportDateRangeValid, reportGroupTotals, reportMoney
 const accessPassword = () => { try { return sessionStorage.getItem('access_pw_v1') || ''; } catch { return ''; } };
 type Filters = { from: string; to: string; branch: string; search: string };
 async function readReport(filters: Filters, group?: string, item?: string, page = 0, signal?: AbortSignal): Promise<ReportData> {
-  const request = supabase.rpc('access_sales_report', { p_password: accessPassword(), p_from: filters.from, p_to: filters.to, p_branch: filters.branch === 'all' ? null : filters.branch, p_search: filters.search, p_group: group ?? null, p_item: item ?? null, p_page: page, p_limit: 50 });
+  const request = supabase.rpc('access_sales_report', { p_password: accessPassword(), p_from: filters.from, p_to: filters.to, p_branch: (filters.branch === 'all' ? null : filters.branch)!, p_search: filters.search, p_group: (group ?? null)!, p_item: (item ?? null)!, p_page: page, p_limit: 50 });
   const { data, error } = await (signal ? request.abortSignal(signal) : request);
   if (error) throw new Error(error.message);
   return data as unknown as ReportData;
@@ -42,7 +42,7 @@ function DetailRows({ filters, group, item }: { filters: Filters; group: string;
 function ReportItemRow({ items, filters }: { items: ReportItem[]; filters: Filters }) {
   const [open, setOpen] = useState(false);
   const first = items[0];
-  return <div className="rounded border overflow-hidden"><button type="button" aria-expanded={open} aria-label={`Invoices for ${first.item_label}`} onClick={() => setOpen(o => !o)} className="flex w-full items-start justify-between gap-2 p-2 text-left text-xs"><span className="flex min-w-0 items-start gap-1">{open ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}<span className="break-words">{first.item_label}{items.some(i => i.reviews > 0) && <span className="ml-2 text-destructive">Needs review</span>}<span className="block text-muted-foreground">{items.map(i => `${i.currency}: ${Number(i.quantity).toLocaleString('en-SG', { maximumFractionDigits: 3 })} ${first.category === 'Classes' ? 'weeks' : 'allocated units'} · ${i.invoices} invoices`).join(' / ')}</span></span></span><MoneyLines totals={reportGroupTotals(items)} /></button>{open && <DetailRows filters={filters} group={first.group_key} item={first.item_key} />}</div>;
+  return <div className="rounded border overflow-hidden"><button type="button" aria-expanded={open} aria-label={`Invoices for ${first!.item_label}`} onClick={() => setOpen(o => !o)} className="flex w-full items-start justify-between gap-2 p-2 text-left text-xs"><span className="flex min-w-0 items-start gap-1">{open ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}<span className="break-words">{first!.item_label}{items.some(i => i.reviews > 0) && <span className="ml-2 text-destructive">Needs review</span>}<span className="block text-muted-foreground">{items.map(i => `${i.currency}: ${Number(i.quantity).toLocaleString('en-SG', { maximumFractionDigits: 3 })} ${first!.category === 'Classes' ? 'weeks' : 'allocated units'} · ${i.invoices} invoices`).join(' / ')}</span></span></span><MoneyLines totals={reportGroupTotals(items)} /></button>{open && <DetailRows filters={filters} group={first!.group_key} item={first!.item_key} />}</div>;
 }
 function ReportGroup({ label, items, filters }: { label: string; items: ReportItem[]; filters: Filters }) {
   const [open, setOpen] = useState(false);

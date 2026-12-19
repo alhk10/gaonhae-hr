@@ -38,7 +38,7 @@ const BookingActions: React.FC<BookingActionsProps> = ({
           {/* Employee Verification Status */}
           {employeeVerified === false && (
             <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
-              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
+              <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
               <div className="text-sm">
                 <p className="font-medium text-red-800">Employee record not found</p>
                 <p className="text-red-700">Please contact administrator before booking slots.</p>
@@ -86,7 +86,7 @@ const BookingActions: React.FC<BookingActionsProps> = ({
           {/* Show message for non-casual employees with selected dates */}
           {isEmployee && userDetails && !isCasualEmployee && selectedDates.length > 0 && (
             <div className="flex items-center gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-              <AlertCircle className="w-5 h-5 text-blue-600 flex-shrink-0" />
+              <AlertCircle className="w-5 h-5 text-blue-600 shrink-0" />
               <div className="text-sm">
                 <p className="font-medium text-blue-800">Cannot book selected dates</p>
                 <p className="text-blue-700">Slot booking is only available for casual employees.</p>
@@ -98,7 +98,7 @@ const BookingActions: React.FC<BookingActionsProps> = ({
           {/* Show general message for non-casual employees */}
           {isEmployee && userDetails && !isCasualEmployee && selectedDates.length === 0 && (
             <div className="flex items-center gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-              <AlertCircle className="w-5 h-5 text-blue-600 flex-shrink-0" />
+              <AlertCircle className="w-5 h-5 text-blue-600 shrink-0" />
               <div className="text-sm">
                 <p className="font-medium text-blue-800">Slot booking unavailable</p>
                 <p className="text-blue-700">Slot booking is only available for casual employees.</p>

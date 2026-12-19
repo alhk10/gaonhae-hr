@@ -38,5 +38,5 @@ export const resolvePoomDanRank = (belt: string, feeName?: string | null): strin
 /** Split "1st Dan" into number, ordinal suffix and rest for a raised suffix. */
 export const splitOrdinal = (label: string): { num: string; suffix: string; rest: string } | null => {
   const m = /^(\d+)(st|nd|rd|th)\s+(.*)$/i.exec(label.trim());
-  return m ? { num: m[1], suffix: m[2].toUpperCase(), rest: m[3] } : null;
+  return m ? { num: m[1]!, suffix: m[2]!.toUpperCase(), rest: m[3]! } : null;
 };

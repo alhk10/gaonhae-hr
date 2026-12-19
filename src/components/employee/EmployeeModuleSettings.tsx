@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -116,7 +117,7 @@ const EmployeeModuleSettings: React.FC<EmployeeModuleSettingsProps> = ({
 
   const handlePermissionChange = (employeeId: string, moduleKey: string, checked: boolean) => {
     console.log('EmployeeModuleSettings: Permission change:', employeeId, moduleKey, checked);
-    setEmployeePermissions(prev => ({
+    setEmployeePermissions(prev => loose({
       ...prev,
       [employeeId]: {
         ...prev[employeeId],
@@ -221,7 +222,7 @@ const EmployeeModuleSettings: React.FC<EmployeeModuleSettingsProps> = ({
                     <div className="flex-1 min-w-0">
                       <h3 className="font-medium text-sm truncate">{employee.name}</h3>
                     </div>
-                    <Badge variant="secondary" className="text-xs ml-2 flex-shrink-0">
+                    <Badge variant="secondary" className="text-xs ml-2 shrink-0">
                       {type === 'admin' ? getAdminPermissionCount(employee.id) : getEmployeePermissionCount(employee.id)}/{modules.length}
                     </Badge>
                   </div>
@@ -315,12 +316,12 @@ const EmployeeModuleSettings: React.FC<EmployeeModuleSettingsProps> = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[95vw] max-h-[90vh] flex flex-col p-0">
-        <DialogHeader className="px-6 py-4 border-b flex-shrink-0">
+        <DialogHeader className="px-6 py-4 border-b shrink-0">
           <DialogTitle className="text-lg md:text-xl">Employee Module Settings</DialogTitle>
         </DialogHeader>
         
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          <div className="px-6 pt-4 flex-shrink-0 space-y-4">
+          <div className="px-6 pt-4 shrink-0 space-y-4">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
                 <label className="text-sm font-medium">Filter by Employee Type:</label>
@@ -350,7 +351,7 @@ const EmployeeModuleSettings: React.FC<EmployeeModuleSettingsProps> = ({
               
               <TabsContent value="admin" className="flex-1 min-h-0">
                 <Card className="h-full flex flex-col">
-                  <CardHeader className="pb-3 flex-shrink-0">
+                  <CardHeader className="pb-3 shrink-0">
                     <CardTitle className="text-sm md:text-base">Admin Module Permissions</CardTitle>
                     <p className="text-xs text-gray-600">Control access to administrative functions</p>
                   </CardHeader>
@@ -362,7 +363,7 @@ const EmployeeModuleSettings: React.FC<EmployeeModuleSettingsProps> = ({
               
               <TabsContent value="employee" className="flex-1 min-h-0">
                 <Card className="h-full flex flex-col">
-                  <CardHeader className="pb-3 flex-shrink-0">
+                  <CardHeader className="pb-3 shrink-0">
                     <CardTitle className="text-sm md:text-base">Employee Page Permissions</CardTitle>
                     <p className="text-xs text-gray-600">Control access to employee self-service pages</p>
                   </CardHeader>
@@ -374,7 +375,7 @@ const EmployeeModuleSettings: React.FC<EmployeeModuleSettingsProps> = ({
             </Tabs>
           </div>
 
-          <div className="flex flex-col sm:flex-row justify-between items-center p-6 border-t bg-white flex-shrink-0 gap-4 mt-auto">
+          <div className="flex flex-col sm:flex-row justify-between items-center p-6 border-t bg-white shrink-0 gap-4 mt-auto">
             <div className="text-sm text-gray-600 text-center sm:text-left">
               Managing permissions for {filteredEmployees.length} employees
             </div>

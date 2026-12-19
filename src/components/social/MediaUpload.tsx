@@ -6,10 +6,10 @@ import { toast } from '@/hooks/use-toast';
 
 interface Props {
   branchId: string;
-  mediaUrl?: string | null;
-  mediaType?: 'image' | 'video' | null;
+  mediaUrl?: string | null | undefined;
+  mediaType?: 'image' | 'video' | null | undefined;
   onChange: (next: { url: string | null; type: 'image' | 'video' | null }) => void;
-  disabled?: boolean;
+  disabled?: boolean | undefined;
 }
 
 export const MediaUpload: React.FC<Props> = ({ branchId, mediaUrl, mediaType, onChange, disabled }) => {

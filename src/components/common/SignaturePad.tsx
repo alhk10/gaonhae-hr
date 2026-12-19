@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 interface Props {
   value: string | null;
   onChange: (dataUrl: string | null) => void;
-  height?: number;
+  height?: number | undefined;
 }
 
 /** Reusable canvas signature pad. Emits PNG data URL. */
@@ -39,7 +39,7 @@ const SignaturePad: React.FC<Props> = ({ value, onChange, height = 140 }) => {
     const canvas = canvasRef.current!;
     const rect = canvas.getBoundingClientRect();
     if ('touches' in e) {
-      return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
+      return { x: e.touches[0]!.clientX - rect.left, y: e.touches[0]!.clientY - rect.top };
     }
     return { x: e.nativeEvent.offsetX, y: e.nativeEvent.offsetY };
   };

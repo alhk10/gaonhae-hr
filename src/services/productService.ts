@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Product Service
  * Handles all product-related database operations for the Sales Module
@@ -8,9 +9,9 @@ import { toast } from 'sonner';
 import { logger } from '@/utils/logger';
 
 export interface ProductVariants {
-  sizes?: string[];
-  colors?: string[];
-  competitions?: string[];
+  sizes?: string[] | undefined;
+  colors?: string[] | undefined;
+  competitions?: string[] | undefined;
 }
 
 // Helper to parse variants from database JSON
@@ -18,9 +19,9 @@ const parseVariants = (data: unknown): ProductVariants | undefined => {
   if (!data || typeof data !== 'object') return undefined;
   const obj = data as Record<string, unknown>;
   return {
-    sizes: Array.isArray(obj.sizes) ? obj.sizes : undefined,
-    colors: Array.isArray(obj.colors) ? obj.colors : undefined,
-    competitions: Array.isArray(obj.competitions) ? obj.competitions : undefined
+    sizes: Array.isArray(obj["sizes"]) ? obj["sizes"] : undefined,
+    colors: Array.isArray(obj["colors"]) ? obj["colors"] : undefined,
+    competitions: Array.isArray(obj["competitions"]) ? obj["competitions"] : undefined
   };
 };
 
@@ -66,43 +67,43 @@ export interface Product {
   id: string;
   name: string;
   sku: string;
-  description?: string;
-  category_id?: string;
-  category_name?: string; // Joined from product_categories
+  description?: string | undefined;
+  category_id?: string | undefined;
+  category_name?: string | undefined; // Joined from product_categories
   base_price: number;
-  tax_rate?: number;
-  available_sizes?: string[];
-  requires_size?: boolean;
+  tax_rate?: number | undefined;
+  available_sizes?: string[] | undefined;
+  requires_size?: boolean | undefined;
   // New variant fields
-  available_variants?: ProductVariants;
-  requires_color?: boolean;
-  requires_belt_rank?: boolean;
+  available_variants?: ProductVariants | undefined;
+  requires_color?: boolean | undefined;
+  requires_belt_rank?: boolean | undefined;
   // Belt level requirements
-  min_belt_level?: string;
-  max_belt_level?: string;
-  requires_belt_level?: boolean;
-  allowed_belt_levels?: string[];
+  min_belt_level?: string | undefined;
+  max_belt_level?: string | undefined;
+  requires_belt_level?: boolean | undefined;
+  allowed_belt_levels?: string[] | undefined;
   // Age requirements
-  min_age?: number | null;
-  max_age?: number | null;
-  session_count?: number;
-  validity_type?: 'months' | 'term';
-  validity_months?: number;
-  term_id?: string;
-  is_recurring?: boolean;
-  is_service?: boolean; // Service products don't track inventory
+  min_age?: number | null | undefined;
+  max_age?: number | null | undefined;
+  session_count?: number | undefined;
+  validity_type?: 'months' | 'term' | undefined;
+  validity_months?: number | undefined;
+  term_id?: string | undefined;
+  is_recurring?: boolean | undefined;
+  is_service?: boolean | undefined; // Service products don't track inventory
   // Lesson configuration
-  is_lesson?: boolean;
-  is_adhoc_lesson?: boolean;
-  lessons_per_week?: number;
-  lesson_days?: string[];
-  allowed_class_types?: string[];
+  is_lesson?: boolean | undefined;
+  is_adhoc_lesson?: boolean | undefined;
+  lessons_per_week?: number | undefined;
+  lesson_days?: string[] | undefined;
+  allowed_class_types?: string[] | undefined;
   is_active: boolean;
   metadata?: any;
   created_at: string;
   updated_at: string;
-  created_by?: string;
-  updated_by?: string;
+  created_by?: string | undefined;
+  updated_by?: string | undefined;
 }
 
 export interface ProductsResponse {
@@ -195,10 +196,10 @@ export const searchProducts = async (
     }
 
     // Transform the data
-    return (data || []).map(product => ({
+    return loose((data || []).map(product => ({
       ...product,
       category_name: product.product_categories?.name
-    }));
+    })));
   } catch (error) {
     logger.error('Error in searchProducts', error);
     throw error;
@@ -310,7 +311,7 @@ export const updateProduct = async (
     
     // Handle available_variants conversion
     if (updates.available_variants) {
-      updateData.available_variants = { ...updates.available_variants };
+      updateData["available_variants"] = { ...updates.available_variants };
     }
 
     const { data, error } = await supabase

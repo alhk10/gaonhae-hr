@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import { BELT_LEVELS } from '@/constants/beltLevels';
 
@@ -27,15 +28,15 @@ export interface ClassScheduleInput {
   start_time: string;
   end_time: string;
   class_type: string;
-  age_group?: string | null;
-  age_from?: number | null;
-  age_to?: number | null;
-  belt_levels?: string[] | null;
-  belt_range_min?: string | null;
-  belt_range_max?: string | null;
-  max_capacity?: number | null;
-  instructor_name?: string | null;
-  is_active?: boolean;
+  age_group?: string | null | undefined;
+  age_from?: number | null | undefined;
+  age_to?: number | null | undefined;
+  belt_levels?: string[] | null | undefined;
+  belt_range_min?: string | null | undefined;
+  belt_range_max?: string | null | undefined;
+  max_capacity?: number | null | undefined;
+  instructor_name?: string | null | undefined;
+  is_active?: boolean | undefined;
 }
 
 export const WEEKDAYS = [
@@ -82,7 +83,7 @@ export async function getClassSchedules(branchId?: string): Promise<ClassSchedul
     throw error;
   }
 
-  return (data || []).map(item => ({
+  return loose((data || []).map(item => ({
     id: item.id,
     branch_id: item.branch_id,
     weekday: item.weekday,
@@ -100,7 +101,7 @@ export async function getClassSchedules(branchId?: string): Promise<ClassSchedul
     is_active: item.is_active ?? true,
     created_at: item.created_at,
     updated_at: item.updated_at
-  }));
+  })));
 }
 
 export async function getClassSchedule(id: string): Promise<ClassSchedule | null> {
@@ -120,7 +121,7 @@ export async function getClassSchedule(id: string): Promise<ClassSchedule | null
   return {
     id: data.id,
     branch_id: data.branch_id,
-    weekday: data.weekday,
+    weekday: data.weekday!,
     start_time: data.start_time,
     end_time: data.end_time,
     class_type: data.class_type,
@@ -171,10 +172,10 @@ export async function createClassSchedule(input: ClassScheduleInput): Promise<st
 export async function updateClassSchedule(id: string, input: Partial<ClassScheduleInput>): Promise<void> {
   const { error } = await supabase
     .from('branch_timetables')
-    .update({
+    .update(loose({
       ...input,
       updated_at: new Date().toISOString()
-    })
+    }))
     .eq('id', id);
 
   if (error) {
@@ -203,7 +204,7 @@ export function getClassesByDay(classes: ClassSchedule[], weekday: number): Clas
 
 export function formatTime(time: string): string {
   const [hours, minutes] = time.split(':');
-  const hour = parseInt(hours, 10);
+  const hour = parseInt(hours!, 10);
   const ampm = hour >= 12 ? 'PM' : 'AM';
   const displayHour = hour % 12 || 12;
   return `${displayHour}:${minutes} ${ampm}`;

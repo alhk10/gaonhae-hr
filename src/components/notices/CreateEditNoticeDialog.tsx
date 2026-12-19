@@ -35,9 +35,9 @@ const TEXT_COLORS = [
 interface CreateEditNoticeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  notice?: Notice | null;
+  notice?: Notice | null | undefined;
   role: 'superadmin' | 'branch';
-  branchId?: string;
+  branchId?: string | undefined;
   userEmail: string;
   onSaved: () => void;
 }
@@ -336,7 +336,7 @@ const CreateEditNoticeDialog: React.FC<CreateEditNoticeDialogProps> = ({
               <div
                 ref={contentRef}
                 contentEditable
-                className="min-h-[100px] p-3 text-sm focus:outline-none"
+                className="min-h-[100px] p-3 text-sm focus:outline-hidden"
                 onInput={() => {
                   setContent(contentRef.current?.innerHTML || '');
                 }}
@@ -427,7 +427,7 @@ const CreateEditNoticeDialog: React.FC<CreateEditNoticeDialogProps> = ({
                 {!allBranches && (
                   <div className="ml-6 space-y-3 max-h-40 overflow-y-auto">
                     {sortedCountries.map((country) => {
-                      const countryBranchIds = branchesByCountry[country].map(b => b.id);
+                      const countryBranchIds = branchesByCountry[country]!.map(b => b.id);
                       const allCountrySelected = countryBranchIds.every(id => selectedBranches.includes(id));
                       const someCountrySelected = countryBranchIds.some(id => selectedBranches.includes(id)) && !allCountrySelected;
                       return (
@@ -446,7 +446,7 @@ const CreateEditNoticeDialog: React.FC<CreateEditNoticeDialogProps> = ({
                           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{country}</span>
                         </div>
                         <div className="space-y-1 ml-6">
-                          {branchesByCountry[country].map((b) => (
+                          {branchesByCountry[country]!.map((b) => (
                             <div key={b.id} className="flex items-center gap-2">
                               <Checkbox
                                 checked={selectedBranches.includes(b.id)}

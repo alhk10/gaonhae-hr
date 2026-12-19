@@ -52,7 +52,7 @@ const Box: React.FC<{ registrationId: string | null; label: string; initial: str
   );
 };
 
-interface Props { registrationId: string | null; scorecard: ScorecardRow[] | null | undefined; onSaved: () => void; extraFields?: string[]; hideBody?: boolean }
+interface Props { registrationId: string | null; scorecard: ScorecardRow[] | null | undefined; onSaved: () => void; extraFields?: string[] | undefined; hideBody?: boolean | undefined }
 
 export const PublicScorecardInline: React.FC<Props> = ({ registrationId, scorecard, onSaved, extraFields = [], hideBody = false }) => {
   const [local, setLocal] = useState<ScorecardRow[]>(scorecard || []);

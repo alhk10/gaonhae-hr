@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /** Week helpers for the /access Attendance tab. Weeks start on Monday. */
 
 export const toIsoDate = (d: Date): string =>
@@ -5,7 +6,7 @@ export const toIsoDate = (d: Date): string =>
 
 export const parseIsoDate = (iso: string): Date => {
   const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, (m || 1) - 1, d || 1);
+  return new Date(y!, (m || 1) - 1, d || 1);
 };
 
 /** Monday of the week containing `date`. */
@@ -25,19 +26,19 @@ export const addDays = (date: Date, n: number): Date => {
 /** Seven ISO dates Monday → Sunday. */
 export const weekDates = (monday: Date): string[] => Array.from({ length: 7 }, (_, i) => toIsoDate(addDays(monday, i)));
 
-interface SlotLike { id: string; weekday: number | null; start_time: string; specific_dates?: string[] | null }
+interface SlotLike { id: string; weekday: number | null; start_time: string; specific_dates?: string[] | null | undefined }
 
 /** A slot with specific dates runs only on those dates; otherwise every week on its weekday. */
-export const slotRunsOn = (s: { weekday: number | null; specific_dates?: string[] | null }, isoDate: string): boolean =>
+export const slotRunsOn = (s: { weekday: number | null; specific_dates?: string[] | null | undefined }, isoDate: string): boolean =>
   s.specific_dates && s.specific_dates.length > 0
     ? s.specific_dates.includes(isoDate)
     : s.weekday === parseIsoDate(isoDate).getDay();
 
 /** Previous session date of a slot before `isoDate` (7 days back for weekly slots). */
-export const previousSessionDate = (s: { weekday: number | null; specific_dates?: string[] | null }, isoDate: string): string | null => {
+export const previousSessionDate = (s: { weekday: number | null; specific_dates?: string[] | null | undefined }, isoDate: string): string | null => {
   if (s.specific_dates && s.specific_dates.length > 0) {
     const prev = [...s.specific_dates].filter((d) => d < isoDate).sort();
-    return prev.length ? prev[prev.length - 1] : null;
+    return prev.length ? loose(prev[prev.length - 1]) : null;
   }
   const d = parseIsoDate(isoDate); d.setDate(d.getDate() - 7);
   return toIsoDate(d);
@@ -83,14 +84,14 @@ export function classColor(name?: string | null, saved?: string | null): ClassCo
   const key = (name || '').trim().toLowerCase();
   let h = 0;
   for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
-  return CLASS_COLORS[h % CLASS_COLORS.length];
+  return loose(CLASS_COLORS[h % CLASS_COLORS.length]);
 }
 
 export const classColorVar = (c: ClassColor) => `hsl(var(--class-${c}))`;
 export const classColorTint = (c: ClassColor) => `hsl(var(--class-${c}) / 0.12)`;
 
 /** Students from last week's bookings of one timeslot that can be copied into this week's same slot. */
-export const copyCandidates = <T extends { student_id: string; status: string; student_status?: string | null }>(
+export const copyCandidates = <T extends { student_id: string; status: string; student_status?: string | null | undefined }>(
   previous: T[], currentStudentIds: string[],
 ): T[] => {
   const have = new Set(currentStudentIds);
@@ -104,7 +105,7 @@ export const copyCandidates = <T extends { student_id: string; status: string; s
   });
 };
 
-export const isUnpaidTerm = (s: { term_payment?: string | null; student_status?: string | null }) =>
+export const isUnpaidTerm = (s: { term_payment?: string | null | undefined; student_status?: string | null | undefined }) =>
   s.student_status !== 'trial' && (s.term_payment === 'unpaid' || s.term_payment === 'none');
 
 /** Day totals across all timeslots; requested bookings are reported separately. */

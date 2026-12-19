@@ -17,8 +17,8 @@ export interface EmployeeData {
   position: string;
   baseSalary: number;
   joinDate: string;
-  address?: string;
-  phone?: string;
+  address?: string | undefined;
+  phone?: string | undefined;
 }
 
 export interface LetterTemplateData {
@@ -27,18 +27,18 @@ export interface LetterTemplateData {
   type: 'student' | 'employee';
   title: string;
   body_text: string;
-  body_text_2?: string;
+  body_text_2?: string | undefined;
   closing_text: string;
-  signatory_name?: string;
-  signatory_position?: string;
-  signature_image_url?: string;
-  company_name?: string;
-  footer_text?: string;
-  addressee_name?: string;
-  address?: string;
-  contact_number?: string;
-  salutation?: string;
-  show_horizontal_line?: boolean;
+  signatory_name?: string | undefined;
+  signatory_position?: string | undefined;
+  signature_image_url?: string | undefined;
+  company_name?: string | undefined;
+  footer_text?: string | undefined;
+  addressee_name?: string | undefined;
+  address?: string | undefined;
+  contact_number?: string | undefined;
+  salutation?: string | undefined;
+  show_horizontal_line?: boolean | undefined;
 }
 
 interface LetterTemplates {
@@ -246,21 +246,21 @@ const parseLineFormatting = (line: string): ParsedLine => {
     // Determine the type of formatting
     if (match[0].startsWith('**')) {
       segments.push({
-        text: match[2],
+        text: match[2]!,
         bold: true,
         italic: false,
         underline: false,
       });
     } else if (match[0].startsWith('~~')) {
       segments.push({
-        text: match[3],
+        text: match[3]!,
         bold: false,
         italic: false,
         underline: true,
       });
     } else if (match[0].startsWith('_')) {
       segments.push({
-        text: match[4],
+        text: match[4]!,
         bold: false,
         italic: true,
         underline: false,
@@ -496,7 +496,7 @@ const renderFormattedParagraph = (
 // Calculate content height for dynamic spacing
 const calculateContentHeight = (
   doc: jsPDF,
-  sections: { content: string; lineHeight?: number }[]
+  sections: { content: string; lineHeight?: number | undefined }[]
 ): number => {
   let height = 0;
   sections.forEach(section => {

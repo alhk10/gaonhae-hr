@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 /**
  * Grading Events settings dialog — grouped by date.
  * A grading date (+ host branch) is an "event"; the individual times are slots inside it.
@@ -38,7 +39,7 @@ const ALL_BELTS: string[] = Array.from(new Set([...SG_BELT_LEVELS, ...AU_BELT_LE
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onChanged?: () => void;
+  onChanged?: (() => void) | undefined;
 }
 
 interface SlotForm {
@@ -135,7 +136,7 @@ const retitleWithBranch = (title: string, newBranchName: string, branchList: { n
   const parts = title.split(' - ');
   if (parts.length < 2) return title;
   const branchNames = new Set(branchList.map(b => b.name));
-  if (branchNames.has(parts[0])) {
+  if (branchNames.has(parts[0]!)) {
     parts[0] = newBranchName;
     return parts.join(' - ');
   }
@@ -281,7 +282,7 @@ const GradingEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange, onCh
     setForm(f => {
       const copy = { ...f.slots[idx], id: null, registration_count: 0 };
       const next = [...f.slots];
-      next.splice(idx + 1, 0, copy);
+      next.splice(idx + 1, 0, loose(copy));
       return { ...f, slots: next };
     });
     setOpenSlot(idx + 1);
@@ -289,14 +290,14 @@ const GradingEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange, onCh
 
   const removeSlot = (idx: number) => {
     const s = form.slots[idx];
-    if (s.registration_count > 0) {
-      toast.error(`Cannot remove: ${s.registration_count} registration(s) linked to this slot`);
+    if (s!.registration_count > 0) {
+      toast.error(`Cannot remove: ${s!.registration_count} registration(s) linked to this slot`);
       return;
     }
     setForm(f => ({
       ...f,
       slots: f.slots.filter((_, i) => i !== idx),
-      deletedIds: s.id ? [...f.deletedIds, s.id] : f.deletedIds,
+      deletedIds: s!.id ? [...f.deletedIds, s!.id] : f.deletedIds,
     }));
     setOpenSlot(null);
   };

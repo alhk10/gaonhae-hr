@@ -1,10 +1,10 @@
 /** Flags shown on /access Grading rows; values come from `get_public_grading_list`. */
 export interface GradingRowFlagInput {
   source: string;
-  duplicate_of?: string | null;
-  payment_pending?: boolean | null;
-  balance_due?: number | null;
-  invoice_status?: string | null;
+  duplicate_of?: string | null | undefined;
+  payment_pending?: boolean | null | undefined;
+  balance_due?: number | null | undefined;
+  invoice_status?: string | null | undefined;
 }
 
 export interface GradingRowFlags {

@@ -102,12 +102,12 @@ const SlotBookingBranchChangeDialog: React.FC<SlotBookingBranchChangeDialogProps
     const dateStr = format(day, 'yyyy-MM-dd');
     const dayBookings = bookingsByDate.get(dateStr);
     if (dayBookings && dayBookings.length === 1) {
-      setSelectedBooking(dayBookings[0]);
+      setSelectedBooking(dayBookings[0]!);
       setSelectedBranchId('');
       setReason('');
     } else if (dayBookings && dayBookings.length > 1) {
       // For multi-booking dates, select the first one; user can switch via list
-      setSelectedBooking(dayBookings[0]);
+      setSelectedBooking(dayBookings[0]!);
       setSelectedBranchId('');
       setReason('');
     } else {

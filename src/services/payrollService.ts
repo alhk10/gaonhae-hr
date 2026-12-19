@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import { getEmployeeById } from './employeeService';
 import { getEmployeeClaims } from './claimsService';
@@ -27,7 +28,7 @@ export interface PayrollRecord {
   payrollData: PayrollData;
   createdAt: string;
   updatedAt: string;
-  isLocked?: boolean;
+  isLocked?: boolean | undefined;
 }
 
 export const getEmployeePayrollData = async (employeeId: string, period?: string): Promise<PayrollData> => {
@@ -118,8 +119,8 @@ export const getEmployeePayrollData = async (employeeId: string, period?: string
         totalCPF: casualCalc.totalCPF,
         approvedClaims: approvedClaimsTotal,
       netSalary: casualCalc.netSalary,
-        allowances: allowances.map(a => ({ name: a.name, amount: Number(a.amount) })),
-        deductions: deductions.map(d => ({ name: d.name, amount: Number(d.amount) }))
+        allowances: allowances!.map(a => ({ name: a.name, amount: Number(a.amount) })),
+        deductions: deductions!.map(d => ({ name: d.name, amount: Number(d.amount) }))
       };
 
       logger.debug('Generated casual payroll data with attendance', { payrollData });
@@ -140,8 +141,8 @@ export const getEmployeePayrollData = async (employeeId: string, period?: string
       totalCPF: fullTimeCalc.totalCPF,
       approvedClaims: approvedClaimsTotal,
       netSalary: fullTimeCalc.netSalary,
-      allowances: allowances.map(a => ({ name: a.name, amount: Number(a.amount) })),
-      deductions: deductions.map(d => ({ name: d.name, amount: Number(d.amount) }))
+      allowances: allowances!.map(a => ({ name: a.name, amount: Number(a.amount) })),
+      deductions: deductions!.map(d => ({ name: d.name, amount: Number(d.amount) }))
     };
 
     logger.debug('Generated full-time payroll data', { payrollData });
@@ -161,17 +162,17 @@ export const getEmployeeAttendanceForPeriod = async (employeeId: string, period:
     if (period.includes('-')) {
       // Format: "2025-07"
       const [yearStr, monthStr] = period.split('-');
-      year = parseInt(yearStr);
-      month = parseInt(monthStr);
+      year = parseInt(yearStr!);
+      month = parseInt(monthStr!);
     } else {
       // Format: "July 2025"
       const [monthName, yearStr] = period.split(' ');
-      year = parseInt(yearStr);
+      year = parseInt(yearStr!);
       const monthNames = [
         'January', 'February', 'March', 'April', 'May', 'June',
         'July', 'August', 'September', 'October', 'November', 'December'
       ];
-      month = monthNames.indexOf(monthName) + 1;
+      month = monthNames.indexOf(monthName!) + 1;
     }
 
     if (!year || !month || month < 1 || month > 12) {
@@ -396,7 +397,7 @@ export const saveDraftPayroll = async (period: string, payrollData: any): Promis
         id: recordId,
         employee_id: null,
         month: period,
-        year: parseInt(year),
+        year: parseInt(year!),
         payroll_data: payrollData,
         status: 'draft',
         updated_at: new Date().toISOString(),
@@ -444,10 +445,10 @@ export const finalizePayroll = async (period: string, userId: string): Promise<v
   });
 };
 
-export const getPayrollStatus = async (period: string): Promise<{ status: string; finalizedBy?: string; finalizedAt?: string } | null> => {
+export const getPayrollStatus = async (period: string): Promise<{ status: string; finalizedBy?: string | undefined; finalizedAt?: string | undefined } | null> => {
   const recordId = `PERIOD_${period}`;
   
-  return withSessionRefresh(async () => {
+  return loose(withSessionRefresh(async () => {
     const { data, error } = await supabase
       .from('payroll_records')
       .select('status, finalized_by, finalized_at')
@@ -460,7 +461,7 @@ export const getPayrollStatus = async (period: string): Promise<{ status: string
     }
 
     return data;
-  });
+  }));
 };
 
 // Get payroll records for a specific period with payment status
@@ -482,7 +483,7 @@ export const getPayrollRecordsForPeriod = async (period: string): Promise<{
     const { data, error } = await supabase
       .from('payroll_records')
       .select('employee_id, salary_paid, salary_paid_at, salary_paid_by, cpf_paid, cpf_paid_at, cpf_paid_by')
-      .eq('year', parseInt(year))
+      .eq('year', parseInt(year!))
       .eq('month', period);
 
     if (error) {
@@ -546,7 +547,7 @@ export const updateSalaryPaymentStatus = async (
           id: recordId,
           employee_id: employeeId,
           month: period,
-          year: parseInt(year),
+          year: parseInt(year!),
           payroll_data: {} as any,
           salary_paid: isPaid,
           salary_paid_at: isPaid ? new Date().toISOString() : null,
@@ -618,7 +619,7 @@ export const updateCpfPaymentStatus = async (
           id: recordId,
           employee_id: employeeId,
           month: period,
-          year: parseInt(year),
+          year: parseInt(year!),
           payroll_data: {} as any,
           cpf_paid: isPaid,
           cpf_paid_at: isPaid ? new Date().toISOString() : null,
@@ -657,17 +658,17 @@ export interface SavedPayrollEmployee {
   employerCPF: number;
   netPay: number;
   // Casual-specific fields
-  hourlyRate?: number;
-  hoursWorked?: number;
-  daysWorked?: number;
-  slotBookingPay?: number;
-  slotBreakdown?: any[];
-  calculationMethod?: 'dynamic_pricing' | 'legacy_rates';
+  hourlyRate?: number | undefined;
+  hoursWorked?: number | undefined;
+  daysWorked?: number | undefined;
+  slotBookingPay?: number | undefined;
+  slotBreakdown?: any[] | undefined;
+  calculationMethod?: 'dynamic_pricing' | 'legacy_rates' | undefined;
 }
 
 export interface SavedPayrollData {
   hasData: boolean;
-  processedAt?: string;
+  processedAt?: string | undefined;
   fullTimeEmployees: SavedPayrollEmployee[];
   casualEmployees: SavedPayrollEmployee[];
 }
@@ -683,17 +684,17 @@ export const getSavedPayrollForPeriod = async (period: string): Promise<SavedPay
     if (period.includes('-')) {
       // Format: "2025-11"
       const [yearStr, monthStr] = period.split('-');
-      year = parseInt(yearStr);
-      month = monthStr.padStart(2, '0');
+      year = parseInt(yearStr!);
+      month = monthStr!.padStart(2, '0');
     } else {
       // Format: "November 2025"
       const [monthName, yearStr] = period.split(' ');
-      year = parseInt(yearStr);
+      year = parseInt(yearStr!);
       const monthNames = [
         'January', 'February', 'March', 'April', 'May', 'June',
         'July', 'August', 'September', 'October', 'November', 'December'
       ];
-      const monthIndex = monthNames.indexOf(monthName) + 1;
+      const monthIndex = monthNames.indexOf(monthName!) + 1;
       month = monthIndex.toString().padStart(2, '0');
     }
 

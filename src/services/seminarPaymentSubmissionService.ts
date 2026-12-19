@@ -10,7 +10,7 @@ export type SeminarPackageCode = string;
 export interface SeminarPackageOption {
   code: SeminarPackageCode;
   label: string;
-  description?: string | null;
+  description?: string | null | undefined;
   amount: number;
   session_dates: string[]; // ISO yyyy-MM-dd
 }
@@ -89,10 +89,10 @@ export const adminUpsertSeminarEvent = async (input: {
   require_photo: boolean;
   require_grading_card: boolean;
   multi_package_discount: boolean;
-  branch_ids?: string[];
-  belts?: string[];
+  branch_ids?: string[] | undefined;
+  belts?: string[] | undefined;
   /** 0 = no minimum */
-  min_packages?: number;
+  min_packages?: number | undefined;
 }): Promise<string> => {
   const { data, error } = await supabase.rpc('admin_upsert_seminar_event' as any, {
     p_id: input.id,
@@ -172,7 +172,7 @@ export interface PublicSeminarListRow {
   collected_at: string | null;
   matched_student_id: string | null;
   matched_invoice_id: string | null;
-  invoice_status?: string | null;
+  invoice_status?: string | null | undefined;
   invoice_number: string | null;
   reference_number: string;
   email: string | null;
@@ -211,17 +211,17 @@ export interface SubmitSeminarPaymentInput {
   package_label: string;
   session_dates: string[];
   amount: number;
-  amount_net?: number | null;
-  gst_amount?: number | null;
-  discount_amount?: number;
+  amount_net?: number | null | undefined;
+  gst_amount?: number | null | undefined;
+  discount_amount?: number | undefined;
   payment_method: 'paynow' | 'bank_transfer';
   proof_file: File;
-  passport_file?: File | null;
-  photo_file?: File | null;
-  grading_card_files?: File[];
-  indemnity_form_file?: File | null;
-  signature_data_url?: string | null;
-  client_ref?: string;
+  passport_file?: File | null | undefined;
+  photo_file?: File | null | undefined;
+  grading_card_files?: File[] | undefined;
+  indemnity_form_file?: File | null | undefined;
+  signature_data_url?: string | null | undefined;
+  client_ref?: string | undefined;
 }
 
 const withTimeout = <T,>(p: Promise<T>, ms: number, label: string): Promise<T> =>
@@ -515,7 +515,7 @@ export interface PendingSeminarSubmission {
   student_name: string;
   email: string | null;
   branch_id: string;
-  branch_name?: string | null;
+  branch_name?: string | null | undefined;
   date_of_birth: string | null;
   gender: string | null;
   current_belt: string | null;
@@ -578,12 +578,12 @@ export const getPendingSeminarSubmissionsCount = async (
 export const updateSeminarSubmissionDetails = async (
   id: string,
   patch: {
-    first_name?: string;
-    last_name?: string;
-    email?: string | null;
-    date_of_birth?: string | null;
-    current_belt?: string | null;
-    branch_id?: string;
+    first_name?: string | undefined;
+    last_name?: string | undefined;
+    email?: string | null | undefined;
+    date_of_birth?: string | null | undefined;
+    current_belt?: string | null | undefined;
+    branch_id?: string | undefined;
   },
 ): Promise<void> => {
   const clean: any = { ...patch };

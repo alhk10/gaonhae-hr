@@ -30,7 +30,7 @@ interface BranchSetupDialogProps {
   branch: Branch | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSaved?: () => void;
+  onSaved?: (() => void) | undefined;
 }
 
 export const BranchSetupDialog: React.FC<BranchSetupDialogProps> = ({

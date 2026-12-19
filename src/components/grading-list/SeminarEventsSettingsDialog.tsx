@@ -201,23 +201,23 @@ const SeminarEventsSettingsDialog: React.FC<Props> = ({ open, onOpenChange }) =>
       toast.error('Enter the date as DD/MM/YYYY');
       return;
     }
-    const iso = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    const iso = `${m[3]}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}`;
     if (Number.isNaN(new Date(iso).getTime())) {
       toast.error('That date is not valid');
       return;
     }
     const pkg = form.packages[idx];
-    if ((pkg.session_dates || []).includes(iso)) {
+    if ((pkg!.session_dates || []).includes(iso)) {
       toast.error('Date already added');
       return;
     }
-    updatePackage(idx, { session_dates: [...(pkg.session_dates || []), iso].sort() });
+    updatePackage(idx, { session_dates: [...(pkg!.session_dates || []), iso].sort() });
     setDateDrafts(d => ({ ...d, [idx]: '' }));
   };
 
   const removeSessionDate = (idx: number, iso: string) => {
     const pkg = form.packages[idx];
-    updatePackage(idx, { session_dates: (pkg.session_dates || []).filter(d => d !== iso) });
+    updatePackage(idx, { session_dates: (pkg!.session_dates || []).filter(d => d !== iso) });
   };
 
   const handleSave = async () => {

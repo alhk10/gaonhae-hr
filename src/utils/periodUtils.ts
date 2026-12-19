@@ -30,7 +30,7 @@ export function formatPeriodForAPI(period: string): string {
   
   // Convert "July 2025" to "2025-07"
   const [monthName, year] = period.split(' ');
-  const monthIndex = MONTH_NAMES.indexOf(monthName);
+  const monthIndex = MONTH_NAMES.indexOf(monthName!);
   
   if (monthIndex === -1) return period;
   
@@ -49,13 +49,13 @@ export function parsePeriod(period: string): ParsedPeriod {
   if (period.includes(' ')) {
     // "November 2025" format
     const [monthName, yearStr] = period.split(' ');
-    month = MONTH_NAMES.indexOf(monthName) + 1;
-    year = parseInt(yearStr);
+    month = MONTH_NAMES.indexOf(monthName!) + 1;
+    year = parseInt(yearStr!);
   } else {
     // "2025-11" format
     const [yearStr, monthStr] = period.split('-');
-    year = parseInt(yearStr);
-    month = parseInt(monthStr);
+    year = parseInt(yearStr!);
+    month = parseInt(monthStr!);
   }
   
   return { year, month };

@@ -9,7 +9,7 @@ import { toast } from '@/components/ui/use-toast';
 
 interface MedicalCertificateUploadProps {
   onUploadComplete: (certificateUrl: string) => void;
-  currentCertificateUrl?: string;
+  currentCertificateUrl?: string | undefined;
 }
 
 const MedicalCertificateUpload: React.FC<MedicalCertificateUploadProps> = ({

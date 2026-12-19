@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import ResponsiveLayout from '@/components/layout/ResponsiveLayout';
 import BranchDashboardView from '@/components/dashboard/BranchDashboardView';
 import PortalSwitcher from '@/components/dashboard/PortalSwitcher';

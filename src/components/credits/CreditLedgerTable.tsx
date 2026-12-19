@@ -10,10 +10,10 @@ export const creditTypeLabel = (type: string) => ({
 
 interface Props {
   rows: CreditLedgerRow[];
-  showStudent?: boolean;
-  onStudentClick?: (row: CreditLedgerRow) => void;
-  onInvoiceClick?: (row: CreditLedgerRow) => void;
-  onReverse?: (row: CreditLedgerRow) => void;
+  showStudent?: boolean | undefined;
+  onStudentClick?: ((row: CreditLedgerRow) => void) | undefined;
+  onInvoiceClick?: ((row: CreditLedgerRow) => void) | undefined;
+  onReverse?: ((row: CreditLedgerRow) => void) | undefined;
 }
 
 const money = (n: number) => `${n < 0 ? '-' : ''}$${Math.abs(n).toFixed(2)}`;

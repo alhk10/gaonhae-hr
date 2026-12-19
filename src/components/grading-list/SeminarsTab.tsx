@@ -46,13 +46,13 @@ import { tryAutoImport } from '@/utils/submissionAutoImport';
 interface Props {
   branchFilter: string;
   /** When set, the branch is fixed and the selector is disabled */
-  lockedBranch?: string;
-  canEdit?: boolean;
-  canDelete?: boolean;
+  lockedBranch?: string | undefined;
+  canEdit?: boolean | undefined;
+  canDelete?: boolean | undefined;
   /** Bump to re-apply drill filters (branch + pending only) */
-  drillNonce?: number;
-  drillPendingOnly?: boolean;
-  onRequestDelete?: (id: string, studentName: string) => void;
+  drillNonce?: number | undefined;
+  drillPendingOnly?: boolean | undefined;
+  onRequestDelete?: ((id: string, studentName: string) => void) | undefined;
 }
 
 const SeminarsTab: React.FC<Props> = ({ branchFilter, lockedBranch, canEdit, canDelete, drillNonce, drillPendingOnly, onRequestDelete }) => {
@@ -69,12 +69,12 @@ const SeminarsTab: React.FC<Props> = ({ branchFilter, lockedBranch, canEdit, can
   const [busy, setBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [refundInvoiceId, setRefundInvoiceId] = useState<string | null>(null);
-  const [preview, setPreview] = useState<{ url: string; title: string; submissionId?: string; branchId?: string } | null>(null);
+  const [preview, setPreview] = useState<{ url: string; title: string; submissionId?: string | undefined; branchId?: string | undefined } | null>(null);
   const [previewRotation, setPreviewRotation] = useState(0);
   const [reuploadBusy, setReuploadBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [profileId, setProfileId] = useState<string | null>(null);
-  const [invoiceView, setInvoiceView] = useState<{ id: string; number?: string | null } | null>(null);
+  const [invoiceView, setInvoiceView] = useState<{ id: string; number?: string | null | undefined } | null>(null);
 
   // Apply filters coming from the Summary tab drill-through
   useEffect(() => {
@@ -158,7 +158,7 @@ const SeminarsTab: React.FC<Props> = ({ branchFilter, lockedBranch, canEdit, can
 
   if (isLoading) return <div className="text-sm text-muted-foreground">Loading…</div>;
 
-  const Thumb: React.FC<{ url: string | null; title: string; submissionId?: string; branchId?: string | null }> = ({ url, title, submissionId, branchId }) => {
+  const Thumb: React.FC<{ url: string | null; title: string; submissionId?: string | undefined; branchId?: string | null | undefined }> = ({ url, title, submissionId, branchId }) => {
     if (!url) return <span className="text-xs text-muted-foreground">—</span>;
     return (
       <button

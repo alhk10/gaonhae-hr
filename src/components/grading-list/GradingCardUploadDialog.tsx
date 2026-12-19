@@ -16,11 +16,11 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   submissionId: string | null;
-  studentName?: string;
-  existingUrls?: string[];
-  pendingVerify?: boolean;
-  onUploaded?: () => void;
-  onVerifyAfter?: () => Promise<void> | void;
+  studentName?: string | undefined;
+  existingUrls?: string[] | undefined;
+  pendingVerify?: boolean | undefined;
+  onUploaded?: (() => void) | undefined;
+  onVerifyAfter?: (() => Promise<void> | void) | undefined;
 }
 
 const ACCEPT = 'image/*,application/pdf';

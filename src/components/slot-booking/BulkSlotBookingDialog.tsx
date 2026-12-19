@@ -30,7 +30,7 @@ interface BulkSlotBookingDialogProps {
   isOpen: boolean;
   onClose: () => void;
   selectedDate: Date;
-  onSuccess?: () => void;
+  onSuccess?: (() => void) | undefined;
 }
 
 interface EmployeeData {

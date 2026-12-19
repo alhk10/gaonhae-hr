@@ -26,7 +26,7 @@ import { Upload, X } from 'lucide-react';
 interface AddEditTemplateDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  template?: LetterTemplate | null;
+  template?: LetterTemplate | null | undefined;
   onSaved: () => void;
 }
 

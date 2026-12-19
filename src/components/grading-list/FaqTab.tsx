@@ -28,7 +28,7 @@ import delete2 from '@/assets/faq/delete-2.jpg';
 import pricing1 from '@/assets/faq/pricing-1.jpg';
 import pricing2 from '@/assets/faq/pricing-2.jpg';
 
-interface FaqStep { text: string; image?: string }
+interface FaqStep { text: string; image?: string | undefined }
 interface FaqGuide { id: string; title: string; steps: FaqStep[] }
 interface FaqSection { title: string; guides: FaqGuide[] }
 
@@ -184,7 +184,7 @@ export default function FaqTab() {
                         <p className="text-sm"><span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">{si + 1}</span>{s.text}</p>
                         {s.image && (
                           <button type="button" onClick={() => setZoom(s.image!)} className="block max-w-full">
-                            <img src={s.image} alt={`${g.title} – step ${si + 1}`} loading="lazy" className="max-h-80 max-w-full rounded border shadow-sm" />
+                            <img src={s.image} alt={`${g.title} – step ${si + 1}`} loading="lazy" className="max-h-80 max-w-full rounded border shadow-xs" />
                           </button>
                         )}
                       </li>

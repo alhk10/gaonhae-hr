@@ -19,7 +19,7 @@ import { setEmployeePin, hasEmployeePin } from "@/services/pinService";
 
 interface SetupPinPromptProps {
   employeeId: string | null;
-  onPinSet?: () => void;
+  onPinSet?: (() => void) | undefined;
 }
 
 export const SetupPinPrompt = ({ employeeId, onPinSet }: SetupPinPromptProps) => {

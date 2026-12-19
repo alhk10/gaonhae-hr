@@ -161,7 +161,7 @@ const BranchCasualSchedule: React.FC<BranchCasualScheduleProps> = ({ branchId })
   const employeeColorMap = new Map<string, string>();
   const uniqueEmployees = [...new Set(bookings.map(b => b.employee_id))];
   uniqueEmployees.forEach((empId, i) => {
-    employeeColorMap.set(empId, EMPLOYEE_COLORS[i % EMPLOYEE_COLORS.length]);
+    employeeColorMap.set(empId, EMPLOYEE_COLORS[i % EMPLOYEE_COLORS.length]!);
   });
 
   // Group bookings by date

@@ -40,7 +40,7 @@ interface MediaItem {
   id: string;
   file: File;
   url: string;
-  uploaded?: { path: string; assetId: string };
+  uploaded?: { path: string; assetId: string } | undefined;
 }
 
 const emptyCaption = (): PlatformCaption => ({
@@ -117,7 +117,7 @@ const CreatePost = () => {
   const togglePlatform = (p: Platform) => {
     setTargetPlatforms((ps) => {
       const next = ps.includes(p) ? ps.filter((x) => x !== p) : [...ps, p];
-      if (!next.includes(activePlatform) && next.length) setActivePlatform(next[0]);
+      if (!next.includes(activePlatform) && next.length) setActivePlatform(next[0]!);
       return next;
     });
   };

@@ -19,17 +19,17 @@ export interface EducationResource {
 
 export interface CreateEducationResourceInput {
   title: string;
-  description?: string;
-  links?: { url: string; label: string }[];
-  file_urls?: { url: string; name: string }[];
+  description?: string | undefined;
+  links?: { url: string; label: string }[] | undefined;
+  file_urls?: { url: string; name: string }[] | undefined;
 }
 
 export interface UpdateEducationResourceInput {
-  title?: string;
-  description?: string;
-  links?: { url: string; label: string }[];
-  file_urls?: { url: string; name: string }[];
-  is_active?: boolean;
+  title?: string | undefined;
+  description?: string | undefined;
+  links?: { url: string; label: string }[] | undefined;
+  file_urls?: { url: string; name: string }[] | undefined;
+  is_active?: boolean | undefined;
 }
 
 export const getEducationResources = async (activeOnly = false): Promise<EducationResource[]> => {

@@ -21,11 +21,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { formatDate } from '@/utils/dateFormat';
 
 interface StudentRegistrationApprovalsProps {
-  branchId?: string;
-  showAll?: boolean;
+  branchId?: string | undefined;
+  showAll?: boolean | undefined;
 }
 
-const EDITABLE_FIELDS: { key: string; label: string; type?: 'text' | 'select' | 'textarea' }[] = [
+const EDITABLE_FIELDS: { key: string; label: string; type?: 'text' | 'select' | 'textarea' | undefined }[] = [
   { key: 'first_name', label: 'First Name' },
   { key: 'last_name', label: 'Last Name' },
   { key: 'preferred_name', label: 'Preferred Name' },
@@ -154,7 +154,7 @@ const StudentRegistrationApprovals: React.FC<StudentRegistrationApprovalsProps> 
     if (!selectedReg) return;
     const overrides: Record<string, any> = { ...editValues };
     // Handle belt - convert 'none' to null
-    overrides.current_belt = selectedBelt === 'none' ? null : selectedBelt;
+    overrides["current_belt"] = selectedBelt === 'none' ? null : selectedBelt;
     approveMutation.mutate({ id: selectedReg.id, overrides });
   };
 
@@ -329,7 +329,7 @@ const StudentRegistrationApprovals: React.FC<StudentRegistrationApprovalsProps> 
   );
 };
 
-const DetailRow = ({ label, value }: { label: string; value?: string | null }) => {
+const DetailRow = ({ label, value }: { label: string; value?: string | null | undefined }) => {
   if (!value) return null;
   return (
     <div className="flex justify-between gap-4">

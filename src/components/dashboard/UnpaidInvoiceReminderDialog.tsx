@@ -79,7 +79,7 @@ const UnpaidInvoiceReminderDialog: React.FC<UnpaidInvoiceReminderDialogProps> = 
                       : `Issued: ${formatDate(new Date(invoice.created_at))}`}
                   </p>
                 </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
+                <div className="flex items-center gap-2 shrink-0">
                   <span className="font-semibold text-sm">${invoice.balance_due.toFixed(2)}</span>
                   <CreatePaymentDialog
                     trigger={

@@ -4,7 +4,7 @@ import { formatCurrency } from '@/utils/currencyUtils';
 import { formatDate, formatDateTime } from '@/utils/dateFormat';
 
 export default function InvoiceAdjustmentDetails({ data, current, loading, error, onRetry, order, createdAt }: {
-  data: AdjustmentData; current?: CurrentAdjustmentInvoice; loading?: boolean; error?: boolean; onRetry?: () => void; order?: string | null; createdAt: string;
+  data: AdjustmentData; current?: CurrentAdjustmentInvoice | undefined; loading?: boolean | undefined; error?: boolean | undefined; onRetry?: (() => void) | undefined; order?: string | null | undefined; createdAt: string;
 }) {
   const currency = current?.currency;
   const money = (cents: number | null) => cents === null ? 'Not recorded' : currency ? formatCurrency(cents / 100, currency) : `${(cents / 100).toFixed(2)} (currency unavailable)`;
@@ -18,11 +18,11 @@ export default function InvoiceAdjustmentDetails({ data, current, loading, error
     <div>{item.quantity ?? 'Not recorded'} × {amount(item.unit_price)} = <b>{amount(item.total_amount)}</b></div>
     {item.tax_amount != null && <div>GST: {amount(item.tax_amount)}</div>}
     {item.discount_value != null && <div>Discount: {item.discount_type === 'percentage' ? `${item.discount_value}%` : amount(item.discount_value)}</div>}
-    {item.metadata?.discount_kind && <div>Discount type: {item.metadata.discount_kind}</div>}
+    {item.metadata?.["discount_kind"] && <div>Discount type: {item.metadata["discount_kind"]}</div>}
     {(item.size_variant || item.color_variant) && <div>Variant: {[item.size_variant, item.color_variant].filter(Boolean).join(' / ')}</div>}
-    {item.metadata?.term_id && <div>Term: {current?.termNames?.[item.metadata.term_id] || 'Name unavailable'}</div>}
-    {(item.metadata?.coverage_start || item.metadata?.coverage_end) && <div>Coverage: {formatDate(item.metadata.coverage_start)} – {formatDate(item.metadata.coverage_end)}</div>}
-    {item.metadata?.coverage_weeks && <div>Covered weeks: {item.metadata.coverage_weeks.join(', ')}</div>}
+    {item.metadata?.["term_id"] && <div>Term: {current?.termNames?.[item.metadata["term_id"]] || 'Name unavailable'}</div>}
+    {(item.metadata?.["coverage_start"] || item.metadata?.["coverage_end"]) && <div>Coverage: {formatDate(item.metadata["coverage_start"])} – {formatDate(item.metadata["coverage_end"])}</div>}
+    {item.metadata?.["coverage_weeks"] && <div>Covered weeks: {item.metadata["coverage_weeks"].join(', ')}</div>}
     {item.remark && <div>Remark: {item.remark}</div>}
   </div>;
   const itemRows = (list: typeof rows) => list.map((r, i) => <div key={i} className="border-t p-2">
@@ -30,12 +30,12 @@ export default function InvoiceAdjustmentDetails({ data, current, loading, error
     <div className="grid grid-cols-2 gap-3"><div>{itemView(r.before)}</div><div>{itemView(r.after)}</div></div>
   </div>);
   const totals = [
-    ['Subtotal', data.originalTotals?.subtotal, data.editTotals?.subtotal, current?.subtotal],
-    ['Discount', data.originalTotals?.discount, data.editTotals?.discount, current?.discount_amount],
-    ['GST', data.originalTotals?.tax, data.editTotals?.tax, current?.tax_amount],
-    ['Invoice total', data.originalTotal ?? data.originalTotals?.total, data.editTotals?.total, current?.total_amount],
-    ['Amount paid', data.originalTotals?.paid, undefined, current?.amount_paid],
-    ['Balance due', data.originalTotals?.balanceDue, data.editTotals?.balanceDue, current?.balance_due],
+    ['Subtotal', data.originalTotals?.["subtotal"], data.editTotals?.["subtotal"], current?.subtotal],
+    ['Discount', data.originalTotals?.["discount"], data.editTotals?.["discount"], current?.discount_amount],
+    ['GST', data.originalTotals?.["tax"], data.editTotals?.["tax"], current?.tax_amount],
+    ['Invoice total', data.originalTotal ?? data.originalTotals?.["total"], data.editTotals?.["total"], current?.total_amount],
+    ['Amount paid', data.originalTotals?.["paid"], undefined, current?.amount_paid],
+    ['Balance due', data.originalTotals?.["balanceDue"], data.editTotals?.["balanceDue"], current?.balance_due],
   ];
   return <section aria-label="Adjustment details" className="mt-2 rounded border text-xs font-normal min-w-0">
     <div className="p-2 space-y-1">

@@ -21,7 +21,7 @@ const sgd = (n: number) => `S$${Number(n).toFixed(2)}`;
 interface Candidate { payment_id: string; invoice_number: string; student_name: string; branch_id: string; amount: number; payment_date: string; proof_ref: string | null; ref_match: boolean; name_match: boolean; shortage: boolean; exact_amount: boolean; payer_known: boolean }
 interface Linked { payment_id: string; invoice_number: string; amount: number; student_name: string }
 interface Payer { id: string; payer_name: string; student_name: string; created_by: string | null; created_at: string }
-interface Txn { id: string; txn_ref: string; amount: number; received_at: string; payer_name: string; method: string; account_last4: string; status: 'matched' | 'unmatched' | 'review' | 'partial'; allocated?: number; status_reason: string | null; matched_by: string | null; matched_at: string | null; linked: Linked[] | null; candidates: Candidate[] | null; external_candidates?: ExtCandidate[] | null }
+interface Txn { id: string; txn_ref: string; amount: number; received_at: string; payer_name: string; method: string; account_last4: string; status: 'matched' | 'unmatched' | 'review' | 'partial'; allocated?: number | undefined; status_reason: string | null; matched_by: string | null; matched_at: string | null; linked: Linked[] | null; candidates: Candidate[] | null; external_candidates?: ExtCandidate[] | null | undefined }
 interface ExtCandidate { invoice_id: string; invoice_number: string; customer_name: string; balance_due: number; issue_date: string; ref_match: boolean; name_match: boolean; payer_known: boolean }
 
 const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = { matched: 'default', review: 'secondary', unmatched: 'outline', partial: 'secondary' };
@@ -50,7 +50,7 @@ const BankReconciliation: React.FC = () => {
       const { data, error } = await rpc('access_bank_transactions', { p_password: accessPw(), p_status: status === 'all' || status === 'open' ? null : status });
       if (error) throw error;
       const rows = (data?.rows ?? []) as Txn[];
-      return { sync: data?.sync as { last_synced_at?: string; last_error?: string } | null, rows: status === 'open' ? rows.filter((r) => r.status !== 'matched') : rows };
+      return { sync: data?.sync as { last_synced_at?: string | undefined; last_error?: string | undefined } | null, rows: status === 'open' ? rows.filter((r) => r.status !== 'matched') : rows };
     },
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ['bank-txns'] });

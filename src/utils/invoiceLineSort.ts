@@ -41,7 +41,7 @@ export function compareInvoiceLines(a?: string | null, b?: string | null): numbe
 }
 
 /** Returns a new array in display order; never mutates the input. */
-export function sortInvoiceLines<T extends { description?: string | null }>(items: T[]): T[] {
+export function sortInvoiceLines<T extends { description?: string | null | undefined }>(items: T[]): T[] {
   const sorted = items.map((it, i) => ({ it, i }))
     .sort((x, y) => compareInvoiceLines(x.it.description, y.it.description) || x.i - y.i)
     .map(x => x.it);

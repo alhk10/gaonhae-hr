@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -17,13 +17,13 @@ import { formatDate } from '@/utils/dateFormat';
 interface PayrollPeriodSelectorProps {
   selectedPeriod: string;
   onPeriodChange: (period: string) => void;
-  isLoading?: boolean;
+  isLoading?: boolean | undefined;
 }
 
 interface PayrollStatus {
   status: string;
-  finalizedBy?: string;
-  finalizedAt?: string;
+  finalizedBy?: string | undefined;
+  finalizedAt?: string | undefined;
 }
 
 const PayrollPeriodSelector: React.FC<PayrollPeriodSelectorProps> = ({
@@ -80,14 +80,14 @@ const PayrollPeriodSelector: React.FC<PayrollPeriodSelectorProps> = ({
   // Convert period to YYYY-MM format for API calls
   const formatPeriodForAPI = (period: string): string => {
     const [monthName, year] = period.split(' ');
-    const monthIndex = months.indexOf(monthName) + 1;
+    const monthIndex = months.indexOf(monthName!) + 1;
     return `${year}-${monthIndex.toString().padStart(2, '0')}`;
   };
 
   // Parse selected period
   const [selectedMonthName, selectedYearStr] = selectedPeriod.split(' ');
-  const selectedMonthIndex = months.indexOf(selectedMonthName);
-  const selectedYear = parseInt(selectedYearStr);
+  const selectedMonthIndex = months.indexOf(selectedMonthName!);
+  const selectedYear = parseInt(selectedYearStr!);
 
   const loadAvailablePeriodsAndStats = async () => {
     setIsLoadingPeriods(true);
@@ -111,9 +111,9 @@ const PayrollPeriodSelector: React.FC<PayrollPeriodSelectorProps> = ({
       const periods = Array.from(periodMap.keys()).sort((a, b) => {
         const [monthA, yearA] = a.split(' ');
         const [monthB, yearB] = b.split(' ');
-        const yearDiff = parseInt(yearB) - parseInt(yearA);
+        const yearDiff = parseInt(yearB!) - parseInt(yearA!);
         if (yearDiff !== 0) return yearDiff;
-        return months.indexOf(monthB) - months.indexOf(monthA);
+        return months.indexOf(monthB!) - months.indexOf(monthA!);
       });
 
       const stats: Record<string, { count: number; total: number }> = {};

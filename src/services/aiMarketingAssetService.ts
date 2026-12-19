@@ -3,8 +3,8 @@ import { createParser } from 'eventsource-parser';
 import { flushSync } from 'react-dom';
 import type { AssetFormat } from '@/lib/ai/gaonhaeBrandPrompt';
 
-const FN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-marketing-asset`;
-const ANON = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+const FN_URL = `${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1/ai-marketing-asset`;
+const ANON = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string;
 const BUCKET = 'payment-proofs';
 const FOLDER = 'marketing-assets';
 
@@ -68,7 +68,7 @@ export async function generateCopy(
 
 export interface ReferenceImage {
   dataUrl: string;
-  note?: string;
+  note?: string | undefined;
 }
 
 export interface BrandAsset {
@@ -77,12 +77,12 @@ export interface BrandAsset {
 }
 
 export interface ImageGenOptions {
-  model?: string;
-  baseImage?: string | null;
-  references?: ReferenceImage[];
-  brandAssets?: BrandAsset[];
-  widthCm?: number;
-  heightCm?: number;
+  model?: string | undefined;
+  baseImage?: string | null | undefined;
+  references?: ReferenceImage[] | undefined;
+  brandAssets?: BrandAsset[] | undefined;
+  widthCm?: number | undefined;
+  heightCm?: number | undefined;
 }
 
 /** Streams the image; onFrame is called for every partial and the final frame. */
@@ -201,9 +201,9 @@ export async function saveAsset(input: {
   inputs: any;
   copy: any;
   qr_choice: string | null;
-  logo_choice?: string | null;
-  model?: string | null;
-  reference_paths?: string[] | null;
+  logo_choice?: string | null | undefined;
+  model?: string | null | undefined;
+  reference_paths?: string[] | null | undefined;
   image_path: string | null;
 }): Promise<MarketingAssetRow> {
   const { data, error } = await (supabase as any)

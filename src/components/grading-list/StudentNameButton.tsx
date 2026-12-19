@@ -6,10 +6,10 @@
 import React from 'react';
 
 interface Props {
-  name?: string | null;
-  studentId?: string | null;
+  name?: string | null | undefined;
+  studentId?: string | null | undefined;
   onOpen: (studentId: string) => void;
-  className?: string;
+  className?: string | undefined;
 }
 
 export const StudentNameButton: React.FC<Props> = ({ name, studentId, onOpen, className }) => {

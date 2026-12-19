@@ -851,8 +851,8 @@ function DevicesTab() {
                 <QRCodeSVG
                   value={JSON.stringify({
                     v: 1,
-                    url: import.meta.env.VITE_SUPABASE_URL,
-                    anon: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+                    url: import.meta.env["VITE_SUPABASE_URL"],
+                    anon: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
                     token: issued,
                     delay,
                   })}

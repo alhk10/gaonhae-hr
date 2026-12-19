@@ -50,9 +50,9 @@ import { SignedImage } from '@/components/common/SignedMedia';
 import { calculateAgeDecimal } from '@/utils/birthDate';
 
 interface StudentDashboardProps {
-  studentId?: string;
-  isSimulated?: boolean;
-  readOnly?: boolean;
+  studentId?: string | undefined;
+  isSimulated?: boolean | undefined;
+  readOnly?: boolean | undefined;
 }
 
 const StudentDashboard: React.FC<StudentDashboardProps> = ({ studentId: propStudentId, isSimulated = false, readOnly = false }) => {
@@ -607,7 +607,7 @@ const StudentDashboard: React.FC<StudentDashboardProps> = ({ studentId: propStud
       const gradingSlotIds: string[] = [];
       
       items?.forEach(item => {
-        const metadata = item.metadata as { term_id?: string; grading_slot_id?: string } | null;
+        const metadata = item.metadata as { term_id?: string | undefined; grading_slot_id?: string | undefined } | null;
         if (metadata?.term_id) termIds.push(metadata.term_id);
         if (metadata?.grading_slot_id) gradingSlotIds.push(metadata.grading_slot_id);
       });
@@ -688,23 +688,23 @@ const StudentDashboard: React.FC<StudentDashboardProps> = ({ studentId: propStud
           email: student.email,
         } : undefined,
         items: items?.map((item): InvoiceItem => {
-          const metadata = item.metadata as { term_id?: string; grading_slot_id?: string } | null;
+          const metadata = item.metadata as { term_id?: string | undefined; grading_slot_id?: string | undefined } | null;
           let term_info: string | undefined;
           let grading_info: string | undefined;
 
           // Build term info string
           if (metadata?.term_id && termMap[metadata.term_id]) {
             const term = termMap[metadata.term_id];
-            term_info = `${term.name} (${formatShortDate(term.start_date)} - ${formatShortDate(term.end_date)})`;
+            term_info = `${term!.name} (${formatShortDate(term!.start_date)} - ${formatShortDate(term!.end_date)})`;
           }
 
           // Build grading info string
           if (metadata?.grading_slot_id && gradingMap[metadata.grading_slot_id]) {
             const slot = gradingMap[metadata.grading_slot_id];
-            const timeStr = formatTime(slot.start_time);
+            const timeStr = formatTime(slot!.start_time);
             grading_info = timeStr 
-              ? `${formatFullDate(slot.grading_date)} at ${timeStr}`
-              : formatFullDate(slot.grading_date);
+              ? `${formatFullDate(slot!.grading_date)} at ${timeStr}`
+              : formatFullDate(slot!.grading_date);
           }
 
           return {
@@ -715,7 +715,7 @@ const StudentDashboard: React.FC<StudentDashboardProps> = ({ studentId: propStud
             total_amount: item.total_amount,
             tax_rate: item.tax_rate || 0,
             tax_amount: item.tax_amount || 0,
-            metadata,
+            metadata: metadata!,
             term_info,
             grading_info
           };
@@ -748,7 +748,7 @@ const StudentDashboard: React.FC<StudentDashboardProps> = ({ studentId: propStud
             </p>
           )}
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           {isSimulated && (
             <Badge variant="outline">Viewing as Admin</Badge>
           )}
@@ -826,10 +826,10 @@ const StudentDashboard: React.FC<StudentDashboardProps> = ({ studentId: propStud
             student={{
               id: student.id,
               first_name: student.first_name,
-              last_name: student.last_name,
-              branch_id: student.branch_id,
-              current_belt: student.current_belt,
-              date_of_birth: student.date_of_birth,
+              last_name: student.last_name!,
+              branch_id: student.branch_id!,
+              current_belt: student.current_belt!,
+              date_of_birth: student.date_of_birth!,
             }}
             onOpenSchoolFees={() => setShowSchoolFeesDialog(true)}
             onOpenGrading={() => {
@@ -1028,7 +1028,7 @@ const StudentDashboard: React.FC<StudentDashboardProps> = ({ studentId: propStud
                 <div>
                   <Label>Email</Label>
                   <Input 
-                    value={isEditing ? editedProfile.email : (student.email || '')} 
+                    value={isEditing ? editedProfile["email"] : (student.email || '')} 
                     disabled={!isEditing}
                     onChange={(e) => setEditedProfile({ ...editedProfile, email: e.target.value })}
                   />
@@ -1036,7 +1036,7 @@ const StudentDashboard: React.FC<StudentDashboardProps> = ({ studentId: propStud
                 <div>
                   <Label>Phone</Label>
                   <Input 
-                    value={isEditing ? editedProfile.phone : (student.phone || '')} 
+                    value={isEditing ? editedProfile["phone"] : (student.phone || '')} 
                     disabled={!isEditing}
                     onChange={(e) => setEditedProfile({ ...editedProfile, phone: e.target.value })}
                   />
@@ -1044,7 +1044,7 @@ const StudentDashboard: React.FC<StudentDashboardProps> = ({ studentId: propStud
                 <div className="md:col-span-2">
                   <Label>Address</Label>
                   <Textarea 
-                    value={isEditing ? editedProfile.address : (student.address || '')} 
+                    value={isEditing ? editedProfile["address"] : (student.address || '')} 
                     disabled={!isEditing}
                     onChange={(e) => setEditedProfile({ ...editedProfile, address: e.target.value })}
                   />
@@ -1052,7 +1052,7 @@ const StudentDashboard: React.FC<StudentDashboardProps> = ({ studentId: propStud
                 <div>
                   <Label>Postal Code</Label>
                   <Input 
-                    value={isEditing ? editedProfile.postal_code : (student.postal_code || '')} 
+                    value={isEditing ? editedProfile["postal_code"] : (student.postal_code || '')} 
                     disabled={!isEditing}
                     onChange={(e) => setEditedProfile({ ...editedProfile, postal_code: e.target.value })}
                   />
@@ -1065,7 +1065,7 @@ const StudentDashboard: React.FC<StudentDashboardProps> = ({ studentId: propStud
                   <div>
                     <Label>Contact Name</Label>
                     <Input 
-                      value={isEditing ? editedProfile.emergency_contact_name : (student.emergency_contact_name || '')} 
+                      value={isEditing ? editedProfile["emergency_contact_name"] : (student.emergency_contact_name || '')} 
                       disabled={!isEditing}
                       onChange={(e) => setEditedProfile({ ...editedProfile, emergency_contact_name: e.target.value })}
                     />
@@ -1073,7 +1073,7 @@ const StudentDashboard: React.FC<StudentDashboardProps> = ({ studentId: propStud
                   <div>
                     <Label>Contact Phone</Label>
                     <Input 
-                      value={isEditing ? editedProfile.emergency_contact_phone : (student.emergency_contact_phone || '')} 
+                      value={isEditing ? editedProfile["emergency_contact_phone"] : (student.emergency_contact_phone || '')} 
                       disabled={!isEditing}
                       onChange={(e) => setEditedProfile({ ...editedProfile, emergency_contact_phone: e.target.value })}
                     />
@@ -1105,7 +1105,7 @@ const StudentDashboard: React.FC<StudentDashboardProps> = ({ studentId: propStud
                                   {formatDate(new Date(invoice.created_at))}
                                 </p>
                               </div>
-                              <div className="text-right flex-shrink-0 ml-2">
+                              <div className="text-right shrink-0 ml-2">
                                 <p className="font-medium text-sm">${invoice.total_amount?.toFixed(2)}</p>
                                 <Badge 
                                   variant={isPaid ? 'default' : 'destructive'} 
@@ -1151,7 +1151,7 @@ const StudentDashboard: React.FC<StudentDashboardProps> = ({ studentId: propStud
                                 {formatDate(new Date(invoice.created_at))}
                               </p>
                             </div>
-                            <div className="flex items-center gap-3 flex-shrink-0">
+                            <div className="flex items-center gap-3 shrink-0">
                               <div className="text-right">
                                 <p className="font-medium">${invoice.total_amount?.toFixed(2)}</p>
                                 <Badge 
@@ -1210,10 +1210,10 @@ const StudentDashboard: React.FC<StudentDashboardProps> = ({ studentId: propStud
           student={{
             id: student.id,
             first_name: student.first_name,
-            last_name: student.last_name,
-            branch_id: student.branch_id,
-            date_of_birth: student.date_of_birth,
-            current_belt: student.current_belt,
+            last_name: student.last_name!,
+            branch_id: student.branch_id!,
+            date_of_birth: student.date_of_birth!,
+            current_belt: student.current_belt!,
           }}
           availableTerms={availableTerms}
           previousEnrollment={previousEnrollment}
@@ -1230,10 +1230,10 @@ const StudentDashboard: React.FC<StudentDashboardProps> = ({ studentId: propStud
           student={{
             id: student.id,
             first_name: student.first_name,
-            last_name: student.last_name,
-            branch_id: student.branch_id,
-            current_belt: student.current_belt,
-            date_of_birth: student.date_of_birth,
+            last_name: student.last_name!,
+            branch_id: student.branch_id!,
+            current_belt: student.current_belt!,
+            date_of_birth: student.date_of_birth!,
           }}
           gradingSlots={gradingSlots}
           availableTerms={availableTerms}
@@ -1300,10 +1300,10 @@ const StudentDashboard: React.FC<StudentDashboardProps> = ({ studentId: propStud
           student={{
             id: student.id,
             first_name: student.first_name,
-            last_name: student.last_name,
-            branch_id: student.branch_id,
-            date_of_birth: student.date_of_birth,
-            current_belt: student.current_belt,
+            last_name: student.last_name!,
+            branch_id: student.branch_id!,
+            date_of_birth: student.date_of_birth!,
+            current_belt: student.current_belt!,
           }}
           availableTerms={availableTerms}
           previousEnrollment={previousEnrollment}
@@ -1350,10 +1350,10 @@ const StudentDashboard: React.FC<StudentDashboardProps> = ({ studentId: propStud
           student={{
             id: student.id,
             first_name: student.first_name,
-            last_name: student.last_name,
-            branch_id: student.branch_id,
-            current_belt: student.current_belt,
-            date_of_birth: student.date_of_birth,
+            last_name: student.last_name!,
+            branch_id: student.branch_id!,
+            current_belt: student.current_belt!,
+            date_of_birth: student.date_of_birth!,
           }}
           gradingSlots={gradingSlots}
           availableTerms={availableTerms}

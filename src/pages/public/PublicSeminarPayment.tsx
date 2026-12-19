@@ -191,7 +191,7 @@ const PublicSeminarPayment: React.FC = () => {
       setPackageCodes([]);
       return;
     }
-    if (!eventId && events.length === 1) setEventId(events[0].id);
+    if (!eventId && events.length === 1) setEventId(events[0]!.id);
   }, [events, eventId]);
 
 

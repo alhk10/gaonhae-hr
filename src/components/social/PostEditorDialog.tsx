@@ -25,9 +25,9 @@ import { Loader2, Sparkles, Trash2, Send } from 'lucide-react';
 interface Props {
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  post?: SocialPost | null;
-  defaultBranchId?: string;
-  onSaved?: () => void;
+  post?: SocialPost | null | undefined;
+  defaultBranchId?: string | undefined;
+  onSaved?: (() => void) | undefined;
 }
 
 const CONTENT_TYPES: { value: ContentType; label: string }[] = [
@@ -139,7 +139,8 @@ export const PostEditorDialog: React.FC<Props> = ({ open, onOpenChange, post, de
     } finally {
       setSaving(false);
     }
-  };
+  return undefined;
+};
 
   const handleDelete = async () => {
     if (!post) return;

@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from '@/lib/router-compat';
 import { 
   Users, 
   Calendar, 
@@ -37,14 +37,14 @@ import { useSalesModuleAccess } from '@/hooks/useSalesModuleAccess';
 import { useBranchAccess } from '@/hooks/useBranchAccess';
 
 interface MenuItem {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string | undefined }>;
   label: string;
   path: string;
 }
 
 interface MenuGroup {
   type: 'group';
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string | undefined }>;
   label: string;
   basePath: string;
   storageKey: string;
@@ -76,8 +76,8 @@ import { validateSuperadminAccess, logAuthState } from '@/utils/authValidation';
 import { systemValidator } from '@/utils/systemTestValidator';
 
 interface SidebarProps {
-  isOpen?: boolean;
-  onClose?: () => void;
+  isOpen?: boolean | undefined;
+  onClose?: (() => void) | undefined;
 }
 
 const Sidebar = ({ isOpen, onClose }: SidebarProps = {}) => {
@@ -152,7 +152,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps = {}) => {
     }
     
     // Superladmin gets full admin access with validation
-    if (validateSuperadminAccess(userrole, user?.email)) {
+    if (validateSuperadminAccess(userrole, user?.email!)) {
       console.log('Sidebar: ✅ SUPERADMIN ACCESS GRANTED - Full menu generated');
       const adminItems = [
         { icon: BarChart3, label: 'Dashboard', path: '/' },
@@ -366,7 +366,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps = {}) => {
       )}
       {sidebarOpen && (
         <div className="fixed inset-0 z-[55]">
-          <div className="fixed inset-0 bg-black bg-opacity-25" onClick={closeSidebar} />
+          <div className="fixed inset-0 bg-black/25" onClick={closeSidebar} />
           <div className="fixed left-0 top-0 h-full w-64 bg-white border-r border-gray-200 shadow-lg flex flex-col overflow-hidden">
             <div className="flex-1 overflow-y-auto overscroll-contain p-6 pt-20">
               <nav className="space-y-1">

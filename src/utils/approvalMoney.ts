@@ -4,20 +4,20 @@
  * submission is labelled "Amount" (or "Amount stated" when the payer sent a screenshot).
  */
 export interface ApprovalMoneyInput {
-  currency?: string | null;
+  currency?: string | null | undefined;
   /** order or submission amount: what the row is for, not money received */
-  amount?: number | null;
-  amountLabel?: string;
-  invoiceTotal?: number | null;
+  amount?: number | null | undefined;
+  amountLabel?: string | undefined;
+  invoiceTotal?: number | null | undefined;
   /** payments actually recorded on the invoice */
-  paid?: number | null;
-  scanned?: number | null;
-  requested?: number | null;
-  requestedLabel?: string;
-  balanceDue?: number | null;
+  paid?: number | null | undefined;
+  scanned?: number | null | undefined;
+  requested?: number | null | undefined;
+  requestedLabel?: string | undefined;
+  balanceDue?: number | null | undefined;
 }
 
-export interface ApprovalMoneyItem { label: string; value: string; tone?: string }
+export interface ApprovalMoneyItem { label: string; value: string; tone?: string | undefined }
 
 const fmt = (c: string, n: number) => `${n < 0 ? '−' : ''}${c}${Math.abs(n).toFixed(2)}`;
 

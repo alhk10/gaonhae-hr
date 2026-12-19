@@ -1,45 +1,46 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import { normalizeStoredPhone } from '@/constants/formOptions';
 import { toISODate } from '@/utils/dateFormat';
 
 export interface StudentRegistrationData {
-  referral_source?: string;
+  referral_source?: string | undefined;
   first_name: string;
   last_name: string;
-  preferred_name?: string;
-  certificate_name?: string;
-  display_name?: string;
-  date_of_birth?: string;
-  gender?: string;
-  nric_passport?: string;
-  passport_no?: string;
-  phone?: string;
-  whatsapp?: string;
-  email?: string;
-  address?: string;
-  postal_code?: string;
-  nationality?: string[];
-  languages_spoken?: string[];
-  emergency_contact_name?: string;
-  emergency_contact_phone?: string;
-  emergency_contact_relationship?: string;
-  emergency_contact_2_name?: string;
-  emergency_contact_2_phone?: string;
-  emergency_contact_2_relationship?: string;
-  current_belt?: string;
-  previous_experience?: string;
-  training_goals?: string;
-  medical_conditions?: string;
-  dietary_restrictions?: string;
-  branch_id?: string;
-  notes?: string;
-  signature_url?: string;
+  preferred_name?: string | undefined;
+  certificate_name?: string | undefined;
+  display_name?: string | undefined;
+  date_of_birth?: string | undefined;
+  gender?: string | undefined;
+  nric_passport?: string | undefined;
+  passport_no?: string | undefined;
+  phone?: string | undefined;
+  whatsapp?: string | undefined;
+  email?: string | undefined;
+  address?: string | undefined;
+  postal_code?: string | undefined;
+  nationality?: string[] | undefined;
+  languages_spoken?: string[] | undefined;
+  emergency_contact_name?: string | undefined;
+  emergency_contact_phone?: string | undefined;
+  emergency_contact_relationship?: string | undefined;
+  emergency_contact_2_name?: string | undefined;
+  emergency_contact_2_phone?: string | undefined;
+  emergency_contact_2_relationship?: string | undefined;
+  current_belt?: string | undefined;
+  previous_experience?: string | undefined;
+  training_goals?: string | undefined;
+  medical_conditions?: string | undefined;
+  dietary_restrictions?: string | undefined;
+  branch_id?: string | undefined;
+  notes?: string | undefined;
+  signature_url?: string | undefined;
 }
 
 export async function submitStudentRegistration(data: StudentRegistrationData) {
   const { error } = await supabase
     .from('student_registrations')
-    .insert({
+    .insert(loose({
       ...data,
       phone: normalizeStoredPhone(data.phone) || null,
       whatsapp: normalizeStoredPhone(data.whatsapp) || null,
@@ -48,7 +49,7 @@ export async function submitStudentRegistration(data: StudentRegistrationData) {
       nationality: data.nationality || [],
       languages_spoken: data.languages_spoken || [],
       status: 'pending',
-    });
+    }));
 
   if (error) throw new Error(error.message);
 }
@@ -125,7 +126,7 @@ export async function approveRegistration(registrationId: string, reviewerEmail:
     emergency_contact_2_name: merged.emergency_contact_2_name || '',
     emergency_contact_2_phone: normalizeStoredPhone(merged.emergency_contact_2_phone) || '',
     emergency_contact_2_relationship: merged.emergency_contact_2_relationship || '',
-    current_belt: beltValue,
+    current_belt: beltValue!,
     previous_experience: merged.previous_experience || '',
     training_goals: merged.training_goals || '',
     medical_conditions: merged.medical_conditions || '',

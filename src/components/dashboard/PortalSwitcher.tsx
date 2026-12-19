@@ -2,7 +2,7 @@ import React from 'react';
 import { Briefcase, GraduationCap, Building2 } from 'lucide-react';
 import { UserType } from '@/types/auth';
 
-export const PORTAL_META: Record<UserType, { label: string; icon: React.ComponentType<{ className?: string }> }> = {
+export const PORTAL_META: Record<UserType, { label: string; icon: React.ComponentType<{ className?: string | undefined }> }> = {
   employee: { label: 'Employee', icon: Briefcase },
   student: { label: 'Student', icon: GraduationCap },
   branch: { label: 'Branch', icon: Building2 },
@@ -12,7 +12,7 @@ interface PortalSwitcherProps {
   options: UserType[];
   value: UserType | null;
   onChange: (type: UserType) => void;
-  className?: string;
+  className?: string | undefined;
 }
 
 /**

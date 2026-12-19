@@ -12,7 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 
 interface BookingCardWithPayProps {
   booking: SlotBooking;
-  branch?: Branch;
+  branch?: Branch | undefined;
   hasClockedIn: boolean;
   showPay: boolean;
   isMobile: boolean;
@@ -59,8 +59,8 @@ export const BookingCardWithPay: React.FC<BookingCardWithPayProps> = ({
       
       const joinDate = employeeData?.join_date;
       
-      const pay = await calculateSlotPay(booking.date, qualifications || undefined, joinDate);
-      const breakdown = await getPayBreakdown(booking.date, qualifications || undefined, joinDate);
+      const pay = await calculateSlotPay(booking.date, qualifications || undefined, joinDate!);
+      const breakdown = await getPayBreakdown(booking.date, qualifications || undefined, joinDate!);
       
       setCalculatedPay(pay);
       setPayBreakdown(breakdown);
@@ -76,7 +76,7 @@ export const BookingCardWithPay: React.FC<BookingCardWithPayProps> = ({
       <div className={`flex items-start ${isMobile ? 'flex-col gap-2' : 'justify-between'}`}>
         <div className="flex items-center space-x-2 flex-1">
           <div 
-            className="w-3 h-3 rounded-full flex-shrink-0" 
+            className="w-3 h-3 rounded-full shrink-0" 
             style={{ backgroundColor: convertTailwindColorToHex(branch?.color || '#6b7280') }}
           ></div>
           <div className="flex-1">

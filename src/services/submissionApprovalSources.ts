@@ -108,24 +108,24 @@ export interface SubmissionSourceAdapter<T = any> {
   toRow: (item: T) => UnifiedSubmissionRow;
   findMatches: (item: T) => Promise<UnifiedMatchCandidate[]>;
   match: (item: T, studentId: string, actor: string) => Promise<void>;
-  verify?: (item: T, actor: string) => Promise<void>;
-  importInvoice?: (item: T, actor: string) => Promise<unknown>;
+  verify?: ((item: T, actor: string) => Promise<void>) | undefined;
+  importInvoice?: ((item: T, actor: string) => Promise<unknown>) | undefined;
   /** True when matching a verified row already creates the invoice. */
-  matchCreatesInvoice?: boolean;
+  matchCreatesInvoice?: boolean | undefined;
   /** The database invoices this source automatically once verified + matched. */
-  invoiceIsAutomatic?: boolean;
+  invoiceIsAutomatic?: boolean | undefined;
   reject: (item: T, reason: string, actor: string) => Promise<void>;
-  updateDetails?: (
+  updateDetails?: ((
     item: T,
     patch: {
-      first_name?: string;
-      last_name?: string;
-      email?: string | null;
-      date_of_birth?: string | null;
-      current_belt?: string | null;
-      branch_id?: string;
+      first_name?: string | undefined;
+      last_name?: string | undefined;
+      email?: string | null | undefined;
+      date_of_birth?: string | null | undefined;
+      current_belt?: string | null | undefined;
+      branch_id?: string | undefined;
     },
-  ) => Promise<void>;
+  ) => Promise<void>) | undefined;
 }
 
 export const subjectOfRow = (row: UnifiedSubmissionRow): MatchSubject => ({

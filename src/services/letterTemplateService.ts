@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 
 export interface LetterTemplate {
@@ -30,39 +31,39 @@ export interface CreateLetterTemplateData {
   type: 'student' | 'employee';
   title: string;
   body_text: string;
-  body_text_2?: string;
-  closing_text?: string;
-  signatory_name?: string;
-  signatory_position?: string;
-  company_name?: string;
-  footer_text?: string;
-  signature_image_url?: string;
-  addressee_name?: string;
-  address?: string;
-  contact_number?: string;
-  salutation?: string;
-  show_horizontal_line?: boolean;
-  sort_order?: number;
+  body_text_2?: string | undefined;
+  closing_text?: string | undefined;
+  signatory_name?: string | undefined;
+  signatory_position?: string | undefined;
+  company_name?: string | undefined;
+  footer_text?: string | undefined;
+  signature_image_url?: string | undefined;
+  addressee_name?: string | undefined;
+  address?: string | undefined;
+  contact_number?: string | undefined;
+  salutation?: string | undefined;
+  show_horizontal_line?: boolean | undefined;
+  sort_order?: number | undefined;
 }
 
 export interface UpdateLetterTemplateData {
-  name?: string;
-  title?: string;
-  body_text?: string;
-  body_text_2?: string;
-  closing_text?: string;
-  signatory_name?: string;
-  signatory_position?: string;
-  company_name?: string;
-  footer_text?: string;
-  signature_image_url?: string;
-  addressee_name?: string;
-  address?: string;
-  contact_number?: string;
-  salutation?: string;
-  show_horizontal_line?: boolean;
-  is_active?: boolean;
-  sort_order?: number;
+  name?: string | undefined;
+  title?: string | undefined;
+  body_text?: string | undefined;
+  body_text_2?: string | undefined;
+  closing_text?: string | undefined;
+  signatory_name?: string | undefined;
+  signatory_position?: string | undefined;
+  company_name?: string | undefined;
+  footer_text?: string | undefined;
+  signature_image_url?: string | undefined;
+  addressee_name?: string | undefined;
+  address?: string | undefined;
+  contact_number?: string | undefined;
+  salutation?: string | undefined;
+  show_horizontal_line?: boolean | undefined;
+  is_active?: boolean | undefined;
+  sort_order?: number | undefined;
 }
 
 export const letterTemplateService = {
@@ -101,7 +102,7 @@ export const letterTemplateService = {
   async createTemplate(templateData: CreateLetterTemplateData): Promise<LetterTemplate> {
     const { data, error } = await supabase
       .from('letter_templates')
-      .insert({
+      .insert(loose({
         ...templateData,
         is_default: false,
         is_active: true,
@@ -117,7 +118,7 @@ export const letterTemplateService = {
         contact_number: templateData.contact_number || '',
         salutation: templateData.salutation || 'To Whom It May Concern',
         show_horizontal_line: templateData.show_horizontal_line || false,
-      })
+      }))
       .select()
       .single();
 
@@ -128,10 +129,10 @@ export const letterTemplateService = {
   async updateTemplate(id: string, templateData: UpdateLetterTemplateData): Promise<LetterTemplate> {
     const { data, error } = await supabase
       .from('letter_templates')
-      .update({
+      .update(loose({
         ...templateData,
         updated_at: new Date().toISOString(),
-      })
+      }))
       .eq('id', id)
       .select()
       .single();

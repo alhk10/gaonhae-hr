@@ -94,9 +94,9 @@ export const siblingDiscountUsed = async (studentId?: string | null, termId?: st
 export interface PlanQuoteInput {
   weeklyPrice: number;
   termWeeks: number;
-  termStartDate?: string | null;
+  termStartDate?: string | null | undefined;
   /** $20 / $10 sibling discount already resolved for this student, or 0. */
-  siblingDiscount?: number;
+  siblingDiscount?: number | undefined;
 }
 
 export interface PlanQuote {

@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 
 import React, { useState } from 'react';
 import Navbar from '@/components/layout/Navbar';
@@ -57,7 +58,7 @@ const CasualEmployeesBooking = () => {
 
   const weekDates = getCurrentWeekDates();
 
-  const handleBooking = (e) => {
+  const handleBooking = (e: any) => {
     e.preventDefault();
     const formData = new FormData(e.target);
     const newBooking = {
@@ -72,7 +73,7 @@ const CasualEmployeesBooking = () => {
     toast(`Booked ${newBooking.employee} for ${formatDate(new Date(newBooking.date))}`);
   };
 
-  const handleQuickBooking = (date, timeSlot) => {
+  const handleQuickBooking = (date: any, timeSlot: any) => {
     const newBooking = {
       id: Date.now(),
       date: date,
@@ -80,29 +81,29 @@ const CasualEmployeesBooking = () => {
       time: timeSlot
     };
 
-    setBookings(prev => [...prev, newBooking]);
+    setBookings((prev) => loose([...prev, newBooking]));
     toast(`Quick booked ${newBooking.employee} for ${formatDate(new Date(date))}`);
   };
 
-  const handleSwap = (bookingId) => {
+  const handleSwap = (bookingId: any) => {
     toast("Swap functionality would be implemented here");
   };
 
-  const handleCancel = (bookingId) => {
+  const handleCancel = (bookingId: any) => {
     setBookings(prev => prev.filter(b => b.id !== bookingId));
     toast("Booking cancelled");
   };
 
-  const handleSaveSettings = (e) => {
+  const handleSaveSettings = (e: any) => {
     e.preventDefault();
     const formData = new FormData(e.target);
-    const newSlots = {};
+    const newSlots: Record<string, number> = {};
     days.forEach(day => {
       newSlots[day] = parseInt(formData.get(day.toLowerCase()) as string);
     });
     
     // Update time slots
-    const newTimeSlots = [];
+    const newTimeSlots: string[] = [];
     const timeSlotsData = formData.getAll('timeSlots');
     timeSlotsData.forEach((slot) => {
       if (slot.toString().trim()) {
@@ -116,13 +117,13 @@ const CasualEmployeesBooking = () => {
     toast("Settings updated");
   };
 
-  const getBookingsForDate = (date) => {
+  const getBookingsForDate = (date: any) => {
     return bookings.filter(b => b.date === date);
   };
 
-  const getAvailableSlots = (date, dayName) => {
+  const getAvailableSlots = (date: any, dayName: any) => {
     const currentBookings = getBookingsForDate(date);
-    const maxSlots = weeklySlots[dayName] || 0;
+    const maxSlots = (weeklySlots as Record<string, number>)[dayName] || 0;
     return maxSlots - currentBookings.length;
   };
 
@@ -223,7 +224,7 @@ const CasualEmployeesBooking = () => {
                                   type="number" 
                                   min="0" 
                                   max="10" 
-                                  defaultValue={weeklySlots[day]}
+                                  defaultValue={(weeklySlots as Record<string, number>)[day]}
                                   required 
                                 />
                               </div>

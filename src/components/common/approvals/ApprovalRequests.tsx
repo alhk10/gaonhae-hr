@@ -37,7 +37,7 @@ export const ApprovalSection: React.FC<{ group: ApprovalGroup; children: React.R
 
 interface Props {
   /** Requests waiting for a decision; omit to show no number. */
-  count?: number;
+  count?: number | undefined;
   children: React.ReactNode;
 }
 
@@ -55,7 +55,7 @@ const ApprovalRequests: React.FC<Props> = ({ count, children }) => {
       frame = 0;
       const filled = new Set<string>();
       el.querySelectorAll<HTMLElement>(':scope > [data-approval-group]').forEach((n) => {
-        if (n.childElementCount > 0 && n.dataset.approvalGroup) filled.add(n.dataset.approvalGroup);
+        if (n.childElementCount > 0 && n.dataset["approvalGroup"]) filled.add(n.dataset["approvalGroup"]);
       });
       const next = APPROVAL_GROUPS.map(([key]) => key).filter((key) => filled.has(key));
       setPresent((prev) => (prev.join() === next.join() ? prev : next));

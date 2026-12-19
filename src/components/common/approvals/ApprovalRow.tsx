@@ -7,12 +7,12 @@ interface Props {
   type: string;
   title: React.ReactNode;
   request: React.ReactNode;
-  money?: React.ReactNode;
-  meta?: React.ReactNode;
-  onApprove?: () => void;
-  onReject?: () => void;
-  busy?: boolean;
-  extraActions?: React.ReactNode;
+  money?: React.ReactNode | undefined;
+  meta?: React.ReactNode | undefined;
+  onApprove?: (() => void) | undefined;
+  onReject?: (() => void) | undefined;
+  busy?: boolean | undefined;
+  extraActions?: React.ReactNode | undefined;
 }
 
 const ApprovalRow: React.FC<Props> = ({ type, title, request, money, meta, onApprove, onReject, busy, extraActions }) => (

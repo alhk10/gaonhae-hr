@@ -17,9 +17,9 @@ export async function syncInvoiceSlotBookings(input: {
   studentId: string;
   branchId: string;
   invoiceId: string;
-  termId?: string | null;
+  termId?: string | null | undefined;
   slots: string[];
-  createdBy?: string | null;
+  createdBy?: string | null | undefined;
 }): Promise<void> {
   const { studentId, branchId, invoiceId, termId, slots } = input;
   let del = table().delete().eq('invoice_id', invoiceId).eq('student_id', studentId).in('status', ['booked', 'requested']);
@@ -59,7 +59,7 @@ export interface TimetableSlot {
   branch_id: string;
   weekday: number | null; // 0 = Sunday … 6 = Saturday; null when specific_dates is set
   /** ISO dates; when set the slot runs only on these dates */
-  specific_dates?: string[] | null;
+  specific_dates?: string[] | null | undefined;
   start_time: string;
   end_time: string;
   class_type: string | null;
@@ -85,12 +85,12 @@ export interface LessonBooking {
   notes: string | null;
   created_at: string;
   student_name: string;
-  current_belt?: string | null;
-  date_of_birth?: string | null;
-  student_status?: string | null;
-  term_payment?: 'paid' | 'unpaid' | 'none' | null;
-  term_id?: string | null;
-  grading?: { ready: boolean; paid: boolean } | null;
+  current_belt?: string | null | undefined;
+  date_of_birth?: string | null | undefined;
+  student_status?: string | null | undefined;
+  term_payment?: 'paid' | 'unpaid' | 'none' | null | undefined;
+  term_id?: string | null | undefined;
+  grading?: { ready: boolean; paid: boolean } | null | undefined;
 }
 
 export const setReadyForGrading = (studentId: string, termId: string, ready: boolean, feeOverride = false) =>
@@ -123,7 +123,7 @@ export interface AttendanceStudentOption {
   pending: number;
   unlimited: boolean;
   available: number;
-  term_payment?: 'paid' | 'unpaid' | 'none' | null;
+  term_payment?: 'paid' | 'unpaid' | 'none' | null | undefined;
 }
 
 export interface AttendanceTerm {
@@ -139,7 +139,7 @@ export interface AttendanceTerm {
 
 export interface AttendanceSettings {
   slots: TimetableSlot[];
-  class_types: { id: string; name: string; is_active: boolean; color?: string | null }[];
+  class_types: { id: string; name: string; is_active: boolean; color?: string | null | undefined }[];
   terms: AttendanceTerm[];
 }
 
@@ -160,7 +160,7 @@ export const searchAttendanceStudents = (branchId: string, search: string, date:
   rpc<AttendanceStudentOption[]>('access_attendance_students', { p_password: accessPassword(), p_branch_id: branchId, p_search: search, p_date: date });
 
 export const addStudentToSlot = (timetableId: string, date: string, studentId: string, force = false) =>
-  rpc<{ ok: boolean; id?: string; limit_reached?: boolean; remaining?: number; pending?: number }>('access_attendance_add', {
+  rpc<{ ok: boolean; id?: string | undefined; limit_reached?: boolean | undefined; remaining?: number | undefined; pending?: number | undefined }>('access_attendance_add', {
     p_password: accessPassword(), p_timetable_id: timetableId, p_date: date, p_student_id: studentId, p_force: force,
   });
 

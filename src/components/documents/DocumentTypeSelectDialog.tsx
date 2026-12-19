@@ -9,16 +9,16 @@ import { DOCUMENT_TYPES } from '@/constants/documentTypes';
 
 export interface DocumentMeta {
   document_type: string;
-  document_level?: string;
-  custom_label?: string;
-  notes?: string;
-  branch_id?: string;
+  document_level?: string | undefined;
+  custom_label?: string | undefined;
+  notes?: string | undefined;
+  branch_id?: string | undefined;
 }
 
 interface Props {
   open: boolean;
   files: File[];
-  branches?: { id: string; name: string }[];
+  branches?: { id: string; name: string }[] | undefined;
   onCancel: () => void;
   onConfirm: (perFile: DocumentMeta[]) => void;
 }

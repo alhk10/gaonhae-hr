@@ -23,7 +23,7 @@ interface ProductDetailDialogProps {
   product: Product | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onEdit?: (product: Product) => void;
+  onEdit?: ((product: Product) => void) | undefined;
 }
 
 export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
@@ -188,9 +188,9 @@ export const ProductDetailDialog: React.FC<ProductDetailDialogProps> = ({
                               <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-1.5 min-w-0">
                                   {bp.is_hidden ? (
-                                    <EyeOff className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+                                    <EyeOff className="w-3 h-3 text-muted-foreground shrink-0" />
                                   ) : (
-                                    <Eye className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+                                    <Eye className="w-3 h-3 text-muted-foreground shrink-0" />
                                   )}
                                   <span className={`text-xs font-medium truncate ${bp.is_hidden ? 'line-through text-muted-foreground' : ''}`}>
                                     {bp.branch_name}

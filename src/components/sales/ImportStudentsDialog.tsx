@@ -18,10 +18,10 @@ const parseDateValue = (value: string): string => {
     let [, part1, part2, yyyy] = match;
     let dd = part1, mm = part2;
     // If mm > 12, assume parts are swapped (MM/DD/YYYY format)
-    if (parseInt(mm) > 12 && parseInt(dd) <= 12) {
+    if (parseInt(mm!) > 12 && parseInt(dd!) <= 12) {
       [dd, mm] = [mm, dd];
     }
-    return `${yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
+    return `${yyyy}-${mm!.padStart(2, '0')}-${dd!.padStart(2, '0')}`;
   }
   // Already YYYY-MM-DD
   return trimmed;
@@ -95,10 +95,10 @@ function parseCSV(text: string): string[][] {
 
 function validateRow(data: Record<string, string>, rowIndex: number): ParsedRow {
   const errors: string[] = [];
-  if (!data.first_name) {
+  if (!data["first_name"]) {
     errors.push('first_name is required');
   }
-  if (data.date_of_birth && !/^(\d{1,2}-\d{1,2}-\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})$/.test(data.date_of_birth.trim())) {
+  if (data["date_of_birth"] && !/^(\d{1,2}-\d{1,2}-\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})$/.test(data["date_of_birth"].trim())) {
     errors.push('date_of_birth must be DD-MM-YYYY');
   }
   return { data, rowIndex, errors };
@@ -155,7 +155,7 @@ const ImportStudentsDialog: React.FC<ImportStudentsDialogProps> = ({
         return;
       }
 
-      const headers = rows[0].map(h => h.toLowerCase().replace(/\s+/g, '_'));
+      const headers = rows[0]!.map(h => h.toLowerCase().replace(/\s+/g, '_'));
       const dataRows = rows.slice(1).map((row, idx) => {
         const record: Record<string, string> = {};
         headers.forEach((header, i) => {
@@ -194,24 +194,24 @@ const ImportStudentsDialog: React.FC<ImportStudentsDialogProps> = ({
 
     for (let i = 0; i < validRows.length; i++) {
       try {
-        const row = validRows[i].data;
+        const row = validRows[i]!.data;
         const studentData: CreateStudentData = {
-          first_name: row.first_name,
-          last_name: row.last_name || '',
-          preferred_name: row.preferred_name || undefined,
-          certificate_name: row.certificate_name || row.first_name,
-          display_name: row.display_name || row.first_name,
-          date_of_birth: row.date_of_birth ? parseDateValue(row.date_of_birth) : undefined,
-          gender: row.gender ? row.gender.trim().toLowerCase() : undefined,
-          nationality: row.nationality ? row.nationality.split(';').map(n => n.trim()).filter(Boolean) : undefined,
-          languages_spoken: row.languages_spoken ? row.languages_spoken.split(';').map(l => l.trim()).filter(Boolean) : undefined,
-          nric_passport: row.nric_passport || undefined,
-          email: row.email || undefined,
-          phone: normalizeStoredPhone(row.phone) || undefined,
-          address: row.address || undefined,
-          postal_code: row.postal_code || undefined,
-          branch_id: row.branch_id ? (branches.find(b => b.name.toLowerCase() === row.branch_id.trim().toLowerCase())?.id || row.branch_id) : undefined,
-          current_belt: row.current_belt ? (() => {
+          first_name: row["first_name"]!,
+          last_name: row["last_name"] || '',
+          preferred_name: row["preferred_name"] || undefined,
+          certificate_name: (row["certificate_name"] || row["first_name"])!,
+          display_name: (row["display_name"] || row["first_name"])!,
+          date_of_birth: row["date_of_birth"] ? parseDateValue(row["date_of_birth"]) : undefined,
+          gender: row["gender"] ? row["gender"].trim().toLowerCase() : undefined,
+          nationality: row["nationality"] ? row["nationality"].split(';').map(n => n.trim()).filter(Boolean) : undefined,
+          languages_spoken: row["languages_spoken"] ? row["languages_spoken"].split(';').map(l => l.trim()).filter(Boolean) : undefined,
+          nric_passport: row["nric_passport"] || undefined,
+          email: row["email"] || undefined,
+          phone: normalizeStoredPhone(row["phone"]) || undefined,
+          address: row["address"] || undefined,
+          postal_code: row["postal_code"] || undefined,
+          branch_id: row["branch_id"] ? (branches.find(b => b.name.toLowerCase() === row["branch_id"]!.trim().toLowerCase())?.id || row["branch_id"]) : undefined,
+          current_belt: row["current_belt"] ? (() => {
             const validBelts = [
               'Foundation 1', 'Foundation 2', 'Foundation 3',
               'White', 'Yellow Tip', 'Yellow', 'Green Tip', 'Green',
@@ -219,22 +219,22 @@ const ImportStudentsDialog: React.FC<ImportStudentsDialogProps> = ({
               '1st Poom', '1st Dan', '2nd Poom', '2nd Dan',
               '3rd Poom', '3rd Dan', '4th Poom', '4th Dan', '5th Dan'
             ];
-            const belt = row.current_belt.trim();
+            const belt = row["current_belt"].trim();
             return validBelts.includes(belt) ? belt : undefined;
           })() : undefined,
-          previous_experience: row.previous_experience || undefined,
-          training_goals: row.training_goals || undefined,
-          referral_source: row.referral_source || undefined,
-          registered_date: row.registered_date ? parseDateValue(row.registered_date) : undefined,
-          emergency_contact_name: row.emergency_contact_name || undefined,
-          emergency_contact_phone: normalizeStoredPhone(row.emergency_contact_phone) || undefined,
-          emergency_contact_relationship: row.emergency_contact_relationship || undefined,
-          emergency_contact_2_name: row.emergency_contact_2_name || undefined,
-          emergency_contact_2_phone: normalizeStoredPhone(row.emergency_contact_2_phone) || undefined,
-          emergency_contact_2_relationship: row.emergency_contact_2_relationship || undefined,
-          medical_conditions: row.medical_conditions || undefined,
-          dietary_restrictions: row.dietary_restrictions || undefined,
-          notes: row.notes || undefined,
+          previous_experience: row["previous_experience"] || undefined,
+          training_goals: row["training_goals"] || undefined,
+          referral_source: row["referral_source"] || undefined,
+          registered_date: row["registered_date"] ? parseDateValue(row["registered_date"]) : undefined,
+          emergency_contact_name: row["emergency_contact_name"] || undefined,
+          emergency_contact_phone: normalizeStoredPhone(row["emergency_contact_phone"]) || undefined,
+          emergency_contact_relationship: row["emergency_contact_relationship"] || undefined,
+          emergency_contact_2_name: row["emergency_contact_2_name"] || undefined,
+          emergency_contact_2_phone: normalizeStoredPhone(row["emergency_contact_2_phone"]) || undefined,
+          emergency_contact_2_relationship: row["emergency_contact_2_relationship"] || undefined,
+          medical_conditions: row["medical_conditions"] || undefined,
+          dietary_restrictions: row["dietary_restrictions"] || undefined,
+          notes: row["notes"] || undefined,
           status: 'active',
         };
         await createStudent(studentData);
@@ -357,16 +357,16 @@ const ImportStudentsDialog: React.FC<ImportStudentsDialogProps> = ({
                           className={row.errors.length > 0 ? 'bg-destructive/10' : ''}
                         >
                           <TableCell className="text-xs py-1.5">{row.rowIndex}</TableCell>
-                          <TableCell className="text-xs py-1.5">{row.data.first_name || '-'}</TableCell>
-                          <TableCell className="text-xs py-1.5">{row.data.last_name || '-'}</TableCell>
-                          <TableCell className="text-xs py-1.5">{row.data.preferred_name || '-'}</TableCell>
-                          <TableCell className="text-xs py-1.5">{row.data.date_of_birth || '-'}</TableCell>
-                          <TableCell className="text-xs py-1.5">{row.data.gender || '-'}</TableCell>
-                          <TableCell className="text-xs py-1.5">{row.data.email || '-'}</TableCell>
-                          <TableCell className="text-xs py-1.5">{row.data.phone || '-'}</TableCell>
-                          <TableCell className="text-xs py-1.5">{row.data.current_belt || '-'}</TableCell>
-                          <TableCell className="text-xs py-1.5">{row.data.branch_id || '-'}</TableCell>
-                          <TableCell className="text-xs py-1.5">{row.data.emergency_contact_name || '-'}</TableCell>
+                          <TableCell className="text-xs py-1.5">{row.data["first_name"] || '-'}</TableCell>
+                          <TableCell className="text-xs py-1.5">{row.data["last_name"] || '-'}</TableCell>
+                          <TableCell className="text-xs py-1.5">{row.data["preferred_name"] || '-'}</TableCell>
+                          <TableCell className="text-xs py-1.5">{row.data["date_of_birth"] || '-'}</TableCell>
+                          <TableCell className="text-xs py-1.5">{row.data["gender"] || '-'}</TableCell>
+                          <TableCell className="text-xs py-1.5">{row.data["email"] || '-'}</TableCell>
+                          <TableCell className="text-xs py-1.5">{row.data["phone"] || '-'}</TableCell>
+                          <TableCell className="text-xs py-1.5">{row.data["current_belt"] || '-'}</TableCell>
+                          <TableCell className="text-xs py-1.5">{row.data["branch_id"] || '-'}</TableCell>
+                          <TableCell className="text-xs py-1.5">{row.data["emergency_contact_name"] || '-'}</TableCell>
                           <TableCell className="text-xs py-1.5">
                             {row.errors.length > 0 ? (
                               <span className="text-destructive font-medium" title={row.errors.join(', ')}>Error</span>

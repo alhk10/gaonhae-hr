@@ -66,21 +66,21 @@ const DocumentLibrary: React.FC = () => {
       const file = files[i];
       const meta = metas[i];
       try {
-        const { path, url } = await uploadDocumentFile(file);
+        const { path, url } = await uploadDocumentFile(file!);
         const created = await createDocument({
-          document_type: meta.document_type,
-          document_level: meta.document_level || null,
-          custom_label: meta.custom_label || null,
+          document_type: meta!.document_type,
+          document_level: meta!.document_level || null,
+          custom_label: meta!.custom_label || null,
           file_url: url,
           file_path: path,
-          file_name: file.name,
-          file_mime: file.type,
-          file_size_bytes: file.size,
-          branch_id: meta.branch_id || null,
-          notes: meta.notes || null,
+          file_name: file!.name,
+          file_mime: file!.type,
+          file_size_bytes: file!.size,
+          branch_id: meta!.branch_id || null,
+          notes: meta!.notes || null,
           match_status: 'pending',
         });
-        toast({ title: 'Uploaded', description: file.name });
+        toast({ title: 'Uploaded', description: file!.name });
         // Run AI match in background, then open confirmation
         runAiMatch(created.id).then(async () => {
           const { data } = await import('@/integrations/supabase/client').then(({ supabase }) =>

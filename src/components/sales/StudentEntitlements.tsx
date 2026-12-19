@@ -14,7 +14,7 @@ import { formatDate } from '@/utils/dateFormat';
 
 interface StudentEntitlementsProps {
   entitlements: StudentEntitlement[];
-  loading?: boolean;
+  loading?: boolean | undefined;
 }
 
 export const StudentEntitlements: React.FC<StudentEntitlementsProps> = ({
@@ -63,11 +63,11 @@ export const StudentEntitlements: React.FC<StudentEntitlementsProps> = ({
       inactive: { variant: "secondary", className: "bg-gray-100 text-gray-800 border-gray-200", label: "Inactive" }
     };
 
-    const config = variants[status] || variants.inactive;
+    const config = variants[status] || variants["inactive"];
     
     return (
-      <Badge variant={config.variant} className={config.className}>
-        {config.label}
+      <Badge variant={config!.variant} className={config!.className}>
+        {config!.label}
       </Badge>
     );
   };

@@ -104,8 +104,8 @@ export async function setDeviceBranch(deviceId: string, branchId: string, enable
 
 /* Campaigns */
 export interface RecipientFilters {
-  branchIds?: string[];
-  status?: string; // 'active' | 'trial' | ...
+  branchIds?: string[] | undefined;
+  status?: string | undefined; // 'active' | 'trial' | ...
 }
 
 export async function fetchRecipients(filters: RecipientFilters): Promise<
@@ -128,10 +128,10 @@ export async function createCampaign(params: {
   body: string;
   scheduledAt: Date;
   filters: RecipientFilters;
-  recipients: { student_id: string | null; phone: string; first_name?: string; branch_id?: string | null }[];
+  recipients: { student_id: string | null; phone: string; first_name?: string | undefined; branch_id?: string | null | undefined }[];
 }): Promise<SmsCampaign> {
   const { name, body, scheduledAt, filters, recipients } = params;
-  const dedup = new Map<string, { student_id: string | null; phone: string; first_name?: string; branch_id?: string | null }>();
+  const dedup = new Map<string, { student_id: string | null; phone: string; first_name?: string | undefined; branch_id?: string | null | undefined }>();
   for (const r of recipients) {
     const p = normalizePhone(r.phone);
     if (p.length < 8) continue;

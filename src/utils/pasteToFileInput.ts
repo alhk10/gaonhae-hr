@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 // App-wide: paste an image (Ctrl/Cmd+V) into the relevant file upload field.
 // Target = focused file input, else the only/first empty image file input in the topmost open dialog (or page).
 function acceptsImage(input: HTMLInputElement) {
@@ -16,7 +17,7 @@ function findTarget(active: Element | null): HTMLInputElement | null {
   const inputs = Array.from(scope.querySelectorAll<HTMLInputElement>('input[type="file"]'))
     .filter((i) => !i.disabled && acceptsImage(i));
   if (!inputs.length) return null;
-  return inputs.find((i) => !i.files?.length) || inputs[0];
+  return loose(inputs.find((i) => !i.files?.length) || inputs[0]);
 }
 
 export function installPasteToFileInput() {
@@ -32,8 +33,8 @@ export function installPasteToFileInput() {
     const dt = new DataTransfer();
     const chosen = target.multiple ? files : [files[0]];
     chosen.forEach((f, i) => {
-      const ext = (f.type.split("/")[1] || "png").replace("jpeg", "jpg");
-      dt.items.add(new File([f], `pasted-${Date.now()}${i ? `-${i}` : ""}.${ext}`, { type: f.type }));
+      const ext = (f!.type.split("/")[1] || "png").replace("jpeg", "jpg");
+      dt.items.add(new File([loose(f)], `pasted-${Date.now()}${i ? `-${i}` : ""}.${ext}`, { type: f!.type }));
     });
     target.files = dt.files;
     target.dispatchEvent(new Event("input", { bubbles: true }));

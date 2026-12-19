@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import React, { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -21,9 +22,9 @@ interface QuickActionsSectionProps {
     id: string;
     first_name: string;
     last_name: string;
-    branch_id?: string;
-    current_belt?: string;
-    date_of_birth?: string;
+    branch_id?: string | undefined;
+    current_belt?: string | undefined;
+    date_of_birth?: string | undefined;
   };
   onOpenSchoolFees: () => void;
   onOpenGrading: () => void;
@@ -40,7 +41,7 @@ export const getNextBelt = (currentBelt: string | null | undefined): string | nu
   if (!currentBelt) return null;
   const normalizedCurrent = normalizeBelt(currentBelt);
   const idx = BELT_LEVELS.findIndex(b => normalizeBelt(b) === normalizedCurrent);
-  return idx >= 0 && idx < BELT_LEVELS.length - 1 ? BELT_LEVELS[idx + 1] : null;
+  return idx >= 0 && idx < BELT_LEVELS.length - 1 ? loose(BELT_LEVELS[idx + 1]) : null;
 };
 
 const QuickActionsSection: React.FC<QuickActionsSectionProps> = ({
@@ -209,7 +210,7 @@ const QuickActionsSection: React.FC<QuickActionsSectionProps> = ({
         <Card className={`cursor-pointer transition-all hover:shadow-md ${!canPaySchoolFees ? 'opacity-60' : ''}`}>
           <CardContent className={`${isMobile ? 'p-4' : 'p-6'}`}>
             <div className="flex items-start gap-3 md:gap-4">
-              <div className="bg-primary/10 p-2.5 md:p-3 rounded-lg flex-shrink-0">
+              <div className="bg-primary/10 p-2.5 md:p-3 rounded-lg shrink-0">
                 <CreditCard className="w-5 h-5 md:w-6 md:h-6 text-primary" />
               </div>
               <div className="flex-1 min-w-0">
@@ -245,7 +246,7 @@ const QuickActionsSection: React.FC<QuickActionsSectionProps> = ({
           <Card className="transition-all border-green-200 bg-green-50/50 dark:border-green-800 dark:bg-green-950/30">
             <CardContent className={`${isMobile ? 'p-4' : 'p-6'}`}>
               <div className="flex items-start gap-3 md:gap-4">
-                <div className="bg-green-500/10 p-2.5 md:p-3 rounded-lg flex-shrink-0">
+                <div className="bg-green-500/10 p-2.5 md:p-3 rounded-lg shrink-0">
                   <CheckCircle className="w-5 h-5 md:w-6 md:h-6 text-green-600" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -311,7 +312,7 @@ const QuickActionsSection: React.FC<QuickActionsSectionProps> = ({
           <Card className="cursor-pointer transition-all hover:shadow-md">
             <CardContent className={`${isMobile ? 'p-4' : 'p-6'}`}>
               <div className="flex items-start gap-3 md:gap-4">
-                <div className="bg-purple-500/10 p-2.5 md:p-3 rounded-lg flex-shrink-0">
+                <div className="bg-purple-500/10 p-2.5 md:p-3 rounded-lg shrink-0">
                   <GraduationCap className="w-5 h-5 md:w-6 md:h-6 text-purple-600" />
                 </div>
                 <div className="flex-1 min-w-0">

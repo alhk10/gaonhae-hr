@@ -1,3 +1,4 @@
+import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
 import { toISODate } from '@/utils/dateFormat';
@@ -8,9 +9,9 @@ export interface TermBreak {
   name: string;
   start_date: string;
   end_date: string;
-  description?: string;
-  created_at?: string;
-  updated_at?: string;
+  description?: string | undefined;
+  created_at?: string | undefined;
+  updated_at?: string | undefined;
 }
 
 export interface Term {
@@ -19,16 +20,16 @@ export interface Term {
   name: string;
   start_date: string;
   end_date: string;
-  year?: number;
-  term_number?: number;
+  year?: number | undefined;
+  term_number?: number | undefined;
   grace_days: number;
-  total_weeks?: number;
+  total_weeks?: number | undefined;
   is_active: boolean;
-  created_at?: string;
-  updated_at?: string;
-  breaks?: TermBreak[];
+  created_at?: string | undefined;
+  updated_at?: string | undefined;
+  breaks?: TermBreak[] | undefined;
   // Joined fields
-  branch_name?: string;
+  branch_name?: string | undefined;
 }
 
 export interface CreateTermData {
@@ -36,11 +37,11 @@ export interface CreateTermData {
   name: string;
   start_date: string;
   end_date: string;
-  year?: number;
-  term_number?: number;
-  grace_days?: number;
-  total_weeks?: number;
-  is_active?: boolean;
+  year?: number | undefined;
+  term_number?: number | undefined;
+  grace_days?: number | undefined;
+  total_weeks?: number | undefined;
+  is_active?: boolean | undefined;
 }
 
 export interface CreateTermBreakData {
@@ -48,7 +49,7 @@ export interface CreateTermBreakData {
   name: string;
   start_date: string;
   end_date: string;
-  description?: string;
+  description?: string | undefined;
 }
 
 // Calculate teaching weeks excluding breaks
@@ -155,7 +156,7 @@ export async function getTerms(
       const { data: branchesData } = await supabase
         .from('branches')
         .select('id, name')
-        .in('id', branchIds);
+        .in('id', loose(branchIds));
       
       branchMap = (branchesData || []).reduce((acc, b) => {
         acc[b.id] = b.name;
@@ -177,16 +178,16 @@ export async function getTerms(
       if (breaksError) {
         logger.warn('Failed to fetch term breaks', breaksError);
       } else {
-        breaks = breaksData || [];
+        breaks = loose(breaksData || []);
       }
     }
 
-    return termData.map(term => ({
+    return loose(termData.map(term => ({
       ...term,
-      branch_name: branchMap[term.branch_id] || term.branch_id,
+      branch_name: branchMap[term.branch_id!] || term.branch_id,
       grace_days: term.grace_days ?? 7,
       breaks: breaks.filter(b => b.term_id === term.id)
-    }));
+    })));
   } catch (error) {
     logger.error('Failed to fetch terms', error);
     throw error;
@@ -209,7 +210,7 @@ export async function getTerm(termId: string): Promise<Term | null> {
     const { data: branchData } = await supabase
       .from('branches')
       .select('name')
-      .eq('id', data.branch_id)
+      .eq('id', data.branch_id!)
       .maybeSingle();
 
     // Fetch breaks
@@ -219,12 +220,12 @@ export async function getTerm(termId: string): Promise<Term | null> {
       .eq('term_id', termId)
       .order('start_date');
 
-    return {
+    return loose({
       ...data,
-      branch_name: branchData?.name || data.branch_id,
+      branch_name: (branchData?.name || data.branch_id)!,
       grace_days: data.grace_days ?? 7,
-      breaks: breaks || []
-    };
+      breaks: loose(breaks || [])
+    });
   } catch (error) {
     logger.error('Failed to fetch term', error);
     throw error;
@@ -236,7 +237,7 @@ export async function createTerm(data: CreateTermData): Promise<string> {
   try {
     const { data: result, error } = await supabase
       .from('term_calendars')
-      .insert({
+      .insert(loose({
         branch_id: data.branch_id,
         name: data.name,
         start_date: data.start_date,
@@ -246,7 +247,7 @@ export async function createTerm(data: CreateTermData): Promise<string> {
         grace_days: data.grace_days ?? 7,
         total_weeks: data.total_weeks,
         is_active: data.is_active ?? true
-      })
+      }))
       .select('id')
       .single();
 
@@ -266,10 +267,10 @@ export async function updateTerm(
   try {
     const { error } = await supabase
       .from('term_calendars')
-      .update({
+      .update(loose({
         ...data,
         updated_at: new Date().toISOString()
-      })
+      }))
       .eq('id', termId);
 
     if (error) throw error;
@@ -299,13 +300,13 @@ export async function addTermBreak(data: CreateTermBreakData): Promise<string> {
   try {
     const { data: result, error } = await supabase
       .from('term_breaks')
-      .insert({
+      .insert(loose({
         term_id: data.term_id,
         name: data.name,
         start_date: data.start_date,
         end_date: data.end_date,
         description: data.description
-      })
+      }))
       .select('id')
       .single();
 
@@ -325,10 +326,10 @@ export async function updateTermBreak(
   try {
     const { error } = await supabase
       .from('term_breaks')
-      .update({
+      .update(loose({
         ...data,
         updated_at: new Date().toISOString()
-      })
+      }))
       .eq('id', breakId);
 
     if (error) throw error;
@@ -376,7 +377,7 @@ export async function getCurrentTerm(branchId: string): Promise<Term | null> {
     const { data: branchData } = await supabase
       .from('branches')
       .select('name')
-      .eq('id', data.branch_id)
+      .eq('id', data.branch_id!)
       .maybeSingle();
 
     const { data: breaks } = await supabase
@@ -385,12 +386,12 @@ export async function getCurrentTerm(branchId: string): Promise<Term | null> {
       .eq('term_id', data.id)
       .order('start_date');
 
-    return {
+    return loose({
       ...data,
-      branch_name: branchData?.name || data.branch_id,
+      branch_name: (branchData?.name || data.branch_id)!,
       grace_days: data.grace_days ?? 7,
-      breaks: breaks || []
-    };
+      breaks: loose(breaks || [])
+    });
   } catch (error) {
     logger.error('Failed to get current term', error);
     return null;
@@ -422,7 +423,7 @@ export async function getActiveTermsForSelection(): Promise<Term[]> {
       const { data: branchesData } = await supabase
         .from('branches')
         .select('id, name')
-        .in('id', branchIds);
+        .in('id', loose(branchIds));
       
       branchMap = (branchesData || []).reduce((acc, b) => {
         acc[b.id] = b.name;
@@ -444,16 +445,16 @@ export async function getActiveTermsForSelection(): Promise<Term[]> {
       if (breaksError) {
         logger.warn('Failed to fetch term breaks for selection', breaksError);
       } else {
-        breaks = breaksData || [];
+        breaks = loose(breaksData || []);
       }
     }
 
-    return termData.map(term => ({
+    return loose(termData.map(term => ({
       ...term,
-      branch_name: branchMap[term.branch_id] || term.branch_id,
+      branch_name: branchMap[term.branch_id!] || term.branch_id,
       grace_days: term.grace_days ?? 7,
       breaks: breaks.filter(b => b.term_id === term.id)
-    }));
+    })));
   } catch (error) {
     logger.error('Failed to get active terms for selection', error);
     return [];
@@ -492,15 +493,15 @@ export async function getAllTermsForBranch(branchId: string): Promise<Term[]> {
         .select('*')
         .in('term_id', termIds)
         .order('start_date');
-      breaks = breaksData || [];
+      breaks = loose(breaksData || []);
     }
 
-    return termData.map(term => ({
+    return loose(termData.map(term => ({
       ...term,
       branch_name: branchName,
       grace_days: term.grace_days ?? 7,
       breaks: breaks.filter(b => b.term_id === term.id)
-    }));
+    })));
   } catch (error) {
     logger.error('Failed to get all terms for branch', error);
     return [];
@@ -528,7 +529,7 @@ export async function getUpcomingTerm(branchId: string): Promise<Term | null> {
     const { data: branchData } = await supabase
       .from('branches')
       .select('name')
-      .eq('id', data.branch_id)
+      .eq('id', data.branch_id!)
       .maybeSingle();
 
     const { data: breaks } = await supabase
@@ -537,12 +538,12 @@ export async function getUpcomingTerm(branchId: string): Promise<Term | null> {
       .eq('term_id', data.id)
       .order('start_date');
 
-    return {
+    return loose({
       ...data,
-      branch_name: branchData?.name || data.branch_id,
+      branch_name: (branchData?.name || data.branch_id)!,
       grace_days: data.grace_days ?? 7,
-      breaks: breaks || []
-    };
+      breaks: loose(breaks || [])
+    });
   } catch (error) {
     logger.error('Failed to get upcoming term', error);
     return null;
@@ -568,7 +569,7 @@ export async function getNextTerm(branchId: string, afterDate: string): Promise<
     const { data: branchData } = await supabase
       .from('branches')
       .select('name')
-      .eq('id', data.branch_id)
+      .eq('id', data.branch_id!)
       .maybeSingle();
 
     const { data: breaks } = await supabase
@@ -577,12 +578,12 @@ export async function getNextTerm(branchId: string, afterDate: string): Promise<
       .eq('term_id', data.id)
       .order('start_date');
 
-    return {
+    return loose({
       ...data,
-      branch_name: branchData?.name || data.branch_id,
+      branch_name: (branchData?.name || data.branch_id)!,
       grace_days: data.grace_days ?? 7,
-      breaks: breaks || []
-    };
+      breaks: loose(breaks || [])
+    });
   } catch (error) {
     logger.error('Failed to get next term', error);
     return null;
@@ -608,7 +609,7 @@ export async function getPreviousTerm(branchId: string, beforeStartDate: string)
     const { data: branchData } = await supabase
       .from('branches')
       .select('name')
-      .eq('id', data.branch_id)
+      .eq('id', data.branch_id!)
       .maybeSingle();
 
     const { data: breaks } = await supabase
@@ -617,12 +618,12 @@ export async function getPreviousTerm(branchId: string, beforeStartDate: string)
       .eq('term_id', data.id)
       .order('start_date');
 
-    return {
+    return loose({
       ...data,
-      branch_name: branchData?.name || data.branch_id,
+      branch_name: (branchData?.name || data.branch_id)!,
       grace_days: data.grace_days ?? 7,
-      breaks: breaks || []
-    };
+      breaks: loose(breaks || [])
+    });
   } catch (error) {
     logger.error('Failed to get previous term', error);
     return null;
@@ -652,7 +653,7 @@ export async function getMostRecentTerm(branchId: string): Promise<Term | null> 
     const { data: branchData } = await supabase
       .from('branches')
       .select('name')
-      .eq('id', data.branch_id)
+      .eq('id', data.branch_id!)
       .maybeSingle();
 
     const { data: breaks } = await supabase
@@ -661,12 +662,12 @@ export async function getMostRecentTerm(branchId: string): Promise<Term | null> 
       .eq('term_id', data.id)
       .order('start_date');
 
-    return {
+    return loose({
       ...data,
-      branch_name: branchData?.name || data.branch_id,
+      branch_name: (branchData?.name || data.branch_id)!,
       grace_days: data.grace_days ?? 7,
-      breaks: breaks || []
-    };
+      breaks: loose(breaks || [])
+    });
   } catch (error) {
     logger.error('Failed to get most recent term', error);
     return null;
