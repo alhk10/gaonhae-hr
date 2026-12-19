@@ -60,6 +60,7 @@ import { downloadInvoicePDF, shareInvoiceViaSMS, shareInvoiceViaWhatsApp, shareI
 import { getInvoicePDFTemplate } from '@/services/invoicePDFTemplate';
 import { resolveInvoiceTermContext } from '@/utils/invoiceTermContext';
 import { createInvoiceDeletionRequest } from '@/services/invoiceDeletionRequestService';
+import InvoiceRefundChoiceField from '@/components/common/InvoiceRefundChoice';
 import { deletePayment } from '@/services/paymentService';
 import {
   AlertDialog,
@@ -130,7 +131,9 @@ const BranchDashboard: React.FC<BranchDashboardProps> = ({ branchId }) => {
   const [selectedPaymentId, setSelectedPaymentId] = useSessionState<string | null>(`${ns}:paymentId`, null);
   const [paymentDialogMode, setPaymentDialogMode] = useSessionState<'view' | 'edit'>(`${ns}:paymentDialogMode`, 'view');
   const [paymentDialogOpen, setPaymentDialogOpen] = useSessionState(`${ns}:paymentDialogOpen`, false);
-  const [deleteTarget, setDeleteTarget] = useState<{ type: 'invoice' | 'payment'; id: string; label: string } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ type: 'invoice' | 'payment'; id: string; label: string; paid?: number | undefined } | null>(null);
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deleteRefundChoice, setDeleteRefundChoice] = useState<'credit' | 'none' | null>(null);
   const [withdrawTarget, setWithdrawTarget] = useState<{ id: string; name: string } | null>(null);
   const [branchSetupOpen, setBranchSetupOpen] = useSessionState(`${ns}:branchSetupOpen`, false);
   
@@ -1307,10 +1310,17 @@ const BranchDashboard: React.FC<BranchDashboardProps> = ({ branchId }) => {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
+    const paidInvoice = deleteTarget.type === 'invoice' && Number(deleteTarget.paid || 0) > 0;
+    if (paidInvoice && userrole !== 'superadmin' && !deleteReason.trim()) { toast.error('Enter a reason'); return; }
+    if (paidInvoice && userrole !== 'superadmin' && !deleteRefundChoice) { toast.error('Choose refund as student credits or no refund'); return; }
     try {
       if (deleteTarget.type === 'invoice') {
         if (userrole !== 'superadmin') {
-          await createInvoiceDeletionRequest(deleteTarget.id);
+          await createInvoiceDeletionRequest(
+            deleteTarget.id,
+            deleteReason || undefined,
+            paidInvoice && deleteRefundChoice ? deleteRefundChoice === 'credit' : undefined,
+          );
           toast.success('Deletion request submitted for superadmin approval');
         } else {
           await deleteInvoice(deleteTarget.id);
@@ -1792,7 +1802,7 @@ const BranchDashboard: React.FC<BranchDashboardProps> = ({ branchId }) => {
                                     <Button variant="ghost" size="icon" className="h-6 w-6" title="Edit" onClick={() => { setSelectedInvoiceId(invoice.id); setInvoiceDialogMode('edit'); setInvoiceDialogOpen(true); }}>
                                       <Edit className="w-3 h-3" />
                                     </Button>
-                                    <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive hover:text-destructive" title="Delete" onClick={() => setDeleteTarget({ type: 'invoice', id: invoice.id, label: invoice.invoice_number })}>
+                                    <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive hover:text-destructive" title="Delete" onClick={() => { setDeleteReason(''); setDeleteRefundChoice(null); setDeleteTarget({ type: 'invoice', id: invoice.id, label: invoice.invoice_number, paid: Number(invoice.amount_paid || 0) }); }}>
                                       <Trash2 className="w-3 h-3" />
                                     </Button>
                                   </>
@@ -2036,9 +2046,27 @@ const BranchDashboard: React.FC<BranchDashboardProps> = ({ branchId }) => {
                 : `Are you sure you want to delete ${deleteTarget?.type} "${deleteTarget?.label}"? This action cannot be undone.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {deleteTarget?.type === 'invoice' && userrole !== 'superadmin' && Number(deleteTarget.paid || 0) > 0 && (
+            <div className="space-y-3">
+              <InvoiceRefundChoiceField
+                idPrefix="branch-dashboard-delete-refund"
+                paid={Number(deleteTarget.paid || 0)}
+                value={deleteRefundChoice}
+                onChange={setDeleteRefundChoice}
+              />
+              <div className="space-y-1.5">
+                <Label htmlFor="branch-delete-reason" className="text-xs">Reason for deletion</Label>
+                <Textarea id="branch-delete-reason" value={deleteReason} onChange={(e) => setDeleteReason(e.target.value)} rows={2} className="text-xs" />
+              </div>
+            </div>
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogAction
+              onClick={handleDelete}
+              disabled={deleteTarget?.type === 'invoice' && userrole !== 'superadmin' && Number(deleteTarget.paid || 0) > 0 && (!deleteReason.trim() || !deleteRefundChoice)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
               {deleteTarget?.type === 'invoice' && userrole !== 'superadmin' ? 'Submit Request' : 'Delete'}
             </AlertDialogAction>
           </AlertDialogFooter>

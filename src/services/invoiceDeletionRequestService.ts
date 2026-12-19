@@ -20,6 +20,8 @@ export interface InvoiceDeletionRequest {
   // Joined fields
   invoice_number?: string | undefined;
   total_amount?: number | undefined;
+  paid_amount?: number | undefined;
+  requested_refund_choice?: 'credit' | 'none' | null | undefined;
   student_name?: string | undefined;
 }
 
@@ -28,7 +30,8 @@ export interface InvoiceDeletionRequest {
  */
 export const createInvoiceDeletionRequest = async (
   invoiceId: string,
-  reason?: string
+  reason?: string,
+  refund?: boolean,
 ): Promise<InvoiceDeletionRequest> => {
   try {
     // Get current user info
@@ -57,7 +60,8 @@ export const createInvoiceDeletionRequest = async (
         requested_by: employee?.id || user.id,
         requested_by_email: user.email,
         reason: reason || null,
-        status: 'pending'
+        status: 'pending',
+        ...(refund === undefined ? {} : { requested_refund_choice: refund ? 'credit' : 'none' }),
       })])
       .select()
       .single();
@@ -85,6 +89,7 @@ export const getPendingInvoiceDeletionRequests = async (): Promise<InvoiceDeleti
         invoices(
           invoice_number,
           total_amount,
+          amount_paid,
           students(first_name, last_name)
         )
       `)
@@ -100,6 +105,7 @@ export const getPendingInvoiceDeletionRequests = async (): Promise<InvoiceDeleti
       ...request,
       invoice_number: request.invoices?.invoice_number,
       total_amount: request.invoices?.total_amount,
+      paid_amount: request.invoices?.amount_paid,
       student_name: request.invoices?.students
         ? `${request.invoices.students.first_name} ${request.invoices.students.last_name}`
         : 'Unknown Student'
@@ -134,7 +140,7 @@ export const getPendingInvoiceDeletionRequestsCount = async (): Promise<number> 
 /**
  * Approve a deletion request and execute the invoice deletion
  */
-export const approveInvoiceDeletionRequest = async (requestId: string, refund = true): Promise<void> => {
+export const approveInvoiceDeletionRequest = async (requestId: string, refund?: boolean): Promise<void> => {
   try {
     // Get current user info
     const { data: { user } } = await supabase.auth.getUser();
@@ -144,7 +150,7 @@ export const approveInvoiceDeletionRequest = async (requestId: string, refund = 
 
     // Server routine refunds counted payments as student credit, cancels linked
     // grading/competition/uniform orders, returns stock, then deletes the invoice.
-    const { error } = await (supabase as any).rpc('superadmin_invoice_deletion_approve', { p_id: requestId, p_refund: refund });
+    const { error } = await (supabase as any).rpc('superadmin_invoice_deletion_approve', { p_id: requestId, p_refund: refund ?? null });
     if (error) throw new Error(`Failed to approve deletion: ${error.message}`);
   } catch (error) {
     logger.error('Error in approveInvoiceDeletionRequest', error);

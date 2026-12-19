@@ -3290,6 +3290,7 @@ export type Database = {
           refund_choice: string | null
           requested_by: string
           requested_by_email: string | null
+          requested_refund_choice: string | null
           reviewed_at: string | null
           reviewed_by: string | null
           status: string
@@ -3306,6 +3307,7 @@ export type Database = {
           refund_choice?: string | null
           requested_by: string
           requested_by_email?: string | null
+          requested_refund_choice?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
@@ -3321,6 +3323,7 @@ export type Database = {
           refund_choice?: string | null
           requested_by?: string
           requested_by_email?: string | null
+          requested_refund_choice?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
@@ -13473,7 +13476,13 @@ export type Database = {
         }[]
       }
       submit_access_invoice_deletion_request: {
-        Args: { p_actor?: string; p_invoice_id: string; p_reason: string }
+        Args: {
+          p_actor?: string
+          p_invoice_id: string
+          p_password?: string
+          p_reason: string
+          p_refund?: boolean
+        }
         Returns: string
       }
       submit_access_invoice_edit_request: {

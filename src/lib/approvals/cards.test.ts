@@ -24,6 +24,11 @@ describe("approval cards", () => {
     expect(invoiceDeletionCard({ id: uuid, invoice_total: 100 }, 0).actions.map((a) => a.id)).toEqual(["approve_refund", "reject"]);
     expect(invoiceDeletionCard({ id: uuid, invoice_total: 100 }, 60).actions.map((a) => a.id)).toEqual(["approve_refund", "approve_no_refund", "reject"]);
   });
+  it("shows the staff refund choice while keeping both superadmin decisions", () => {
+    const c = invoiceDeletionCard({ id: uuid, invoice_total: 100, requested_refund_choice: "none" }, 60);
+    expect(c.details).toEqual([{ label: "Staff choice", value: "Cancel & no refund" }]);
+    expect(c.actions.map((a) => a.id)).toEqual(["approve_refund", "approve_no_refund", "reject"]);
+  });
   it("keeps payment deletion approval on the website", () => {
     const c = paymentDeletionCard({ id: uuid, payments: { amount: 50 } });
     expect(c.actions.map((a) => a.id)).toEqual(["reject"]);

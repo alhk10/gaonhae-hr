@@ -53,6 +53,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { getInvoicePDFTemplate } from '@/services/invoicePDFTemplate';
 import { useInvoiceAccess } from '@/hooks/useInvoiceAccess';
 import StatusBadge from '@/components/grading-list/StatusBadge';
+import InvoiceRefundChoiceField from '@/components/common/InvoiceRefundChoice';
 
 const InvoiceManagementList: React.FC = () => {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -81,6 +82,7 @@ const InvoiceManagementList: React.FC = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [invoiceToDelete, setInvoiceToDelete] = useState<Invoice | null>(null);
   const [deleteReason, setDeleteReason] = useState('');
+  const [deleteRefundChoice, setDeleteRefundChoice] = useState<'credit' | 'none' | null>(null);
   const [isSubmittingDelete, setIsSubmittingDelete] = useState(false);
   
   // Email dialog state
@@ -204,15 +206,23 @@ const InvoiceManagementList: React.FC = () => {
   const handleOpenDeleteDialog = (invoice: Invoice) => {
     setInvoiceToDelete(invoice);
     setDeleteReason('');
+    setDeleteRefundChoice(null);
     setDeleteDialogOpen(true);
   };
 
   const handleSubmitDeleteRequest = async () => {
     if (!invoiceToDelete) return;
-    
+    const paid = Number(invoiceToDelete.amount_paid || 0) > 0;
+    if (paid && !deleteReason.trim()) { toast.error('Enter a reason'); return; }
+    if (paid && !deleteRefundChoice) { toast.error('Choose refund as student credits or no refund'); return; }
+
     try {
       setIsSubmittingDelete(true);
-      await createInvoiceDeletionRequest(invoiceToDelete.id, deleteReason || undefined);
+      await createInvoiceDeletionRequest(
+        invoiceToDelete.id,
+        deleteReason || undefined,
+        paid && deleteRefundChoice ? deleteRefundChoice === 'credit' : undefined,
+      );
       toast.success('Deletion request submitted for superadmin approval');
       setDeleteDialogOpen(false);
       setInvoiceToDelete(null);
@@ -895,10 +905,24 @@ const InvoiceManagementList: React.FC = () => {
                   <span className="text-muted-foreground">Total Amount:</span>
                   <span className="font-medium">{formatCurrency(invoiceToDelete.total_amount)}</span>
                 </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Paid:</span>
+                  <span className="font-medium">{formatCurrency(invoiceToDelete.amount_paid)}</span>
+                </div>
               </div>
 
+              {Number(invoiceToDelete.amount_paid || 0) > 0 && (
+                <InvoiceRefundChoiceField
+                  idPrefix="invoice-list-delete-refund"
+                  paid={Number(invoiceToDelete.amount_paid || 0)}
+                  value={deleteRefundChoice}
+                  onChange={setDeleteRefundChoice}
+                  disabled={isSubmittingDelete}
+                />
+              )}
+
               <div className="space-y-2">
-                <Label htmlFor="delete-reason">Reason for deletion (optional)</Label>
+                <Label htmlFor="delete-reason">Reason for deletion{Number(invoiceToDelete.amount_paid || 0) > 0 ? '' : ' (optional)'}</Label>
                 <Textarea
                   id="delete-reason"
                   placeholder="Please provide a reason for this deletion request..."
@@ -917,7 +941,7 @@ const InvoiceManagementList: React.FC = () => {
             <Button 
               variant="destructive" 
               onClick={handleSubmitDeleteRequest}
-              disabled={isSubmittingDelete}
+              disabled={isSubmittingDelete || (Number(invoiceToDelete?.amount_paid || 0) > 0 && (!deleteReason.trim() || !deleteRefundChoice))}
             >
               {isSubmittingDelete && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               Submit Request

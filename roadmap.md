@@ -222,3 +222,9 @@
 - [ ] Before-and-after details on adjustment cards; payment proof image
 - [ ] Cards for Students, Staff, Submissions, Messages and Inventory lists
 - [ ] Publish the website, then confirm the Android install route
+
+## Staff refund choice for paid-invoice requests
+- [x] Staff explicitly choose student-credit refund or no refund on every paid-invoice request path
+- [x] Superadmin and all-branch approvals show the staff choice and allow an explicit override
+- [x] Preserve requested and final choices separately; keep legacy requests compatible
+- [x] Run choice, rollback-only database, desktop/mobile and approvals-phone checks without changing real financial records

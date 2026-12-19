@@ -1,5 +1,6 @@
 // Turns each approval list's rows into the one card shape the phone app shows. Pure: no database access.
 import type { ApprovalCardData } from "@/lib/api-schemas/approvals";
+import { invoiceRefundChoiceLabel } from "@/utils/invoiceRefundChoice";
 
 type Row = Record<string, any>;
 type Action = ApprovalCardData["actions"][number];
@@ -77,6 +78,7 @@ export function invoiceDeletionCard(r: Row, paid: number | null): ApprovalCardDa
       ...(paid === null ? [] : [{ label: "Paid so far", amount: paid, strong: true }]),
     ],
     note: text(r["reason"]),
+    details: [{ label: "Staff choice", value: invoiceRefundChoiceLabel(r["requested_refund_choice"]) }],
     actions: paid !== null && paid > 0
       ? [
           act("approve_refund", "Delete & credit", "primary"),
@@ -135,6 +137,9 @@ export function invoiceActionCard(r: Row): ApprovalCardData {
     studentName: text(r["student_name"]), invoiceId: text(r["invoice_id"]), invoiceNumber: text(r["invoice_number"]),
     requestedBy: text(r["requested_by_email"] ?? r["requested_by"]), requestedAt: text(r["created_at"]),
     note: text(data["reason"] ?? data["notes"] ?? data["note"]),
+    details: type === "cancellation"
+      ? [{ label: "Staff choice", value: invoiceRefundChoiceLabel(data["requested_refund_choice"]) }]
+      : [],
     websiteOnly: WEBSITE_ONLY,
   };
 }

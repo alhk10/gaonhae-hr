@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import StudentProfileDialog from '@/components/grading-list/StudentProfileDialog';
 import InvoiceDetailDialog from '@/components/grading-list/InvoiceDetailDialog';
 import DeletionRefundDialog from '@/components/common/DeletionRefundDialog';
+import { invoiceRefundChoiceLabel } from '@/utils/invoiceRefundChoice';
 
 /** Pending credit refunds + invoice deletions. Renders only for the all-branch password (RPC refuses others). */
 const PendingApprovalsList: React.FC<{ hideWhenEmpty?: boolean | undefined; onCount?: ((n: number) => void) | undefined }> = ({ hideWhenEmpty, onCount }) => {
@@ -184,13 +185,17 @@ const PendingApprovalsList: React.FC<{ hideWhenEmpty?: boolean | undefined; onCo
         ))}
         {deletions.map((r) => (
           <Row key={r.id} type="Delete invoice" r={r}
-            request={`Delete invoice${r.reason ? ` — ${r.reason}` : ''}; any payment becomes student credit`}
-            moneyLine={r.total != null ? <ApprovalMoney invoiceTotal={r.total} /> : null}
+            request={`Delete invoice${r.reason ? ` — ${r.reason}` : ''}`}
+            moneyLine={<>
+              <ApprovalMoney invoiceTotal={r.total} paid={r.paid} />
+              <p className="text-[11px]"><span className="text-muted-foreground">Staff choice </span><span className="font-medium">{invoiceRefundChoiceLabel(r.requested_refund_choice)}</span></p>
+            </>}
             actions={actions('deletion', r)} />
         ))}
       </CardContent>
       <StudentProfileDialog studentId={profileId} open={!!profileId} onOpenChange={(o) => !o && setProfileId(null)} />
       <DeletionRefundDialog open={!!refundAsk} invoiceNumber={refundAsk?.r.invoice_number} paid={refundAsk?.paid ?? 0} busy={!!busy}
+        requestedChoice={refundAsk?.r.requested_refund_choice ?? null}
         onCancel={() => setRefundAsk(null)} onConfirm={(refund) => refundAsk && runDeletion(refundAsk.r, true, refund)} />
       <InvoiceDetailDialog invoiceId={invoiceView?.id ?? null} invoiceNumber={invoiceView?.number ?? null} open={!!invoiceView} onOpenChange={(o) => !o && setInvoiceView(null)} />
     </Card>

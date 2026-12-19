@@ -28,6 +28,7 @@ import { getInvoicePDFBlob } from '@/utils/invoicePDFGenerator';
 import { formatDate } from '@/utils/dateFormat';
 import PdfPagesPreview from '@/components/common/PdfPagesPreview';
 import InvoicePaymentsList from './InvoicePaymentsList';
+import InvoiceRefundChoiceField from '@/components/common/InvoiceRefundChoice';
 
 interface Props {
   invoiceId: string | null;
@@ -55,6 +56,7 @@ export const InvoiceDetailDialog: React.FC<Props> = ({
   const [refundOpen, setRefundOpen] = useState(false);
   const [action, setAction] = useState<null | 'edit' | 'delete'>(null);
   const [text, setText] = useState('');
+  const [requestedRefund, setRequestedRefund] = useState<'credit' | 'none' | null>(null);
   const [busy, setBusy] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [detailsOnly, setDetailsOnly] = useState(false);
@@ -88,6 +90,10 @@ export const InvoiceDetailDialog: React.FC<Props> = ({
   const submitAction = async (refundChoice = true) => {
     if (!invoiceId || !action) return;
     if (!(action === 'delete' && isDraft) && !text.trim()) { toast.error(action === 'edit' ? 'Describe the change' : 'Enter a reason'); return; }
+    if (action === 'delete' && !isSuperadmin && isPaid && !isDraft && !requestedRefund) {
+      toast.error('Choose refund as student credits or no refund');
+      return;
+    }
     setBusy(true);
     try {
       if (action === 'delete' && isSuperadmin) {
@@ -112,7 +118,13 @@ export const InvoiceDetailDialog: React.FC<Props> = ({
       const fn = action === 'edit' ? 'submit_access_invoice_edit_request' : 'submit_access_invoice_deletion_request';
       const args: any = action === 'edit'
         ? { p_invoice_id: invoiceId, p_note: text, p_actor: user?.email || null }
-        : { p_invoice_id: invoiceId, p_reason: text, p_actor: user?.email || null };
+        : {
+          p_invoice_id: invoiceId,
+          p_reason: text,
+          p_actor: user?.email || null,
+          p_refund: isPaid ? requestedRefund === 'credit' : null,
+          p_password: sessionStorage.getItem('access_pw_v1') || '',
+        };
       const { error } = await (supabase as any).rpc(fn, args);
       if (error) throw error;
       toast.success('Sent to superadmin for approval');
@@ -206,6 +218,16 @@ export const InvoiceDetailDialog: React.FC<Props> = ({
               </p>
             )}
             <Textarea value={text} onChange={(e) => setText(e.target.value)} className="text-xs" rows={3} placeholder={action === 'edit' ? 'e.g. Change 1x Weekend to 2x Weekend' : isDraft ? 'Reason (optional)' : 'Reason'} />
+            {action === 'delete' && !isSuperadmin && isPaid && !isDraft && (
+              <InvoiceRefundChoiceField
+                idPrefix="access-delete-refund"
+                paid={Number(detail?.amount_paid || 0)}
+                value={requestedRefund}
+                onChange={setRequestedRefund}
+                currency={invoiceCountry.toLowerCase().startsWith('au') ? 'AUD' : 'SGD'}
+                disabled={busy}
+              />
+            )}
             {!direct && <p className="text-[11px] text-muted-foreground">This goes to a superadmin for approval. The invoice stays unchanged until then.</p>}
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="outline" size="sm" className="text-xs" onClick={() => setAction(null)} disabled={busy}>Cancel</Button>
@@ -215,7 +237,7 @@ export const InvoiceDetailDialog: React.FC<Props> = ({
                   Cancel & no refund
                 </Button>
               )}
-              <Button variant={action === 'delete' ? 'destructive' : 'default'} size="sm" className="text-xs" onClick={() => submitAction()} disabled={busy}>
+              <Button variant={action === 'delete' ? 'destructive' : 'default'} size="sm" className="text-xs" onClick={() => submitAction()} disabled={busy || (action === 'delete' && !isSuperadmin && isPaid && !isDraft && !requestedRefund)}>
                 {busy && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
                 {action === 'delete' && direct ? (isSuperadmin && isPaid ? 'Cancel & refund' : 'Delete') : 'Send for approval'}
               </Button>
@@ -228,7 +250,7 @@ export const InvoiceDetailDialog: React.FC<Props> = ({
               <Button variant="outline" size="sm" className="text-xs" onClick={handleEditClick}>
                 <Pencil className="mr-1 h-3 w-3" /> Edit
               </Button>
-              <Button variant="outline" size="sm" className="text-xs text-destructive" onClick={() => { setText(''); setAction('delete'); }} disabled={!isSuperadmin && pending.delete_pending}>
+              <Button variant="outline" size="sm" className="text-xs text-destructive" onClick={() => { setText(''); setRequestedRefund(null); setAction('delete'); }} disabled={!isSuperadmin && pending.delete_pending}>
                 <Trash2 className="mr-1 h-3 w-3" /> {!isSuperadmin && pending.delete_pending ? 'Delete pending' : 'Delete'}
               </Button>
               {canRecordPayment && (signedIn ? (

@@ -24,6 +24,8 @@ import { reviewOverpaymentCredit } from '@/services/schoolFeesSubmissionService'
 import { formatDate } from '@/utils/dateFormat';
 import InvoiceDetailDialog from '@/components/grading-list/InvoiceDetailDialog';
 import { SignedImagePreview } from '@/components/common/SignedImagePreview';
+import DeletionRefundDialog from '@/components/common/DeletionRefundDialog';
+import { invoiceRefundChoiceLabel } from '@/utils/invoiceRefundChoice';
 
 const InvoiceActionApprovals: React.FC = () => {
   const queryClient = useQueryClient();
@@ -32,6 +34,7 @@ const InvoiceActionApprovals: React.FC = () => {
   const [selectedRequest, setSelectedRequest] = useState<InvoiceActionRequest | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [viewInvoice, setViewInvoice] = useState<{ id: string; number: string } | null>(null);
+  const [cancellationApproval, setCancellationApproval] = useState<{ request: InvoiceActionRequest; paid: number } | null>(null);
 
   const { data: requests = [] } = useQuery({
     queryKey: ['pending-invoice-action-requests'],
@@ -80,7 +83,7 @@ const InvoiceActionApprovals: React.FC = () => {
     queryFn: async () => {
       const { data } = await supabase
         .from('payments')
-        .select('invoice_id, proof_of_payment_url, extra_proofs, payment_method, amount, payment_date')
+        .select('invoice_id, proof_of_payment_url, extra_proofs, payment_method, amount, payment_date, verification_status')
         .in('invoice_id', invoiceIds);
       const map = new Map<string, any[]>();
       (data || []).forEach((p: any) => {
@@ -153,6 +156,10 @@ const InvoiceActionApprovals: React.FC = () => {
 
   if (requests.length === 0) return null;
 
+  const renderCancellationChoice = (request: InvoiceActionRequest) => request.action_type === 'cancellation' ? (
+    <p className="text-xs"><span className="text-muted-foreground">Staff choice: </span><span className="font-medium">{invoiceRefundChoiceLabel((request.request_data as any)?.requested_refund_choice)}</span></p>
+  ) : null;
+
   const getActionLabel = (actionType: string) => {
     switch (actionType) {
       case 'cancellation': return 'Cancel';
@@ -173,7 +180,14 @@ const InvoiceActionApprovals: React.FC = () => {
     }
   };
 
-  const handleApprove = async (request: InvoiceActionRequest) => {
+  const handleApprove = async (request: InvoiceActionRequest, cancellationRefund?: boolean) => {
+    if (request.action_type === 'cancellation' && cancellationRefund === undefined) {
+      const paid = (paymentsByInvoice.get(request.invoice_id) || [])
+        .filter((p) => p.payment_method !== 'credit' && p.verification_status !== 'rejected')
+        .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+      setCancellationApproval({ request, paid });
+      return;
+    }
     try {
       setProcessingId(request.id);
       if (request.action_type === 'overpayment_credit') {
@@ -195,7 +209,10 @@ const InvoiceActionApprovals: React.FC = () => {
         return;
       }
       if (request.action_type === 'cancellation') {
-        await cancelInvoice(request.invoice_id);
+        await cancelInvoice(request.invoice_id, {
+          refund: cancellationRefund ?? true,
+          reason: String((request.request_data as any)?.reason || ''),
+        });
       } else if (request.action_type === 'adjustment') {
         const requestData = request.request_data as any;
         const requestedItems: any[] = Array.isArray(requestData?.editItems) ? requestData.editItems : [];
@@ -287,9 +304,15 @@ const InvoiceActionApprovals: React.FC = () => {
       } else if (request.action_type === 'credit_refund') {
         await completeCreditRefundRequest(request.request_data as any, request.requested_by_email || undefined);
       }
-      await approveActionRequest(request.id);
-      const successMsg = request.action_type === 'cancellation' 
-        ? 'Invoice cancelled & refunded' 
+      await approveActionRequest(
+        request.id,
+        request.action_type === 'cancellation'
+          ? { ...(request.request_data || {}), reviewed_refund_choice: cancellationRefund === false ? 'none' : 'credit' }
+          : undefined,
+      );
+      if (request.action_type === 'cancellation') setCancellationApproval(null);
+      const successMsg = request.action_type === 'cancellation'
+        ? cancellationRefund === false ? 'Invoice cancelled without refund' : 'Invoice cancelled & refunded'
         : request.action_type === 'item_refund'
         ? 'Line item refunded'
         : request.action_type === 'credit_refund'
@@ -385,6 +408,7 @@ const InvoiceActionApprovals: React.FC = () => {
                 </div>
                 <div className="pt-1">{renderProofs(request.invoice_id)}</div>
                 {renderAdjustment(request)}
+                {renderCancellationChoice(request)}
                 {request.action_type === 'item_refund' && (
                   <>
                     <ul className="text-xs text-muted-foreground list-disc pl-4 space-y-0.5">
@@ -432,6 +456,7 @@ const InvoiceActionApprovals: React.FC = () => {
                       <button type="button" className="text-primary hover:underline" onClick={() => setViewInvoice({ id: request.invoice_id, number: request.invoice_number! })}>{request.invoice_number}</button>
                       <div className="mt-1">{renderProofs(request.invoice_id)}</div>
                       {renderAdjustment(request)}
+                      {renderCancellationChoice(request)}
                       {request.action_type === 'item_refund' && (
                         <ul className="text-xs text-muted-foreground font-normal list-disc pl-4 mt-0.5 space-y-0.5">
                           {getRefundItemNames(request).map((name, i) => (
@@ -460,6 +485,17 @@ const InvoiceActionApprovals: React.FC = () => {
           </div>
         </CardContent>
       </Card>
+
+      <DeletionRefundDialog
+        open={!!cancellationApproval}
+        operation="cancellation"
+        invoiceNumber={cancellationApproval?.request.invoice_number}
+        paid={cancellationApproval?.paid ?? 0}
+        requestedChoice={(cancellationApproval?.request.request_data as any)?.requested_refund_choice ?? null}
+        busy={processingId === cancellationApproval?.request.id}
+        onCancel={() => { if (!processingId) setCancellationApproval(null); }}
+        onConfirm={(refund) => { if (cancellationApproval) void handleApprove(cancellationApproval.request, refund); }}
+      />
 
       <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
         <DialogContent>

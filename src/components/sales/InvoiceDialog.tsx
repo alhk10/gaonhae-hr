@@ -38,6 +38,7 @@ import { getProducts, getProductCategories } from '@/services/productService';
 import AddProductDialog from './AddProductDialog';
 import { getGradingSlots, type GradingSlot } from '@/services/gradingService';
 import { submitActionRequest } from '@/services/invoiceActionRequestService';
+import InvoiceRefundChoiceField from '@/components/common/InvoiceRefundChoice';
 import { createDeletionRequest } from '@/services/paymentDeletionRequestService';
 import { refundLineItem, submitRefundRequest } from '@/services/invoiceRefundService';
 import { supabase } from '@/integrations/supabase/client';
@@ -491,6 +492,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   // Sub-dialog state
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
+  const [cancelRefundChoice, setCancelRefundChoice] = useState<'credit' | 'none' | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [paymentToDelete, setPaymentToDelete] = useState<Payment | null>(null);
@@ -2292,6 +2294,9 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
   // Cancel & Refund
   const handleCancelInvoice = async () => {
     if (!invoice) return;
+    const paid = Number(invoice.amount_paid || 0) > 0;
+    if (!isSuperadmin && paid && !cancelReason.trim()) { toast.error('Enter a reason'); return; }
+    if (!isSuperadmin && paid && !cancelRefundChoice) { toast.error('Choose refund as student credits or no refund'); return; }
     try {
       setIsCancelling(true);
       if (isSuperadmin) {
@@ -2299,7 +2304,10 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
         toast.success('Invoice cancelled and payments refunded as student credits');
         setCancelDialogOpen(false); loadInvoiceData(); onInvoiceUpdated?.();
       } else {
-        await submitActionRequest(invoice.id, 'cancellation', { reason: cancelReason }, invoice.invoice_number, invoice.student_name || '', user?.email || '');
+        await submitActionRequest(invoice.id, 'cancellation', {
+          reason: cancelReason,
+          requested_refund_choice: paid ? cancelRefundChoice : null,
+        }, invoice.invoice_number, invoice.student_name || '', user?.email || '');
         toast.success('Cancellation request submitted for superadmin approval');
         setCancelDialogOpen(false);
       }
@@ -2428,8 +2436,8 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                       <Trash2 className="h-3.5 w-3.5 sm:mr-1" /><span className="hidden sm:inline">Delete</span>
                     </Button>
                   ) : !isVerifiedLocked && (['paid', 'partial', 'partially_paid', 'draft'] as string[]).includes(invoice!.status) && (
-                    <Button variant="destructive" size="sm" className="h-7 text-xs px-2" disabled={!!pendingReq.cancel_pending} onClick={() => { setCancelReason(''); setCancelDialogOpen(true); }}>
-                      <Ban className="h-3.5 w-3.5 sm:mr-1" /><span className="hidden sm:inline">{pendingReq.cancel_pending ? 'Pending approval' : 'Cancel & Refund'}</span>
+                    <Button variant="destructive" size="sm" className="h-7 text-xs px-2" disabled={!!pendingReq.cancel_pending} onClick={() => { setCancelReason(''); setCancelRefundChoice(null); setCancelDialogOpen(true); }}>
+                      <Ban className="h-3.5 w-3.5 sm:mr-1" /><span className="hidden sm:inline">{pendingReq.cancel_pending ? 'Pending approval' : isSuperadmin ? 'Cancel & Refund' : 'Request cancellation'}</span>
                     </Button>
                   )}
                   {isVerifiedLocked && (
@@ -3208,9 +3216,9 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
       <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
         <DialogContent className="max-w-[95vw] md:max-w-md p-3 sm:p-6">
           <DialogHeader>
-            <DialogTitle className="text-base md:text-lg">Cancel Invoice & Refund</DialogTitle>
+            <DialogTitle className="text-base md:text-lg">{isSuperadmin ? 'Cancel Invoice & Refund' : 'Request Invoice Cancellation'}</DialogTitle>
             <DialogDescription className="text-xs md:text-sm">
-              {isSuperadmin ? 'This will cancel the invoice and refund all payments as student credits.' : 'This cancellation request will be sent to a superadmin for approval.'}
+              {isSuperadmin ? 'This will cancel the invoice and refund all payments as student credits.' : 'Choose the refund outcome. Your request and choice will be sent to a superadmin for approval.'}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -3219,6 +3227,15 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
               <div className="flex justify-between text-xs md:text-sm"><span className="text-muted-foreground">Total:</span><span className="font-medium">{invoice ? formatCurrency(invoice.total_amount) : ''}</span></div>
               <div className="flex justify-between text-xs md:text-sm"><span className="text-muted-foreground">Paid:</span><span className="font-medium">{invoice ? formatCurrency(invoice.amount_paid) : ''}</span></div>
             </div>
+            {!isSuperadmin && Number(invoice?.amount_paid || 0) > 0 && (
+              <InvoiceRefundChoiceField
+                idPrefix="invoice-editor-cancel-refund"
+                paid={Number(invoice?.amount_paid || 0)}
+                value={cancelRefundChoice}
+                onChange={setCancelRefundChoice}
+                disabled={isCancelling}
+              />
+            )}
             <div className="space-y-1.5">
               <Label className="text-xs md:text-sm">Reason for cancellation</Label>
               <Textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder="Enter reason..." rows={2} className="text-xs" />
@@ -3226,7 +3243,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCancelDialogOpen(false)} className="h-8 text-xs md:h-10">Cancel</Button>
-            <Button variant="destructive" onClick={handleCancelInvoice} disabled={isCancelling} className="h-8 text-xs md:h-10">
+            <Button variant="destructive" onClick={handleCancelInvoice} disabled={isCancelling || (!isSuperadmin && Number(invoice?.amount_paid || 0) > 0 && (!cancelReason.trim() || !cancelRefundChoice))} className="h-8 text-xs md:h-10">
               {isCancelling && <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />}
               {isSuperadmin ? 'Cancel & Refund' : 'Submit Request'}
             </Button>

@@ -23,11 +23,12 @@ import {
 import { formatCurrency } from '@/utils/currencyUtils';
 import InvoiceDialog from '@/components/sales/InvoiceDialog';
 import DeletionRefundDialog from '@/components/common/DeletionRefundDialog';
+import { invoiceRefundChoiceLabel } from '@/utils/invoiceRefundChoice';
 
 const InvoiceDeletionApprovals: React.FC = () => {
   const queryClient = useQueryClient();
   const [viewInvoiceId, setViewInvoiceId] = useState<string | null>(null);
-  const [refundAsk, setRefundAsk] = useState<{ id: string; number?: string | undefined; paid: number } | null>(null);
+  const [refundAsk, setRefundAsk] = useState<{ id: string; number?: string | undefined; paid: number; requestedChoice?: string | null | undefined } | null>(null);
 
   const { data: requests = [], isLoading, error } = useQuery({
     queryKey: ['pending-invoice-deletion-requests'],
@@ -62,7 +63,7 @@ const InvoiceDeletionApprovals: React.FC = () => {
     try { paid = await getDeletionPaidAmount(requestId); } catch (e: any) { toast.error(e.message); return; }
     if (paid > 0) {
       const req = requests.find((r) => r.id === requestId);
-      setRefundAsk({ id: requestId, number: req?.invoice_number, paid });
+      setRefundAsk({ id: requestId, number: req?.invoice_number, paid, requestedChoice: req?.requested_refund_choice ?? null });
       return;
     }
     if (confirm('Are you sure you want to approve this invoice deletion? This action cannot be undone.')) {
@@ -142,6 +143,8 @@ const InvoiceDeletionApprovals: React.FC = () => {
                       {' · '}{request.requested_by_email || 'Unknown'} · {formatDate(request.created_at)}
                     </div>
                     {request.reason && <p className="text-xs text-muted-foreground truncate">{request.reason}</p>}
+                    <p className="text-xs"><span className="text-muted-foreground">Staff choice: </span><span className="font-medium">{invoiceRefundChoiceLabel(request.requested_refund_choice)}</span></p>
+                    {request.paid_amount != null && <p className="text-xs text-muted-foreground">Paid {formatCurrency(request.paid_amount)}</p>}
                   </div>
                 ))}
               </div>
@@ -165,10 +168,16 @@ const InvoiceDeletionApprovals: React.FC = () => {
                       <TableRow key={request.id}>
                         <TableCell className="font-medium"><InvoiceLink invoiceId={request.invoice_id} invoiceNumber={request.invoice_number} /></TableCell>
                         <TableCell><StudentLink name={request.student_name || '-'} invoiceId={request.invoice_id} /></TableCell>
-                        <TableCell className="font-medium">{request.total_amount ? formatCurrency(request.total_amount) : '-'}</TableCell>
+                        <TableCell className="font-medium">
+                          {request.total_amount ? formatCurrency(request.total_amount) : '-'}
+                          {request.paid_amount != null && <div className="text-xs font-normal text-muted-foreground">Paid {formatCurrency(request.paid_amount)}</div>}
+                        </TableCell>
                         <TableCell><div className="text-sm">{request.requested_by_email || 'Unknown'}</div></TableCell>
                         <TableCell><div className="text-sm text-muted-foreground">{formatDate(request.created_at)}</div></TableCell>
-                        <TableCell><div className="text-sm text-muted-foreground max-w-[200px] truncate">{request.reason || '-'}</div></TableCell>
+                        <TableCell>
+                          <div className="text-sm text-muted-foreground max-w-[200px] truncate">{request.reason || '-'}</div>
+                          <div className="text-xs"><span className="text-muted-foreground">Staff choice: </span><span className="font-medium">{invoiceRefundChoiceLabel(request.requested_refund_choice)}</span></div>
+                        </TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">
                             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setViewInvoiceId(request.invoice_id)}><Eye className="h-4 w-4" /></Button>
@@ -195,6 +204,7 @@ const InvoiceDeletionApprovals: React.FC = () => {
         />
       )}
       <DeletionRefundDialog open={!!refundAsk} invoiceNumber={refundAsk?.number} paid={refundAsk?.paid ?? 0} busy={approveMutation.isPending}
+        requestedChoice={refundAsk?.requestedChoice ?? null}
         onCancel={() => setRefundAsk(null)} onConfirm={(refund) => refundAsk && approveMutation.mutate({ id: refundAsk.id, refund })} />
     </>
   );

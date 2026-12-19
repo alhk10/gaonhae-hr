@@ -97,7 +97,7 @@ export const getPendingActionRequestsCount = async (): Promise<number> => {
 /**
  * Approve an action request
  */
-export const approveActionRequest = async (requestId: string): Promise<void> => {
+export const approveActionRequest = async (requestId: string, requestData?: any): Promise<void> => {
   const { data: { user } } = await supabase.auth.getUser();
 
   const { error } = await supabase
@@ -105,7 +105,8 @@ export const approveActionRequest = async (requestId: string): Promise<void> => 
     .update({
       status: 'approved',
       reviewed_by: user?.id || null,
-      reviewed_at: new Date().toISOString()
+      reviewed_at: new Date().toISOString(),
+      ...(requestData === undefined ? {} : { request_data: requestData }),
     })
     .eq('id', requestId);
 
