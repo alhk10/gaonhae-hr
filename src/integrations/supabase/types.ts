@@ -13034,6 +13034,27 @@ export type Database = {
         }
         Returns: Json
       }
+      hello_submit_membership_payment: {
+        Args: {
+          p_client_ref: string
+          p_expected_total: number
+          p_invoice_ids: string[]
+          p_payment_method: string
+          p_proof_url: string
+          p_session_id: string
+          p_student_id: string
+          p_target_invoice_id: string
+          p_tier: string
+        }
+        Returns: {
+          cash_amount: number
+          credit_used: number
+          invoice_ids: string[]
+          invoice_numbers: string[]
+          payment_count: number
+          total_amount: number
+        }[]
+      }
       invoice_deletion_paid_amount: {
         Args: { p_id: string; p_password?: string }
         Returns: number

@@ -352,6 +352,7 @@ export interface PayChatInvoicesInput {
   payment_method: 'paynow' | 'bank_transfer';
   proof_file: File | null;
   client_ref: string;
+  membership?: { tier: string; targetId: string | null } | null | undefined;
   /** Total the pay screen showed; the server refuses when the invoices no longer add up to it. */
   expected_total?: number | undefined;
   contact_first_name?: string | undefined;
@@ -359,6 +360,8 @@ export interface PayChatInvoicesInput {
 }
 
 export interface PayChatInvoicesResult {
+  invoice_ids?: string[] | undefined;
+  invoice_numbers?: string[] | undefined;
   payment_count: number;
   total_amount: number;
   credit_used: number;
@@ -389,7 +392,7 @@ export const payChatInvoices = async (input: PayChatInvoicesInput): Promise<PayC
     proofUrl = signed?.signedUrl ?? path;
   }
 
-  const { data, error } = await supabase.rpc('pay_public_chat_invoice' as any, {
+  const { data, error } = await supabase.rpc((input.membership ? 'hello_submit_membership_payment' : 'pay_public_chat_invoice') as any, {
     p_session_id: input.session_id,
     p_student_id: input.student_id,
     p_invoice_ids: input.invoice_ids,
@@ -397,16 +400,19 @@ export const payChatInvoices = async (input: PayChatInvoicesInput): Promise<PayC
     p_proof_url: proofUrl,
     p_client_ref: input.client_ref,
     p_expected_total: input.expected_total ?? null,
+    ...(input.membership ? { p_tier: input.membership.tier, p_target_invoice_id: input.membership.targetId } : {}),
   });
   if (error) throw error;
 
   const row = Array.isArray(data) ? data[0] : data;
-  await logChatEvent(input.session_id, 'invoice_payment_submitted', { invoice_ids: input.invoice_ids });
+  await logChatEvent(input.session_id, 'invoice_payment_submitted', { invoice_ids: row?.invoice_ids ?? input.invoice_ids });
   return {
     payment_count: Number(row?.payment_count ?? 0),
     total_amount: Number(row?.total_amount ?? 0),
     credit_used: Number(row?.credit_used ?? 0),
     cash_amount: Number(row?.cash_amount ?? 0),
+    invoice_ids: row?.invoice_ids ?? input.invoice_ids,
+    invoice_numbers: row?.invoice_numbers ?? [],
   };
 };
 

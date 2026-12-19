@@ -284,6 +284,7 @@ const PublicHelloChat: React.FC = () => {
   const proofScan = usePaymentProofScan();
   // Pay existing outstanding invoice(s)
   const [payInvoices, setPayInvoices] = useState<ChatInvoice[]>([]);
+  const [pendingMembership, setPendingMembership] = useState<{ tier: MembershipTier; price: number; name: string; targetId: string | null } | null>(null);
   const [payInvProofFile, setPayInvProofFile] = useState<File | null>(null);
   const payInvClientRef = useRef(newClientRef());
   // One reference per checkout; a retry or double tap reuses it so no duplicate is created.
@@ -1288,8 +1289,8 @@ const PublicHelloChat: React.FC = () => {
 
   // ---- Pay existing outstanding invoice(s) ----
   const payInvTotal = useMemo(
-    () => Number(payInvoices.reduce((s, inv) => s + Number(inv.balance_due || 0), 0).toFixed(2)),
-    [payInvoices],
+    () => Number((payInvoices.reduce((s, inv) => s + Number(inv.balance_due || 0), 0) + (pendingMembership?.price ?? 0)).toFixed(2)),
+    [payInvoices, pendingMembership],
   );
   const payInvCredit = Math.max(0, Math.min(Number(availableCredit) || 0, payInvTotal));
   const payInvCreditRemaining = Math.max(0, (Number(availableCredit) || 0) - payInvCredit);
@@ -1311,7 +1312,7 @@ const PublicHelloChat: React.FC = () => {
     openPayInvoices(invoices);
   };
   const openPayInvoices = (invoices: ChatInvoice[], membershipAdded = false) => {
-    if (!membershipAdded) payMembershipRef.current = null;
+    if (!membershipAdded) setPendingMembership(null);
     setPayInvoices(invoices);
     setPayInvProofFile(null);
     payInvClientRef.current = newClientRef();
@@ -1320,6 +1321,7 @@ const PublicHelloChat: React.FC = () => {
     const sid = sessionId; const stu = matched?.id;
     if (!sid || !stu) return;
     const ids = invoices.map((i) => i.id);
+    if (!ids.length) return; // A standalone quote has no existing invoice to adjust.
     const version = navigationVersion.current;
     prepayRef.current = { sessionId: sid, studentId: stu, invoiceIds: ids };
     const previousAdjustment = prepayPendingRef.current;
@@ -1353,12 +1355,14 @@ const PublicHelloChat: React.FC = () => {
       .catch((e) => console.error('Prepay revert failed', e))
       .finally(() => queryClient.invalidateQueries({ queryKey: ['hello-past-invoices'] }));
   }, [stage, queryClient]);
-  // Switching to the banking app must not undo the membership or discount the family is paying for;
-  // Back undoes them above, and an abandoned visit is undone by the server after 30 minutes.
-  const payMembershipRef = useRef<{ tier: MembershipTier; targetId: string } | null>(null);
+  // Banking-app switches preserve checkout selections. Leaving this payment step discards
+  // only the unissued selection; existing-invoice discount restoration remains separate.
+  useEffect(() => {
+    if (stage !== 'pay_invoice') setPendingMembership(null);
+  }, [stage]);
 
   const handlePayInvoices = async () => {
-    if (!sessionId || !branchId || !matched?.id || payInvoices.length === 0 || (!payInvProofFile && !payInvFullyCovered)) {
+    if (!sessionId || !branchId || !matched?.id || (payInvoices.length === 0 && !pendingMembership) || (!payInvProofFile && !payInvFullyCovered)) {
       toast.error('Missing required information');
       return;
     }
@@ -1374,35 +1378,28 @@ const PublicHelloChat: React.FC = () => {
       let paying = payInvoices;
       let fresh = await getChatInvoices(sessionId, matched.id);
       const current = paying.map((c) => fresh.invoices.find((f) => f.id === c.id));
-      if (current.some((c) => !c) || helloPayAmountChanged(shownTotal, owed(current as ChatInvoice[]))) {
+      if (current.some((c) => !c) || helloPayAmountChanged(shownTotal, owed(current as ChatInvoice[]) + (pendingMembership?.price ?? 0))) {
         const kept = paying.filter((c) => fresh.invoices.some((f) => f.id === c.id)).map((c) => c.id);
-        const picked = payMembershipRef.current;
-        let ownId: string | null = null;
-        if (picked) {
-          const { data: added, error: addError } = await (supabase as any).rpc('hello_add_membership_to_invoice', {
-            p_session_id: sessionId, p_student_id: matched.id, p_invoice_id: picked.targetId, p_tier: picked.tier,
-          });
-          if (!addError && added?.own_invoice) ownId = added.invoice_id;
-        }
         if (kept.length) await applyPrepayDiscount(sessionId, matched.id, kept).catch(() => 0);
-        const ids = ownId ? [...kept, ownId] : kept;
+        const ids = kept;
         prepayRef.current = { sessionId, studentId: matched.id, invoiceIds: ids };
         fresh = await getChatInvoices(sessionId, matched.id);
         paying = ids.map((id) => fresh.invoices.find((f) => f.id === id)).filter(Boolean) as ChatInvoice[];
         setPayInvoices(paying);
         queryClient.invalidateQueries({ queryKey: ['hello-past-invoices'] });
-        if (!paying.length || helloPayAmountChanged(shownTotal, owed(paying))) {
+        if ((!paying.length && !pendingMembership) || helloPayAmountChanged(shownTotal, owed(paying) + (pendingMembership?.price ?? 0))) {
           setPayInvProofFile(null);
-          toast.error(`The amount to pay has changed to ${owed(paying).toFixed(2)}. Please check the amount, then upload your proof again.`, { duration: 15000 });
+          toast.error(`The amount to pay has changed to ${(owed(paying) + (pendingMembership?.price ?? 0)).toFixed(2)}. Please check the amount, then upload your proof again.`, { duration: 15000 });
           return;
         }
       }
-      await payChatInvoices({
+      const paymentResult = await payChatInvoices({
         session_id: sessionId,
         student_id: matched.id,
         branch_id: branchId,
         invoice_ids: paying.map((i) => i.id),
         expected_total: shownTotal,
+        membership: pendingMembership ? { tier: pendingMembership.tier, targetId: pendingMembership.targetId } : null,
         payment_method: payMethod,
         proof_file: payInvProofFile,
         client_ref: payInvClientRef.current,
@@ -1410,13 +1407,13 @@ const PublicHelloChat: React.FC = () => {
         contact_last_name: lastName,
       });
       prepayRef.current = null;
-      payMembershipRef.current = null;
+      setPendingMembership(null);
       void refetchMembershipOffer();
       void queryClient.invalidateQueries({ queryKey: ['hello-membership'] });
-      if (payInvProofFile) void scanStoredPayments({ invoiceIds: paying.map((i) => i.id) });
+      if (payInvProofFile) void scanStoredPayments({ invoiceIds: paymentResult.invoice_ids ?? paying.map((i) => i.id) });
       toast.success('Thank you for your payment. Your payment will be verified by our staff.');
       setLastTxn({
-        reference: paying.map((i: any) => i.invoice_number).filter(Boolean).join(', '),
+        reference: (paymentResult.invoice_numbers?.length ? paymentResult.invoice_numbers : paying.map((i) => i.invoice_number)).filter(Boolean).join(', '),
         amount: payInvAmountDue,
         label: 'Invoice payment',
       });
@@ -1680,9 +1677,11 @@ const PublicHelloChat: React.FC = () => {
   };
   const startPayMembership = async () => {
     if (!sessionId || !matched?.id || membershipSaving) return;
+    const version = navigationVersion.current;
     setMembershipSaving(true);
     try {
       const refreshed = await refetchMembershipOffer();
+      if (version !== navigationVersion.current) return;
       const action = membershipPaymentAction(refreshed.data ?? membershipOffer);
       if (action.kind === 'hidden') {
         toast.info('Annual membership is not currently available for this student.');
@@ -1693,6 +1692,7 @@ const PublicHelloChat: React.FC = () => {
         return;
       }
       const fresh = await getChatInvoices(sessionId, matched.id);
+      if (version !== navigationVersion.current) return;
       const invoice = fresh.invoices.find(i => i.id === action.invoiceId);
       if (!invoice || Number(invoice.balance_due) <= 0.009) {
         await refetchMembershipOffer();
@@ -1717,57 +1717,17 @@ const PublicHelloChat: React.FC = () => {
       handleFeesContinue(ask.withSchedule, true);
       return;
     }
-    const version = navigationVersion.current;
-    if (ask.kind === 'standalone') {
-      setMembershipSaving(true);
-      try {
-        const { data: added, error } = await (supabase as any).rpc('hello_add_membership', {
-          p_session_id: sessionId, p_student_id: matched.id, p_tier: tier,
-        });
-        if (error) { toast.error(error.message || 'Could not add membership'); return; }
-        const [fresh] = await Promise.all([
-          getChatInvoices(sessionId, matched.id),
-          refetchMembershipOffer(),
-        ]);
-        queryClient.invalidateQueries({ queryKey: ['hello-past-invoices'] });
-        queryClient.invalidateQueries({ queryKey: ['hello-membership'] });
-        setMembershipAsk(null);
-        if (version !== navigationVersion.current) return;
-        const invoice = fresh.invoices.find(i => i.id === added?.invoice_id);
-        if (!invoice) { toast.error('Membership invoice was created but could not be opened'); return; }
-        toast.success(`Membership invoice ${invoice.invoice_number} ${added?.existing ? 'reopened' : 'created'}`);
-        openPayInvoices([invoice]);
-      } catch (e: any) {
-        toast.error(e?.message || 'Could not add membership');
-      } finally {
-        setMembershipSaving(false);
-      }
-      return;
-    }
-    if (ask.kind !== 'invoices') return;
-    const target = ask.invoices.find(is2027ClassInvoice);
-    if (!target) { setMembershipAsk(null); openPayInvoices(ask.invoices); return; }
-    setMembershipSaving(true);
-    const { data: added, error } = await (supabase as any).rpc('hello_add_membership_to_invoice', {
-      p_session_id: sessionId, p_student_id: matched.id, p_invoice_id: target.id, p_tier: tier,
-    });
-    setMembershipSaving(false);
-    if (error) { toast.error(error.message || 'Could not add membership'); return; }
+    const opt = membershipOffer?.options?.find(o => o.tier === tier);
+    if (!opt?.product_id || !Number.isFinite(Number(opt.price))) { toast.error('Membership not available'); return; }
+    const invoices = ask.kind === 'invoices' ? ask.invoices : [];
+    const target = invoices.find(is2027ClassInvoice);
+    if (ask.kind === 'invoices' && !target) { setMembershipAsk(null); openPayInvoices(invoices); return; }
     setMembershipAsk(null);
-    const fresh = await getChatInvoices(sessionId, matched.id);
-    queryClient.invalidateQueries({ queryKey: ['hello-past-invoices'] });
-    const list = ask.invoices.map(c => fresh.invoices.find(f => f.id === c.id) ?? c);
-    if (version !== navigationVersion.current) {
-      await revertPrepayDiscount(sessionId, matched.id, [...list.map(i => i.id), ...(added?.own_invoice ? [added.invoice_id] : [])]);
-      queryClient.invalidateQueries({ queryKey: ['hello-past-invoices'] });
-      return;
-    }
-    // A part-paid invoice keeps its lines: the membership comes on its own invoice, paid together.
-    const own = added?.own_invoice ? fresh.invoices.find(f => f.id === added.invoice_id) : undefined;
-    toast.success(own ? `Membership invoice ${own.invoice_number} added to this payment` : `Membership added to ${target.invoice_number}`);
-    payMembershipRef.current = { tier, targetId: target.id };
-    openPayInvoices(own ? [...list, own] : list, true);
+    setPendingMembership({ tier, price: Number(opt.price), name: opt.product_name || `${tier} membership`, targetId: target?.id ?? null });
+    // This is only a quoted selection. The invoice and payment are created together at Submit.
+    openPayInvoices(invoices, true);
   };
+
   const handleMembershipLater = () => {
     const ask = membershipAsk; if (!ask) return;
     setMembershipAsk(null);
@@ -2311,10 +2271,14 @@ const PublicHelloChat: React.FC = () => {
                 studentId={matched.id}
                 studentName={matched.first_name}
                 onVisible={setMembershipShowing}
-                onAdded={async (invoiceId) => {
-                  const r = await refetchPastInvoices();
-                  const inv = (r.data?.invoices || []).find((i) => i.id === invoiceId);
-                  if (inv && Number(inv.balance_due) > 0.009) startPayInvoices([inv]);
+                onPick={async (tier) => {
+                  const version = navigationVersion.current;
+                  const offer = await refetchMembershipOffer();
+                  if (version !== navigationVersion.current) return;
+                  const opt = offer.data?.options?.find(o => o.tier === tier);
+                  if (!opt?.product_id) { toast.error('Membership is no longer available. Please refresh your invoices.'); return; }
+                  setPendingMembership({ tier, price: Number(opt.price), name: opt.product_name || `${tier} membership`, targetId: null });
+                  openPayInvoices([], true);
                 }}
               />
               <HelloNoticesPopup
@@ -3279,11 +3243,20 @@ const PublicHelloChat: React.FC = () => {
               <Bubble who="bot">
                 {payInvFullyCovered
                   ? 'Your credit covers this in full — no payment needed.'
-                  : 'Review the invoice details, choose a payment method and upload your proof.'}
+                  : 'Review the payment details, choose a payment method and upload your proof.'}
               </Bubble>
               <Card>
                 <CardContent className="p-3 space-y-3">
                   <div className="space-y-2">
+                    {pendingMembership && (
+                      <div className="rounded-md border px-3 py-2 space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-medium">{pendingMembership.name}</span>
+                          <span className="text-sm font-semibold tabular-nums">{curSym}{pendingMembership.price.toFixed(2)}</span>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">GST included. Invoice issued when payment is submitted.</p>
+                      </div>
+                    )}
                     {payInvoices.map((inv) => (
                       <div key={inv.id} className="rounded-md border px-3 py-2 space-y-1">
                         <div className="flex items-center justify-between">

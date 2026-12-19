@@ -228,3 +228,8 @@
 - [x] Superadmin and all-branch approvals show the staff choice and allow an explicit override
 - [x] Preserve requested and final choices separately; keep legacy requests compatible
 - [x] Run choice, rollback-only database, desktop/mobile and approvals-phone checks without changing real financial records
+
+## Abandoned /hello checkout
+- [x] Trace membership and general checkout invoice creation
+- [x] Defer membership creation until atomic payment submission; preserve existing invoices
+- [x] Run rollback payment tests and desktop/phone abandonment checks
