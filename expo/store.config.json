@@ -1,0 +1,35 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Gaonhae: Invoice Approvals",
+        "subtitle": "Review student balances on the",
+        "description": "Keep billing moving without being tied to a desk.\n\nGaonhae brings your pending approvals to one clear queue. Open an item, see what is owed, and move on to the next with a simple swipe.\n\nEvery invoice shows its line items, payments recorded, and the balance due, so you can decide with the full picture. Jump from an invoice to the student it belongs to and see their invoice history in one place.\n\nWhen the queue is empty, you will see an All clear message, and you can check again at any time. Need more detail? Open the website straight from the app.\n\nWhat you can do:\n- Work through a queue of approvals\n- Swipe to move between items\n- View invoice items, payments, and balance due\n- Browse invoices for each student\n- Get notifications when something needs your attention\n\nGaonhae keeps the review process quick, focused, and easy to pick up.",
+        "keywords": [
+          "tuition",
+          "billing",
+          "payments",
+          "school",
+          "fees",
+          "queue",
+          "balance",
+          "tutor",
+          "academy",
+          "receipts",
+          "bills"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Gaonhae: Invoice Approvals",
+        "shortDescription": "Review invoices, payments and student balances due, then approve with a swipe.",
+        "fullDescription": "Gaonhae helps you stay on top of billing from your phone. Pending approvals appear in one clear queue, so you can review each request and keep things moving.\n\nOpen an invoice to see its line items, the payments recorded against it, and the balance due. The details are laid out simply, so it is easy to understand where an account stands before you decide.\n\nEach invoice links to the student it belongs to. From there you can browse that student's invoice history and follow the account over time.\n\nMove through your queue quickly. Swipe to go to the next item or step back to the previous one. When nothing is waiting, an All clear message lets you know, and you can check again whenever you like.\n\nNotifications can let you know when something needs a look, and a shortcut to the website is built in for times you want the fuller view.\n\nKey features:\n- Approval queue for pending items\n- Swipe navigation between invoices\n- Line items, recorded payments, and balance due\n- Student pages with invoice history\n- Notification support\n- Quick link to the website\n\nIf you manage tuition, school fees, or student billing and want a faster way to review what is owed, this app keeps the work focused and simple."
+      }
+    }
+  }
+}
