@@ -64,11 +64,16 @@ import { Route as SocialCreateRouteImport } from './routes/social/create'
 import { Route as SocialDashboardRouteImport } from './routes/social/dashboard'
 import { Route as SocialScheduledRouteImport } from './routes/social/scheduled'
 import { Route as SocialSuggestionsRouteImport } from './routes/social/suggestions'
+import { Route as ApiPublicApprovalsRouteImport } from './routes/api/public/approvals'
+import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as PartiesCasualIdRouteImport } from './routes/parties/casual/$id'
 import { Route as PartiesFulltimeIdRouteImport } from './routes/parties/fulltime/$id'
 import { Route as PartiesStudentIdRouteImport } from './routes/parties/student/$id'
 import { Route as PartiesTrialIdRouteImport } from './routes/parties/trial/$id'
 import { Route as SalesStudentStudentIdRouteImport } from './routes/sales/student/$studentId'
+import { Route as ApiPublicApprovalsOptionsRouteImport } from './routes/api/public/approvals.options'
+import { Route as ApiPublicInvoicesIdRouteImport } from './routes/api/public/invoices.$id'
+import { Route as ApiPublicStudentsIdRouteImport } from './routes/api/public/students.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -345,6 +350,16 @@ const SocialSuggestionsRoute = SocialSuggestionsRouteImport.update({
   path: '/social/suggestions',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicApprovalsRoute = ApiPublicApprovalsRouteImport.update({
+  id: '/api/public/approvals',
+  path: '/api/public/approvals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
+  id: '/api/public/version',
+  path: '/api/public/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PartiesCasualIdRoute = PartiesCasualIdRouteImport.update({
   id: '/parties/casual/$id',
   path: '/parties/casual/$id',
@@ -368,6 +383,22 @@ const PartiesTrialIdRoute = PartiesTrialIdRouteImport.update({
 const SalesStudentStudentIdRoute = SalesStudentStudentIdRouteImport.update({
   id: '/sales/student/$studentId',
   path: '/sales/student/$studentId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicApprovalsOptionsRoute =
+  ApiPublicApprovalsOptionsRouteImport.update({
+    id: '/options',
+    path: '/options',
+    getParentRoute: () => ApiPublicApprovalsRoute,
+  } as any)
+const ApiPublicInvoicesIdRoute = ApiPublicInvoicesIdRouteImport.update({
+  id: '/api/public/invoices/$id',
+  path: '/api/public/invoices/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicStudentsIdRoute = ApiPublicStudentsIdRouteImport.update({
+  id: '/api/public/students/$id',
+  path: '/api/public/students/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -427,11 +458,16 @@ export interface FileRoutesByFullPath {
   '/parties/': typeof PartiesIndexRoute
   '/sales/': typeof SalesIndexRoute
   '/social/': typeof SocialIndexRoute
+  '/api/public/approvals': typeof ApiPublicApprovalsRouteWithChildren
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/parties/casual/$id': typeof PartiesCasualIdRoute
   '/parties/fulltime/$id': typeof PartiesFulltimeIdRoute
   '/parties/student/$id': typeof PartiesStudentIdRoute
   '/parties/trial/$id': typeof PartiesTrialIdRoute
   '/sales/student/$studentId': typeof SalesStudentStudentIdRoute
+  '/api/public/approvals/options': typeof ApiPublicApprovalsOptionsRoute
+  '/api/public/invoices/$id': typeof ApiPublicInvoicesIdRoute
+  '/api/public/students/$id': typeof ApiPublicStudentsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -489,11 +525,16 @@ export interface FileRoutesByTo {
   '/parties': typeof PartiesIndexRoute
   '/sales': typeof SalesIndexRoute
   '/social': typeof SocialIndexRoute
+  '/api/public/approvals': typeof ApiPublicApprovalsRouteWithChildren
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/parties/casual/$id': typeof PartiesCasualIdRoute
   '/parties/fulltime/$id': typeof PartiesFulltimeIdRoute
   '/parties/student/$id': typeof PartiesStudentIdRoute
   '/parties/trial/$id': typeof PartiesTrialIdRoute
   '/sales/student/$studentId': typeof SalesStudentStudentIdRoute
+  '/api/public/approvals/options': typeof ApiPublicApprovalsOptionsRoute
+  '/api/public/invoices/$id': typeof ApiPublicInvoicesIdRoute
+  '/api/public/students/$id': typeof ApiPublicStudentsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -552,11 +593,16 @@ export interface FileRoutesById {
   '/parties/': typeof PartiesIndexRoute
   '/sales/': typeof SalesIndexRoute
   '/social/': typeof SocialIndexRoute
+  '/api/public/approvals': typeof ApiPublicApprovalsRouteWithChildren
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/parties/casual/$id': typeof PartiesCasualIdRoute
   '/parties/fulltime/$id': typeof PartiesFulltimeIdRoute
   '/parties/student/$id': typeof PartiesStudentIdRoute
   '/parties/trial/$id': typeof PartiesTrialIdRoute
   '/sales/student/$studentId': typeof SalesStudentStudentIdRoute
+  '/api/public/approvals/options': typeof ApiPublicApprovalsOptionsRoute
+  '/api/public/invoices/$id': typeof ApiPublicInvoicesIdRoute
+  '/api/public/students/$id': typeof ApiPublicStudentsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -616,11 +662,16 @@ export interface FileRouteTypes {
     | '/parties/'
     | '/sales/'
     | '/social/'
+    | '/api/public/approvals'
+    | '/api/public/version'
     | '/parties/casual/$id'
     | '/parties/fulltime/$id'
     | '/parties/student/$id'
     | '/parties/trial/$id'
     | '/sales/student/$studentId'
+    | '/api/public/approvals/options'
+    | '/api/public/invoices/$id'
+    | '/api/public/students/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -678,11 +729,16 @@ export interface FileRouteTypes {
     | '/parties'
     | '/sales'
     | '/social'
+    | '/api/public/approvals'
+    | '/api/public/version'
     | '/parties/casual/$id'
     | '/parties/fulltime/$id'
     | '/parties/student/$id'
     | '/parties/trial/$id'
     | '/sales/student/$studentId'
+    | '/api/public/approvals/options'
+    | '/api/public/invoices/$id'
+    | '/api/public/students/$id'
   id:
     | '__root__'
     | '/'
@@ -740,11 +796,16 @@ export interface FileRouteTypes {
     | '/parties/'
     | '/sales/'
     | '/social/'
+    | '/api/public/approvals'
+    | '/api/public/version'
     | '/parties/casual/$id'
     | '/parties/fulltime/$id'
     | '/parties/student/$id'
     | '/parties/trial/$id'
     | '/sales/student/$studentId'
+    | '/api/public/approvals/options'
+    | '/api/public/invoices/$id'
+    | '/api/public/students/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -803,11 +864,15 @@ export interface RootRouteChildren {
   PartiesIndexRoute: typeof PartiesIndexRoute
   SalesIndexRoute: typeof SalesIndexRoute
   SocialIndexRoute: typeof SocialIndexRoute
+  ApiPublicApprovalsRoute: typeof ApiPublicApprovalsRouteWithChildren
+  ApiPublicVersionRoute: typeof ApiPublicVersionRoute
   PartiesCasualIdRoute: typeof PartiesCasualIdRoute
   PartiesFulltimeIdRoute: typeof PartiesFulltimeIdRoute
   PartiesStudentIdRoute: typeof PartiesStudentIdRoute
   PartiesTrialIdRoute: typeof PartiesTrialIdRoute
   SalesStudentStudentIdRoute: typeof SalesStudentStudentIdRoute
+  ApiPublicInvoicesIdRoute: typeof ApiPublicInvoicesIdRoute
+  ApiPublicStudentsIdRoute: typeof ApiPublicStudentsIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1197,6 +1262,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SocialSuggestionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/approvals': {
+      id: '/api/public/approvals'
+      path: '/api/public/approvals'
+      fullPath: '/api/public/approvals'
+      preLoaderRoute: typeof ApiPublicApprovalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/version': {
+      id: '/api/public/version'
+      path: '/api/public/version'
+      fullPath: '/api/public/version'
+      preLoaderRoute: typeof ApiPublicVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/parties/casual/$id': {
       id: '/parties/casual/$id'
       path: '/parties/casual/$id'
@@ -1232,8 +1311,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SalesStudentStudentIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/approvals/options': {
+      id: '/api/public/approvals/options'
+      path: '/options'
+      fullPath: '/api/public/approvals/options'
+      preLoaderRoute: typeof ApiPublicApprovalsOptionsRouteImport
+      parentRoute: typeof ApiPublicApprovalsRoute
+    }
+    '/api/public/invoices/$id': {
+      id: '/api/public/invoices/$id'
+      path: '/api/public/invoices/$id'
+      fullPath: '/api/public/invoices/$id'
+      preLoaderRoute: typeof ApiPublicInvoicesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/students/$id': {
+      id: '/api/public/students/$id'
+      path: '/api/public/students/$id'
+      fullPath: '/api/public/students/$id'
+      preLoaderRoute: typeof ApiPublicStudentsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
+
+interface ApiPublicApprovalsRouteChildren {
+  ApiPublicApprovalsOptionsRoute: typeof ApiPublicApprovalsOptionsRoute
+}
+
+const ApiPublicApprovalsRouteChildren: ApiPublicApprovalsRouteChildren = {
+  ApiPublicApprovalsOptionsRoute: ApiPublicApprovalsOptionsRoute,
+}
+
+const ApiPublicApprovalsRouteWithChildren =
+  ApiPublicApprovalsRoute._addFileChildren(ApiPublicApprovalsRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -1291,11 +1402,15 @@ const rootRouteChildren: RootRouteChildren = {
   PartiesIndexRoute: PartiesIndexRoute,
   SalesIndexRoute: SalesIndexRoute,
   SocialIndexRoute: SocialIndexRoute,
+  ApiPublicApprovalsRoute: ApiPublicApprovalsRouteWithChildren,
+  ApiPublicVersionRoute: ApiPublicVersionRoute,
   PartiesCasualIdRoute: PartiesCasualIdRoute,
   PartiesFulltimeIdRoute: PartiesFulltimeIdRoute,
   PartiesStudentIdRoute: PartiesStudentIdRoute,
   PartiesTrialIdRoute: PartiesTrialIdRoute,
   SalesStudentStudentIdRoute: SalesStudentStudentIdRoute,
+  ApiPublicInvoicesIdRoute: ApiPublicInvoicesIdRoute,
+  ApiPublicStudentsIdRoute: ApiPublicStudentsIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

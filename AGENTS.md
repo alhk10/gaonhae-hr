@@ -65,3 +65,4 @@
 - Poom/Dan stage: `students.poom_dan_stage` (`_poom_dan_band` = `poomDanStage.ts`); completed stages = saved + later paid Stage invoices.
 - `_split_line_discounts` restores net+GST staff lines to full price (no double discount).
 - Student merges: only `_merge_students` (moves every student table, combines same-term gradings, guards leftovers).
+- Phone app (`expo/`): superadmin approvals via `src/routes/api/public/`; rules in `src/lib/approvals/AGENTS.md`.

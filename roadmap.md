@@ -213,3 +213,12 @@
 - [x] Restore Joshua Pah's S$588.60 / S$40.00 split and add cross-invoice notes
 - [x] Protect shared proofs during rescan, direct correction and approval
 - [x] Run helper, rollback database and desktop/mobile invoice checks
+
+## Superadmin approvals phone app
+- [x] Phone app created; card deck, filters, decision sheet, student and invoice summaries
+- [x] Cards: overpayments, payment shortages, invoice deletions, payment deletions, discount approvals, invoice requests, payment verification, notifications
+- [ ] Sign-in screen (waits for the phone's sign-in connection, which is created at the start of the next message)
+- [ ] In-app decisions for adjust/cancel requests, payment verification, discount approval and payment deletion approval (need single database routines first)
+- [ ] Before-and-after details on adjustment cards; payment proof image
+- [ ] Cards for Students, Staff, Submissions, Messages and Inventory lists
+- [ ] Publish the website, then confirm the Android install route
