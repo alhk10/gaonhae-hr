@@ -3231,9 +3231,9 @@ const PublicHelloChat: React.FC = () => {
                         </div>
                       </>
                     )}
-                    <div className="flex items-center justify-between pt-1">
-                      <span className="font-semibold">Amount to pay</span>
-                      <span className="text-base font-bold tabular-nums">{curSym}{amountDue.toFixed(2)}</span>
+                    <div className="flex items-center justify-between gap-2 pt-1 text-destructive">
+                      <span className="text-base font-semibold">Amount to pay</span>
+                      <span className="text-lg font-bold tabular-nums shrink-0">{curSym}{amountDue.toFixed(2)}</span>
                     </div>
                   </div>
 
@@ -3323,9 +3323,9 @@ const PublicHelloChat: React.FC = () => {
                         </div>
                       </>
                     )}
-                    <div className="flex items-center justify-between pt-1">
-                      <span className="font-semibold">Amount to pay</span>
-                      <span className="text-base font-bold tabular-nums">{curSym}{payInvAmountDue.toFixed(2)}</span>
+                    <div className="flex items-center justify-between gap-2 pt-1 text-destructive">
+                      <span className="text-base font-semibold">Amount to pay</span>
+                      <span className="text-lg font-bold tabular-nums shrink-0">{curSym}{payInvAmountDue.toFixed(2)}</span>
                     </div>
                   </div>
 
