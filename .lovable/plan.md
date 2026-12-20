@@ -36,36 +36,50 @@ Since 01/10/2026, 26 non-rejected payments have a proof larger than the amount r
   - INV-202611-0192 / 0491 — S$0.90 each
   - INV-202610-0099 — S$0.06
 
+## Agreed rules
+
+- Credit is always used first. It is never released because the parent transferred more.
+- Every overpayment is always shown.
+- Branch staff, the all-branch password (Hp97533488) or superadmin are asked to credit the overpayment.
+
 ## Proposed changes
 
-1. Credit is used only when needed
-   - When a /hello proof shows the family transferred more than the cash amount recorded, and credit was put on hold for the same invoice in the same checkout, release that credit back to the student (up to the extra transferred) and record the cash payment at what was actually received.
-   - Yik's case would become: PayNow S$583.15, credit S$10.90 returned, invoice paid in full, nothing overpaid.
+1. Always raise an overpayment when the proof shows more than was recorded
+   - Credit stays applied first, exactly as today.
+   - The extra amount on the proof becomes an overpayment request, one per payment, never duplicated.
+   - Yik's case: PayNow S$572.25 + credit S$10.90 stay as recorded; an overpayment of S$10.90 is raised for crediting back.
+   - A transfer shared across several invoices (same proof or same bank reference) is compared against the combined amount, so sibling payments are not flagged as overpaid.
 
-2. Any remaining extra becomes an overpayment request
-   - If the proof still exceeds what the invoice needs after step 1, raise the existing overpayment request for superadmin (credit self, credit sibling, or pay another invoice). One request per payment, never duplicated.
-   - A transfer shared across several invoices (same proof or same bank reference) is compared against the combined amount, so sibling payments are not flagged.
+2. Always show overpayments
+   - Auto-verified payments with an overpayment are never hidden from the verification list.
+   - The invoice's payment row shows "Proof S$583.15 · recorded S$572.25 · overpaid S$10.90" with the request's status.
+   - Overpayment requests appear in Approval Requests on the superadmin dashboard, the /access Summary and the approvals phone app.
 
-3. /hello payment screen
+3. Who can credit an overpayment
+   - Branch staff for their own branch's invoices, the all-branch password for any branch, and superadmin.
+   - Choices stay the same: credit the student, credit a sibling, or pay another invoice.
+   - Who decided and when is recorded on the request and on the credit.
+
+4. /hello payment screen
    - Do not show the amount to pay until the student's credit has loaded.
-   - When the uploaded proof shows more than the amount to pay, tell the parent plainly: the extra amount will be kept as credit after review.
+   - When the uploaded proof shows more than the amount to pay, tell the parent the extra will be kept as credit after staff review.
 
-4. Correct existing records
-   - INV-202612-0144 (Yik En Hao): apply step 1 — PayNow S$583.15, S$10.90 credit returned, with a note on the payment. Invoice stays Paid & Verified at S$0.00.
-   - INV-202612-0572: same correction (S$21.80 credit returned), after confirming the proof.
-   - The other unflagged invoices above: raise overpayment requests for superadmin to decide; no credit is granted automatically.
-   - Sibling transfers: mark as shared so they stop appearing as mismatches.
+5. Existing records
+   - Raise overpayment requests for the unflagged invoices listed above, starting with INV-202612-0144 (S$10.90) and INV-202612-0572 (S$21.80). No credit is granted automatically; payments and invoices stay unchanged.
+   - Mark sibling transfers as shared so they stop appearing as mismatches.
 
-5. Checks
-   - Rollback-only tests: extra transfer with credit on hold, extra transfer without credit, shared sibling transfer, exact payment, shortage (unchanged), retry of the same submission.
+6. Checks
+   - Rollback-only tests: extra transfer with credit used, extra transfer without credit, shared sibling transfer, exact payment, shortage (unchanged), retried submission, branch password limited to its own branch.
    - /hello on desktop and phone: credit loading state and the extra-amount notice.
-   - Confirm the exceptions list and overpayment list show each case once.
+   - Confirm each overpayment shows once in the verification list, Approval Requests and the phone app.
 
 ## Technical details
 
-- `_payment_counted_amount` only substitutes the scan when `proof_scan_amount < amount`; `_auto_verify_invoice_payments` computes `v_over` from counted amounts, so a larger scan never reaches `_queue_overpayment`.
-- Change `_auto_verify_invoice_payments` (migration): before verifying, compute per-payment excess = scan − sum of amounts sharing the proof URL or scan reference; release matching pending `credit` payments and their `credit_hold` rows from the same `client_ref` checkout, raise the cash payment amount, then queue leftover via `_queue_overpayment` with ref `scan-over:<payment id>`.
-- Keep `_payment_counted_amount` and shortage handling unchanged.
-- `scan-payment-proof` writes `shared_total` into `proof_scan_details` for shared transfers; `_auto_payment_tallies` treats scan = shared total as tallying.
-- `PublicHelloChat.tsx`: gate both payment summaries on the credit query having loaded; `PaymentProofScanNotice` gets an "extra kept as credit" message when scan > expected.
-- Data corrections run as a reviewed migration with payment notes; no payments or invoices are deleted.
+- `_payment_counted_amount` only substitutes the scan when `proof_scan_amount < amount`; `_auto_verify_invoice_payments` computes `v_over` from counted amounts, so a larger scan never reaches `_queue_overpayment`. Both stay as they are for shortages.
+- Migration: after a scan is saved (payments sync trigger and `_auto_verify_invoice_payments`), compute excess = scan − sum of non-rejected amounts sharing the proof URL or scan reference; when positive, call `_queue_overpayment` with ref `scan-over:<payment id>` regardless of whether credit was used.
+- `_overpayment_resolve` currently allows superadmin/all-branch only: extend its guard through `_approval_actor_ok` / `_access_branch_check` so a branch password resolves requests for its own branch's invoices; credit-to-sibling and pay-another-invoice targets must also be in that branch scope unless all-branch.
+- `_auto_payment_tallies` already excludes scan ≠ amount; additionally treat scan = shared total as tallying, and never hide a payment with a pending `overpayment_credit` request.
+- `scan-payment-proof` writes `shared_total` into `proof_scan_details` for shared transfers.
+- `PublicHelloChat.tsx`: gate both payment summaries on the credit query having loaded; `PaymentProofScanNotice` gets the extra-amount message when scan > expected.
+- Phone app: overpayment card decision enabled per the same guard (`src/lib/approvals`).
+- Backfill requests run as a reviewed migration; no payments or invoices are deleted or altered.
