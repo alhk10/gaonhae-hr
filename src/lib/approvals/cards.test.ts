@@ -15,6 +15,12 @@ describe("approval cards", () => {
     expect(c.group).toBe("invoices");
     expect(c.actions.map((a) => a.id)).toEqual(["resolve", "reject"]);
   });
+  it("includes proof and combined allocations on a scan overpayment phone card", () => {
+    const c = overpaymentCard({ id: uuid, invoice_total: 583.15, paid_total: 583.15, proof_amount: 583.15, allocated_total: 572.25, amount: 10.9, origin: "proof_scan" });
+    expect(ApprovalCard.parse(c).money.find((m) => m.label === "Proof shows")?.amount).toBe(583.15);
+    expect(c.money.find((m) => m.label === "Transfer allocated")?.amount).toBe(572.25);
+    expect(c.money.find((m) => m.label === "Overpaid")?.amount).toBe(10.9);
+  });
   it("offers the three shortage decisions", () => {
     const c = shortageCard({ payment_id: uuid, invoice_number: "INV-202612-0552", amount: 397.85, scanned_amount: 379.85, shortfall: 18, balance_due: 18, country: "Singapore" });
     expect(c.actions.map((a) => a.id)).toEqual(["confirm_full", "accept_scanned", "reject"]);

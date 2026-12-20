@@ -94,7 +94,7 @@
 - [x] Leaving the pay screen for the banking app no longer removes the membership and early discounts
 - [x] Submitting proof compares the amount shown with the invoice; choices are put back or the payment is refused
 - [x] RILEY GOH INV-202612-0145 corrected: Basic membership and early discounts restored, S$655.85, paid S$655.86, S$0.01 credit
-- [ ] KILIAN TAN INV-202612-0150 overpaid S$10.90 on 08/12/2026 with no credit raised — waits on the owner's decision
+- [x] KILIAN TAN INV-202612-0150 S$10.90 is now queued for staff credit review (credit is not issued until reviewed)
 
 ## Double Testing uses existing slots (15/12/2026)
 - [x] Replace automatic slot creation with same-term ±10-day eligible selection and refusal when none exists
@@ -233,3 +233,9 @@
 - [x] Trace membership and general checkout invoice creation
 - [x] Defer membership creation until atomic payment submission; preserve existing invoices
 - [x] Run rollback payment tests and desktop/phone abandonment checks
+## Overpayment scan and credit-first flow
+- [x] Group shared transfers, flag unallocated proof excess and backfill review requests without changing payments
+- [x] Allow branch-scoped overpayment resolution and preserve credit-first behaviour
+- [x] Show proof, recorded and overpayment details on invoices and phone approval cards
+- [x] Hold /hello payment totals until credit loads and explain excess transfers
+- [x] Run regression, rollback and desktop/phone checks

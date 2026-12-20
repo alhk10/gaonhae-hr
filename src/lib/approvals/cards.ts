@@ -20,7 +20,7 @@ const base = (kind: string, id: unknown, group: string, title: string): Approval
   requestedBy: null, requestedAt: null, currency: "SGD", money: [], details: [], note: null, actions: [], websiteOnly: null,
 });
 
-const ORIGIN: Record<string, string> = { auto_scan: "Auto check", invoice_edit: "Invoice edit" };
+const ORIGIN: Record<string, string> = { auto_scan: "Auto check", invoice_edit: "Invoice edit", proof_scan: "Proof check" };
 
 export function overpaymentCard(r: Row): ApprovalCardData {
   return {
@@ -33,6 +33,10 @@ export function overpaymentCard(r: Row): ApprovalCardData {
     money: [
       { label: "Invoice total", amount: num(r["invoice_total"]), strong: false },
       { label: "Paid", amount: num(r["paid_total"]), strong: false },
+      ...(r["proof_amount"] != null ? [
+        { label: "Proof shows", amount: num(r["proof_amount"]), strong: false },
+        { label: "Transfer allocated", amount: num(r["allocated_total"]), strong: false },
+      ] : []),
       { label: "Overpaid", amount: num(r["amount"]), strong: true },
     ],
     note: text(r["note"] ?? r["reason"]),

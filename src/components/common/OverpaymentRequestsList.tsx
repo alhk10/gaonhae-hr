@@ -1,4 +1,4 @@
-/** Pending overpayments. Only superadmin (signed in) or the all-branch /access password decides where the money goes. */
+/** Pending overpayments. Branch staff, superadmin (signed in) or the all-branch /access password decides where the money goes. */
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,7 +24,7 @@ const listFn = (m: Mode) => m === 'access' ? rpc('access_overpayment_requests', 
 const targetsFn = (m: Mode, id: string) => m === 'access' ? rpc('access_overpayment_targets', { p_password: pw(), p_id: id }) : rpc('admin_overpayment_targets', { p_id: id });
 const decideFn = (m: Mode, a: Record<string, unknown>) => m === 'access' ? rpc('access_overpayment_decide', { p_password: pw(), ...a }) : rpc('admin_resolve_overpayment', a);
 
-const ORIGIN: Record<string, string> = { auto_scan: 'Auto check', invoice_edit: 'Invoice edit' };
+const ORIGIN: Record<string, string> = { auto_scan: 'Auto check', invoice_edit: 'Invoice edit', proof_scan: 'Proof check' };
 
 const OverpaymentRequestsList: React.FC<{ mode: Mode; onCount?: ((n: number) => void) | undefined }> = ({ mode, onCount }) => {
   const qc = useQueryClient();
@@ -58,6 +58,7 @@ const OverpaymentRequestsList: React.FC<{ mode: Mode; onCount?: ((n: number) => 
                   {r.branch_name && <span className="text-muted-foreground">{r.branch_name}</span>}
                 </div>
                 <p className="text-[11px]"><span className="text-muted-foreground">Request </span>Decide where the extra {formatCurrency(Number(r.amount), cur)} goes (credit this student, a sibling, or another invoice)</p>
+                {r.proof_amount != null && <p className="text-[11px] text-destructive">Proof {formatCurrency(Number(r.proof_amount), cur)} · transfer allocated {formatCurrency(Number(r.allocated_total), cur)} · credit review pending</p>}
                 <ApprovalMoney currency={currencyFor(r.country)} invoiceTotal={r.invoice_total} paid={r.paid_total} requested={r.amount} requestedLabel="Overpaid" />
                 <p className="text-[11px] text-muted-foreground">{ORIGIN[r.origin] || 'Staff request'} · {formatDateTime(r.created_at)}</p>
               </div>
@@ -67,7 +68,7 @@ const OverpaymentRequestsList: React.FC<{ mode: Mode; onCount?: ((n: number) => 
         })}
       </CardContent>
       <ResolveDialog mode={mode} row={open} onClose={() => setOpen(null)}
-        onDone={() => { qc.invalidateQueries({ queryKey: ['overpayment-requests'] }); qc.invalidateQueries({ queryKey: ['pending-invoice-action-requests'] }); }} />
+        onDone={() => { qc.invalidateQueries({ queryKey: ['overpayment-requests'] }); qc.invalidateQueries({ queryKey: ['pending-invoice-action-requests'] }); qc.invalidateQueries({ queryKey: ['notifications'] }); qc.invalidateQueries({ queryKey: ['school-fees-list'] }); }} />
     </Card></ApprovalLinksProvider>
   );
 };

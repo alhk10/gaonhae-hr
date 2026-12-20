@@ -6,7 +6,7 @@
 - Resolve invoice PDFs through the saved active template for each invoice's own branch country, never a generic country fallback, so branding and payment details stay accurate after branch changes.
 - Public invoice-detail SECURITY DEFINER functions attach only the matched invoice's country template; `/hello` uses its session-validated invoice list to preserve access checks.
 - `/hello` reusable passport photos and Poom/Dan certificates are private `student-photos` objects, uploaded and previewed only after a server-validated recognized-student chat session; competition forms copy authorized images into each submission and save new profile copies only when the default-on switch remains enabled, so later replacements never alter past entries.
-- Overpayments queue via `_queue_overpayment` (idempotent `ref`); only superadmin/all-branch resolves via `_overpayment_resolve` (credit self/sibling or pay another invoice).
+- `_scan_overpayment_refresh` queues shared-proof excess once; credit stays first. Branch-scoped wrappers/superadmin use `_overpayment_resolve`, preventing duplicate credits.
 - Payroll month adjustments (pro-ration, unpaid/excess annual leave, encashment) come from `payrollAdjustmentsService` and are applied through `computeFullTime` in Payroll Processing, so review, bank and CPF steps always agree.
 
 - `/access` branch passwords may map to several branches (`_access_scope` comma list, `_scope_has`); UI keeps one active branch with a switcher.

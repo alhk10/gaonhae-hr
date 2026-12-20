@@ -429,7 +429,7 @@ const PublicHelloChat: React.FC = () => {
     enabled: !!branchId && (stage === 'payment_pay' || stage === 'pay_invoice'),
   });
 
-  const { data: availableCredit = 0, refetch: refetchCredit } = useQuery({
+  const { data: availableCredit = 0, refetch: refetchCredit, isPending: creditPending, isFetching: creditFetching, isError: creditError } = useQuery({
     queryKey: ['hello-student-credit', sessionId, matched?.id],
     queryFn: () => getChatStudentCredit(sessionId!, matched!.id),
     enabled: !!sessionId && !!matched?.id && sessionLinked,
@@ -977,6 +977,7 @@ const PublicHelloChat: React.FC = () => {
   const cartHasMembership = cart.some(c => !!c.product.metadata?.["membership_tier"]);
   const gstLabel = `GST (${Math.round(GST_RATE * 100)}%${gstInclusive ? ' incl.' : ''})${cartHasMembership && !gstInclusive ? ' on other items only' : ''}`;
   const payableTotal = totalWithTax;
+  const creditReady = !creditPending && !creditFetching && !creditError;
   const creditToUse = Math.max(0, Math.min(Number(availableCredit) || 0, payableTotal));
   const creditRemaining = Math.max(0, (Number(availableCredit) || 0) - creditToUse);
   const amountDue = Math.max(0, Number((payableTotal - creditToUse).toFixed(2)));
@@ -1209,6 +1210,7 @@ const PublicHelloChat: React.FC = () => {
   };
 
   const handleSubmitPayment = async () => {
+    if (!creditReady) { toast.error('Please wait for your credit balance to load.'); return; }
     if (!sessionId || !branchId || !payCategory || cart.length === 0 || (!proofFile && !fullyCoveredByCredit) || !matched?.id) {
       toast.error('Missing required information');
       return;
@@ -1362,6 +1364,7 @@ const PublicHelloChat: React.FC = () => {
   }, [stage]);
 
   const handlePayInvoices = async () => {
+    if (!creditReady) { toast.error('Please wait for your credit balance to load.'); return; }
     if (!sessionId || !branchId || !matched?.id || (payInvoices.length === 0 && !pendingMembership) || (!payInvProofFile && !payInvFullyCovered)) {
       toast.error('Missing required information');
       return;
@@ -3197,11 +3200,12 @@ const PublicHelloChat: React.FC = () => {
                     )}
                     <div className="flex items-center justify-between gap-2 pt-1 text-destructive">
                       <span className="text-base font-semibold">Amount to pay</span>
-                      <span className="text-lg font-bold tabular-nums shrink-0">{curSym}{amountDue.toFixed(2)}</span>
+                      <span className="text-lg font-bold tabular-nums shrink-0">{creditReady ? `${curSym}${amountDue.toFixed(2)}` : creditError ? 'Credit unavailable' : 'Checking credit…'}</span>
                     </div>
                   </div>
 
-                  {!fullyCoveredByCredit && (
+                  {creditError && <Button variant="outline" onClick={() => void refetchCredit()}>Retry credit balance</Button>}
+                  {creditReady && !fullyCoveredByCredit && (
                     <>
                       <Select value={payMethod} onValueChange={(v) => setPayMethod(v as any)}>
                         <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
@@ -3227,7 +3231,7 @@ const PublicHelloChat: React.FC = () => {
                     <Button variant="outline" onClick={goBack} className="flex-1 h-10">Back</Button>
                     <Button
                       onClick={handleSubmitPayment}
-                      disabled={submitting || (!proofFile && !fullyCoveredByCredit)}
+                      disabled={!creditReady || submitting || (!proofFile && !fullyCoveredByCredit)}
                       className="flex-1 h-10"
                     >
                       {submitting ? 'Submitting…' : fullyCoveredByCredit ? 'Confirm using credit' : 'Submit payment'}
@@ -3298,11 +3302,12 @@ const PublicHelloChat: React.FC = () => {
                     )}
                     <div className="flex items-center justify-between gap-2 pt-1 text-destructive">
                       <span className="text-base font-semibold">Amount to pay</span>
-                      <span className="text-lg font-bold tabular-nums shrink-0">{curSym}{payInvAmountDue.toFixed(2)}</span>
+                      <span className="text-lg font-bold tabular-nums shrink-0">{creditReady ? `${curSym}${payInvAmountDue.toFixed(2)}` : creditError ? 'Credit unavailable' : 'Checking credit…'}</span>
                     </div>
                   </div>
 
-                  {!payInvFullyCovered && (
+                  {creditError && <Button variant="outline" onClick={() => void refetchCredit()}>Retry credit balance</Button>}
+                  {creditReady && !payInvFullyCovered && (
                     <>
                       <Select value={payMethod} onValueChange={(v) => setPayMethod(v as any)}>
                         <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
@@ -3332,7 +3337,7 @@ const PublicHelloChat: React.FC = () => {
                     <Button variant="outline" onClick={goBack} className="flex-1 h-10">Back</Button>
                     <Button
                       onClick={handlePayInvoices}
-                      disabled={submitting || (!payInvProofFile && !payInvFullyCovered)}
+                      disabled={!creditReady || submitting || (!payInvProofFile && !payInvFullyCovered)}
                       className="flex-1 h-10"
                     >
                       {submitting ? 'Submitting…' : payInvFullyCovered ? 'Confirm using credit' : 'Submit payment'}

@@ -1,3 +1,4 @@
+import PaymentOverpaymentDetails from '@/components/common/PaymentOverpaymentDetails';
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Badge } from '@/components/ui/badge';
@@ -65,6 +66,7 @@ const InvoicePaymentsList: React.FC<Props> = ({ invoiceId, signedIn, reloadKey, 
                   </button>
                 ))}
                 <span className={`w-[80px] text-right font-medium ${st === 'rejected' ? 'line-through text-muted-foreground' : ''}`}>{m(Number(p.amount))}</span>
+                <PaymentOverpaymentDetails payment={p} currency={currency} />
                 {sharedTransferNote(p, currency) && <span className="w-full text-[11px] text-muted-foreground break-words">{sharedTransferNote(p, currency)}</span>}
               </li>
             );

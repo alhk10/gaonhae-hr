@@ -9853,6 +9853,8 @@ export type Database = {
           term_name: string
         }[]
       }
+      _scan_overpayment_refresh: { Args: { p_id: string }; Returns: undefined }
+      _scan_transfer_ids: { Args: { p_id: string }; Returns: string[] }
       _school_fees_list_all: {
         Args: { p_branch_id?: string; p_status?: string }
         Returns: {

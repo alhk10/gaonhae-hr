@@ -1,3 +1,4 @@
+import PaymentOverpaymentDetails from '@/components/common/PaymentOverpaymentDetails';
 import { loose } from "@/lib/legacyTypes";
 import { listStudentBranches } from '@/services/studentBranchesService';
 /**
@@ -3090,6 +3091,7 @@ const InvoiceDialog: React.FC<InvoiceDialogProps> = ({
                         <Button disabled={detailsOnly} variant="ghost" size="icon" className="h-6 w-6 text-destructive hover:text-destructive" onClick={() => { setPaymentToDelete(payment); setDeleteReason(''); setDeleteDialogOpen(true); }}><Trash2 className="h-3 w-3" /></Button>
                       </div>
                     </div>
+                    <PaymentOverpaymentDetails payment={payment} />
                     {sharedTransferNote(payment) && <div className="text-[10px] text-muted-foreground break-words">{sharedTransferNote(payment)}</div>}
                     {rescan[payment.id]?.status && (() => {
                       const rs = rescan[payment.id];

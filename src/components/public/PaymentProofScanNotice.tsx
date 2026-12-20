@@ -35,8 +35,9 @@ export const PaymentProofScanNotice: React.FC<Props> = ({ scanning, result, expe
       <div className="mt-2 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-2 py-1.5 text-[11px] text-amber-800">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>
-          Screenshot shows {money(result.amount ?? 0)} but {money(expectedAmount)} is due. Please check
-          before submitting — you can still continue and our staff will review it.
+          {Number(result.amount) > expectedAmount
+            ? `Screenshot shows ${money(result.amount ?? 0)} — ${money(Number(result.amount) - expectedAmount)} extra. Credit is used first. Staff will review the overpayment and add it as student credit or apply it to another family invoice.`
+            : `Screenshot shows ${money(result.amount ?? 0)} but ${money(expectedAmount)} is due. Please check before submitting — you can still continue and our staff will review it.`}
         </span>
       </div>
     );
