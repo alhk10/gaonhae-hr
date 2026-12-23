@@ -25,7 +25,7 @@ Code uses calendar-day leave/pro-ration, outdated CPF and multiple calculation p
 - Verify CPF attribution/amendments for December carryover and prior-month leave recovery; payment batch does not determine wage month. [CPF declarations](https://www.cpf.gov.sg/employer/employer-obligations/declaring-accurate-wage-information)
 - Verify recovery limits; prevent double deductions and never silently clamp excessive deductions to zero pay. [MOM deductions](https://www.mom.gov.sg/employment-practices/salary/salary-deductions)
 
-Prepare cards while checks are pending, but block unsafe financial confirmation.
+Prepare cards, but block unsafe confirmation.
 
 ## Full process
 
@@ -47,7 +47,7 @@ Show the complete calculation and **Confirm employee**. Missing required data or
 
 Show slots, branches, dates, durations and configured rate/bonuses. Keep qualification/service rules. December covers work through 23 December; later work is early-January carryover. Original dates determine prices/milestones; pay only bonus differences. Load failures cannot create fallback pay.
 
-Show claims, deductions, CPF and bank amount consistently with full-time cards.
+Show claims, deductions, CPF and bank amount.
 
 ### 4. Confirm the list
 
