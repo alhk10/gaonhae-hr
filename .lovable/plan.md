@@ -25,8 +25,6 @@ Code uses calendar-day leave/pro-ration, outdated CPF and multiple calculation p
 - Verify CPF attribution/amendments for December carryover and prior-month leave recovery; payment batch does not determine wage month. [CPF declarations](https://www.cpf.gov.sg/employer/employer-obligations/declaring-accurate-wage-information)
 - Verify recovery limits; prevent double deductions and never silently clamp excessive deductions to zero pay. [MOM deductions](https://www.mom.gov.sg/employment-practices/salary/salary-deductions)
 
-Prepare cards, but block unsafe confirmation.
-
 ## Full process
 
 ### 1. Open the run
@@ -47,7 +45,7 @@ Show the complete calculation and **Confirm employee**. Missing required data or
 
 Show slots, branches, dates, durations and configured rate/bonuses. Keep qualification/service rules. December covers completed work through 24 December; 25–31 December is early-January carryover. If payment precedes final attendance on the 24th, show the unpaid difference in a supplement; never estimate attendance. Original dates determine prices/milestones; pay only bonus differences. Load failures cannot create fallback pay.
 
-Show claims, deductions, CPF and bank amount.
+
 
 ### 4. Confirm the list
 
@@ -95,7 +93,7 @@ Use contribution-month tables, age band, citizenship/PR anniversary and scheme. 
 
 Total CPF: nearest dollar; employee share: round down to dollar; employer = total − employee. Keep actual OW/AW declarations separate from ceilings; apply annual AW ceiling.
 
-Example only: citizen aged 30, 2026 OW S$7,200, no AW → employee S$1,440, employer S$1,224, total S$2,664. Replace every old calculation path.
+Example: age 30 citizen, 2026 OW S$7,200 → CPF S$1,440 employee + S$1,224 employer.
 
 ## Technical implementation order
 
