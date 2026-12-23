@@ -55,25 +55,36 @@ Two separate screens fail for different reasons. Part A is the payroll card (fir
 
 ## What will change
 
-1. Bulk leave uses the same rules as the payroll card
-   - Each employee's days are counted from their own working week, excluding public holidays; overlap, joining and resigned dates, entitlement and confirmed payroll are checked the same way.
-   - The dialog shows the days per employee instead of one calendar-day figure.
+1. Bulk annual leave is always approved
+   - The annual leave limit no longer stops a bulk entry. Every ticked employee is saved as approved.
 
-2. Everyone is checked before anything is saved
-   - If any ticked employee cannot take the leave, nothing is saved and the dialog lists each blocked employee with the reason, for example "ALBERT CORPUZ: 19 of 19 annual leave days used, 4 requested".
-   - You can untick the blocked employees and save the rest, or change the leave type (for example Unpaid Leave for days beyond entitlement).
+2. Days over the limit become no-pay leave
+   - For each employee, annual leave is used for the earliest working days up to what they have left; the remaining days are saved as a separate Unpaid Leave record for the later dates.
+   - Example for your entry, if ALBERT CORPUZ was ticked: 0 annual days left, so all his working days in 31/03/2026 to 03/04/2026 are saved as no-pay leave. LIM SZE NIAN and SEOKJUN KANG are saved fully as annual leave.
+   - Before saving, the dialog shows the split per employee ("2 annual, 1 no-pay") and asks you to confirm when any no-pay days are created, because they reduce salary.
+   - No-pay days flow into payroll as today: MOM original-month calculation, settled in December or the resignation month.
 
-3. Missing working week
-   - Employees without a working week for that month are listed with a prompt to set it; this uses the same tick boxes as Part A.
+3. Working days only
+   - Days are counted from each employee's working week and exclude public holidays (31/03/2026 Hari Raya Puasa is not counted). The dialog shows days per employee instead of one calendar figure.
+   - Employees with no working week for that month are listed with the weekday tick boxes from Part A so it can be set in the same dialog.
 
-4. Entitlements are not changed. Leave beyond entitlement stays refused as Annual Leave.
+4. What can still stop an employee
+   - Only real conflicts: leave already recorded on the same dates, dates before joining or after resigning, or a month whose payroll is already confirmed. These employees are listed by name with the reason and skipped; everyone else is saved.
+
+5. Clear results
+   - The generic error is replaced by a summary: who was saved, how many annual and no-pay days each, and who was skipped and why.
+
+6. Scope
+   - The conversion applies to Annual Leave in Add Bulk Leave. Single leave applications and the payroll card keep the limit check, with the clearer message. Tell me if you want the same conversion there.
 
 ## Technical details (Part B)
 
-- New guarded function `leave_bulk_add(p_employees text[], p_type text, p_start date, p_end date, p_reason text, p_dry_run boolean)` that calls the same internal checks as `payroll_add_leave` for each employee inside one transaction and returns per-employee `{employee_id, days, error}`; any error rolls back all inserts. Requires leave-management admin or superadmin (same check as today's table policy).
-- `BulkLeaveDialog.tsx`: call the function in dry-run mode when dates, type or selection change (debounced) to show per-employee days and blocks; submit calls it for real; replace the generic toast with the returned reasons; show display names.
-- Tests: rollback SQL checks for all-or-nothing, entitlement block message, public holiday exclusion and overlap; component test for the blocked list and enabled/disabled submit.
+- New guarded function `leave_bulk_add(p_employees text[], p_type text, p_start date, p_end date, p_reason text, p_days jsonb, p_dry_run boolean)` (leave-management admin or superadmin, payroll-internal implementation with a SECURITY INVOKER public wrapper). Per employee: lock the employee row, compute working dates from that month's working week minus Singapore public holidays, read remaining annual entitlement via `calculate_annual_leave_entitlement` minus approved usage, insert an Approved Annual Leave row for the first N working dates and an Approved Unpaid Leave row spanning the remaining dates; returns `{employee_id, annual_days, unpaid_days, skipped_reason}`. Dry run returns the same without writing.
+- The existing `validate_leave_request` trigger still enforces the limit for every other path; the split guarantees the annual row never exceeds it, so the trigger is not weakened.
+- Requires the active `Unpaid Leave` leave type (exists). Rows are tagged in `reason` ("Bulk leave entry" / "Bulk leave entry: over annual limit") and logged to `security_audit_log`.
+- `BulkLeaveDialog.tsx`: debounced dry run for the preview, confirmation step when `unpaid_days > 0`, result summary, display names, per-employee working-week prompt.
+- Tests: rollback SQL checks for full-annual, partial split, zero-balance (all no-pay), public holiday exclusion, overlap skip without blocking others, confirmed-payroll skip; component test for preview, confirmation and summary.
 
 ## After the fix
 
-On the payroll card, Add leave will ask for the working week in the same dialog when it is missing. In Add Bulk Leave, you will see exactly who is blocked and why before saving, and the remaining staff can be saved in one go.
+On the payroll card, Add leave will ask for the working week in the same dialog when it is missing. In Add Bulk Leave, every ticked employee is approved in one go, days over the annual limit are saved as no-pay leave, and you see the split before confirming.
