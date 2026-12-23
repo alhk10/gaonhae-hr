@@ -35,9 +35,9 @@ Select month/year. Show earning period, attendance cutoff, planned payment date 
 
 ### 2. Review full-time cards
 
-Show name, employment dates, salary, bank details, allowances, deductions and CPF eligibility. Show monthly/yearly leave dates/types, entitlement, days used/balance, previous deductions and outstanding settlement.
+Show employment/salary/bank/CPF details, allowances/deductions, leave dates/types, entitlement/balance and prior/outstanding settlements.
 
-**Add leave** collects type, dates, reason and counted days, validates employment/schedule/overlaps, and saves audited leave records. Preserve existing requests; pending/rejected leave is excluded. Require **2026 leave records complete** before settlement. Keep paid annual/medical leave separate; review excess annual leave rather than silently reclassifying missing/disputed records.
+**Add leave** saves audited type/date/reason/day records after employment/schedule/overlap validation. Preserve existing requests; exclude pending/rejected leave. Require **2026 leave records complete**. Keep paid leave separate; review disputed/excess days.
 
 List claims with submission date, type, amount, receipt, approval and previous payment. Existing claim-review permissions apply. Pending claims are visible but excluded. Late approvals and December claims submitted after the 24 December run use a labelled supplement for their original submission month.
 
@@ -51,7 +51,7 @@ Show claims, deductions, CPF and bank amount consistently with full-time cards.
 
 ### 4. Confirm the list
 
-Confirmed cards enter a full-time-then-casual list showing salary, leave settlement, allowances, encashment, reimbursements, employee/employer CPF, deductions and bank amounts, with totals/exceptions. Changes invalidate card confirmation. Final confirmation rechecks versions, freezes calculations and reserves source records atomically. Concurrent reviewers/retries cannot duplicate payments or deductions.
+List confirmed employees in the same order, with calculation columns, totals and exceptions. Changes invalidate confirmation. Recheck input versions, freeze calculations and reserve sources atomically; concurrent retries cannot duplicate payments/deductions.
 
 ### 5. Pay salary
 
@@ -89,23 +89,21 @@ Bank amount = salary after applicable settlement + wage allowances + approved en
 
 ### CPF
 
-Use contribution-month-effective tables, age band, citizenship/PR anniversary and approved scheme. Missing/ambiguous values block confirmation rather than defaulting to citizen rates.
+Use contribution-month tables, age band, citizenship/PR anniversary and scheme. Missing/ambiguous data blocks confirmation.
 
-For 2026 citizens/third-year-and-later PRs above S$750: employee/employer percentages are 20/17 (55 and below), 18/16 (above 55–60), 12.5/12.5 (above 60–65), 7.5/9 (above 65–70), 5/7.5 (above 70). OW ceiling: S$8,000. Implement official low-wage bands and first-/second-year PR tables too; verify 2027 tables for January. [CPF rates](https://www.cpf.gov.sg/employer/employer-obligations/how-much-cpf-contributions-to-pay)
+2026 citizens/third-year-and-later PRs above S$750: employee/employer percentages 20/17 (≤55), 18/16 (>55–60), 12.5/12.5 (>60–65), 7.5/9 (>65–70), 5/7.5 (>70); OW ceiling S$8,000. Implement official low-wage and first-/second-year PR tables; verify 2027 tables. [CPF rates](https://www.cpf.gov.sg/employer/employer-obligations/how-much-cpf-contributions-to-pay)
 
-Round total CPF to nearest dollar; employee share down to whole dollar; employer share = total − employee share. Keep actual OW/AW declarations distinct from contribution ceilings; apply annual AW ceiling when needed.
+Total CPF: nearest dollar; employee share: round down to dollar; employer = total − employee. Keep actual OW/AW declarations separate from ceilings; apply annual AW ceiling.
 
-Example only: citizen aged 30, 2026 OW S$7,200, no AW → employee S$1,440, employer S$1,224, total S$2,664. Replace old calculation paths so cards, confirmation, bank amount, payslip and CPF export agree.
+Example only: citizen aged 30, 2026 OW S$7,200, no AW → employee S$1,440, employer S$1,224, total S$2,664. Replace every old calculation path.
 
 ## Technical implementation order
 
-1. Reconcile historical claims/settled leave/CPF; verify schedules, missing salary, payment timing and settlement treatment. Never bulk rewrite paid payroll.
-2. One period-aware calculation service for cards, payment summary, payslips and exports. Pure helpers for tests; authoritative preparation/confirmation through authenticated TanStack server functions and transactional Supabase operations.
-3. Necessary persistence only: `payroll_runs` (period, kind, cutoff, expected payment date, status, confirmation/payment references); `payroll_source_allocations` (run, employee, source type/record, original earning month, amount, reservation/payment/reversal state); run link on `payroll_records`. Preserve historical IDs/JSON snapshots. Unique active source reservations prevent duplicate claims, work, encashment and settlement. Add grants, RLS and timestamps/update triggers.
-4. Enforce locks/permissions on all saves, confirmation and payment. Narrowly authorise/audit payroll-card leave entry; employees cannot approve themselves.
-5. Reuse dialogs/date controls; connect cards, payroll history, leave, claims and Payment Summary to the same records.
-6. Server-filtered/paginated, batched reads with Singapore-time boundaries and relevant indexes. Surface errors, not guessed figures.
-7. Separate salary/CPF completion, supplements and validated exports.
+1. Reconcile historical claims, leave deductions and CPF; verify schedules, salary gaps and timing. Do not rewrite paid history.
+2. One period-aware calculation service for cards, Payment Summary, payslips and exports, with pure test helpers and authenticated TanStack server functions for transactional confirmation.
+3. Add `payroll_runs` (period, kind, cutoff, payment date, status/references), `payroll_source_allocations` (run, employee, source, earning month, amount, reservation/payment/reversal state) and a run link on `payroll_records`. Preserve historical snapshots; enforce unique active source allocations, grants, RLS and timestamps/update triggers.
+4. Enforce locks and scoped permissions for saves, leave entry, confirmation and payment. Reuse controls and connect payroll, leave and claims to the same records.
+5. Batched/paginated reads, Singapore-time boundaries and relevant indexes; explicit load errors. Separate salary/CPF completion and supplements.
 
 ## Verification before release
 
