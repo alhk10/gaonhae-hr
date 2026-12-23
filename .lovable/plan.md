@@ -65,7 +65,7 @@ CPF is due at month end; enforcement follows the 14th of the next month with wor
 
 Close when salary and applicable CPF obligations are resolved. Payslips use frozen figures. Corrections are linked supplements/reversals, never overwrites. Carryover/outstanding claims remain visible until settled.
 
-## Calculations shown to the reviewer
+## Calculations
 
 ### Salary and leave
 
