@@ -14,9 +14,9 @@ One process: full-time employee cards → casual employee cards → confirmation
 
 ## Verified starting point
 
-Live data: two 2026 leave requests, one employee, 14 days; no December payroll records; one December-employed full-time employee lacks a positive salary. Of 106 claims submitted in 2026, 73 have payroll-month markers; reconcile missing markers against saved payroll, not assumptions.
+Live checks: two 2026 leave requests, one employee, 14 days; no December payroll records; one missing full-time salary. 73 of 106 claims have payroll-month markers; reconcile missing markers, not assume unpaid.
 
-Code: leave deduction/pro-ration uses calendar days; CPF uses a S$6,800 ceiling, older rates, cents rounding and inconsistent PR handling. Casual claims enter CPF gross wages. Claims selection does not exclude prior payment markers. Employee saves can unlock records; finalization updates only the period summary. Payroll, claims and leave have separate access rules.
+Code uses calendar-day leave/pro-ration, outdated CPF and multiple calculation paths. Casual claims enter CPF wages; claim selection ignores paid markers. Saves can unlock records; finalization locks only the period summary. Payroll/claims/leave permissions differ.
 
 ## Financial safeguards
 
@@ -45,7 +45,7 @@ Show the complete calculation and **Confirm employee**. Missing required data or
 
 ### 3. Review casual cards
 
-Show approved slots with branch/date, scheduled/attended/paid duration and configured rates/bonuses. Retain existing qualification/service rules. December main pay covers work through 23 December; 24–31 December appears as early-January carryover. Original dates determine prices and monthly milestone qualification; pay only a remaining bonus difference. Attendance/configuration failures cannot silently create legacy-rate pay.
+Show slots, branches, dates, durations and configured rate/bonuses. Keep qualification/service rules. December covers work through 23 December; later work is early-January carryover. Original dates determine prices/milestones; pay only bonus differences. Load failures cannot create fallback pay.
 
 Show claims, deductions, CPF and bank amount consistently with full-time cards.
 
@@ -107,6 +107,6 @@ Example only: citizen aged 30, 2026 OW S$7,200, no AW → employee S$1,440, empl
 
 ## Verification before release
 
-Tests: deferred/year-end/resignation leave and prior settlements; overlapping leave and missing-record confirmation; claims boundaries/late approvals/paid markers; December cutoff/carryover/milestone differences; CPF 2026/2027, ceilings, low-wage/PR/age bands, rounding, reimbursements and AW; concurrent retry safety, stale confirmation, locks and failed payments.
+Test leave accrual/settlement/overlaps; claims boundaries/late approvals/paid markers; December cutoff/carryover/bonuses; CPF years/ceilings/PR/age/low-wage/rounding/AW; concurrency, stale confirmations, locks and failed payments.
 
 Check desktop/phone review through confirmation and exports, plus rollback-only payment/permission tests. No real salary payment or CPF submission during testing.
