@@ -6,7 +6,7 @@
 - [x] Calculation/UI regressions, rollback permissions/lifecycle tests and simulated desktop/phone workflows.
 
 ## Waiting on owner data or validation
-- [x] October/November 2026 claims (S$411.49) marked as already reimbursed; five older approved claims (S$173.31, Jul/Sep 2025 and 30/09/2026) remain unmarked.
+- [x] October/November 2026 claims (S$411.49) and five older approved claims (S$173.31, Jul/Sep 2025 and 30/09/2026) marked as already reimbursed following owner confirmation.
 - [ ] Validate an EZPay upload file: awaiting the current CPF CSV template; review export is available.
 - [ ] Enter missing salary, original working schedules and leave dates on employee cards.
 - [ ] Verify real signed-in payroll end to end: authenticated external Supabase browser session unavailable here.
