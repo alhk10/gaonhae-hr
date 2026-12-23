@@ -1,143 +1,133 @@
 # Payroll, leave and claims overhaul
 
-## Outcome
+## Outcome and confirmed rules
 
-One controlled process: review full-time employees card by card, then casual employees; confirm a consolidated list; pay salary; submit CPF; close the run. Each screen, payslip and export uses the same saved calculation. Preserve paid history and record corrections separately.
+One process: full-time employee cards → casual employee cards → confirmation list → salary payment → CPF submission/payment → close. Every screen, payslip and export uses the same saved figures.
 
-## Confirmed business decisions
-
-- Salary payment: second day of the following month; December salary on 24 December.
-- December casual pay on 24 December covers work through 23 December. Work on 24–31 December goes into January payroll, with original work dates retained.
-- Claims: approved claims submitted within the payroll month only; later submissions wait for their own submission month. Do not select by receipt date.
-- Settle unpaid leave deductions in December or the resignation month, not monthly.
-- Use December salary at a fixed rate for year-end valuation. The previously proposed interpretation was monthly salary × 12 ÷ 365 per day; this requires the safeguard below.
-- Enter missing leave dates directly on each payroll card, saving genuine leave records visible in Leave Management.
+- Salary: second day of the following month; December on 24 December.
+- December casual payment covers work through 23 December. Work on 24–31 December goes into January payroll, retaining original work dates.
+- Claims: only approved claims submitted in the payroll month; later submissions wait for their own submission month, not the receipt month.
+- Unpaid leave deductions: settle in December or the resignation month, not monthly.
+- Year-end valuation: December salary at a fixed rate. The previously proposed interpretation was monthly salary × 12 ÷ 365; safeguard below applies.
+- Missing leave dates: enter on each payroll card and save as genuine records visible in Leave Management.
+- Preserve paid payroll; corrections remain separate and auditable.
 
 ## Verified starting point
 
-The code and live data checked for this plan show:
+Code and live data checked for this plan show:
 
-- There are two 2026 leave requests, for one employee, totalling 14 days. Missing records cannot be treated as zero leave without confirmation.
-- There are no December 2026 payroll records yet, and one December-employed full-time employee has no positive base salary.
-- Of 106 claims submitted during 2026, 73 have a payroll-month marker. A missing marker does not prove non-payment; reconcile it against saved payroll before including it again.
-- Current unpaid-leave deduction and join/resignation pro-ration use calendar days. Excess annual leave is included in the monthly deduction.
-- The CPF helper caps wages at S$6,800, uses older age rates, rounds to cents and does not correctly apply all PR categories. There are additional calculation paths in payroll review, casual payroll and payment processing.
-- The casual calculation service includes approved claims in gross pay passed to CPF. Genuine expense reimbursements must be separated from wages.
-- The optimized claims read filters submission dates but does not exclude an existing payroll payment marker, and its month boundaries are not explicitly Singapore-time boundaries.
-- Saving an employee payroll record writes an unlocked flag; finalization updates only the period-summary record. Replace this with enforced per-run/per-record locking.
-- Existing access policies distinguish payroll, claims and leave administrators. Payroll-card entry must not grant general leave or claims management to every payroll user.
+- Two 2026 leave requests cover one employee and total 14 days. Missing records cannot be assumed to mean zero leave.
+- No December payroll records yet; one December-employed full-time employee has no positive base salary.
+- Of 106 claims submitted in 2026, 73 have a payroll-month marker. A missing marker is not proof of non-payment; reconcile saved payroll first.
+- Unpaid-leave deductions and join/resignation pro-ration use calendar days. Excess annual leave enters monthly deductions.
+- CPF uses a S$6,800 ceiling, older age rates and cents rounding. PR handling and duplicated calculation paths need correction.
+- The casual service passes claims as gross wages to CPF. Genuine reimbursements must be separated.
+- Claims selection filters submission dates but does not exclude an existing payment marker or explicitly use Singapore-time month boundaries.
+- Employee saves write an unlocked flag; finalization updates the period-summary record only. Enforce locks on the entire confirmed run.
+- Access rules distinguish payroll, claims and leave administrators. Card entry must not grant unrestricted leave/claims management to payroll users.
 
-## Safeguards before money is confirmed
+## Financial safeguards
 
-1. **Fixed unpaid-leave rate:** MOM states that authorised no-pay leave for monthly-rated employees is an incomplete month, calculated using the month's working days and monthly gross rate. Monthly salary × 12 ÷ 365 is not that formula. Preserve the requested fixed-rate preview, label it as a proposed settlement rate, and block its automatic use until its contractual/legal basis and historical treatment are verified. Do not present it as a statutory formula. [MOM salary calculation](https://www.mom.gov.sg/employment-practices/salary/monthly-and-daily-salary)
-2. **December carryover:** placing 24–31 December work into January payroll must not silently delay December-earned salary until 02/02/2027. For a calendar-month salary period, payment is generally required within seven days after period end. Plan a separately identified early-January carryover payment by 07/01/2027, subject to verifying the actual salary period, rather than treating it as January work. Resignation final-pay deadlines take precedence over the normal pay date. [MOM paying salary](https://www.mom.gov.sg/employment-practices/salary/paying-salary)
-3. **CPF month is separate from payment batch:** verify how deferred December wages and prior-month leave corrections must be declared. Do not assume January payment means January CPF. Show original wage month and any required amendment separately. [CPF wage declaration](https://www.cpf.gov.sg/employer/employer-obligations/declaring-accurate-wage-information)
-4. Do not deduct unpaid leave twice, change previously paid payroll automatically, or silently clamp an excessive deduction to zero net pay. Show an exception requiring resolution. Verify permissible deduction limits and recovery treatment. [MOM deductions](https://www.mom.gov.sg/employment-practices/salary/salary-deductions)
+1. **Fixed leave rate:** MOM treats authorised no-pay leave as an incomplete month, using monthly gross rate and the month's working days. Salary × 12 ÷ 365 is not that formula. Show the requested fixed-rate preview as proposed, not statutory; block its automatic use until its contractual/legal basis and prior deductions are checked. If inapplicable, use verified original-month calculations and a separate settlement. [MOM calculations](https://www.mom.gov.sg/employment-practices/salary/monthly-and-daily-salary)
+2. **December carryover:** January payroll must not silently defer December-earned pay to 02/02/2027. For a calendar-month salary period, salary is generally payable within seven days after period end. Plan an early-January carryover batch by 07/01/2027, subject to verifying the actual salary period. Resignation final-pay deadlines override normal dates. [MOM payment timing](https://www.mom.gov.sg/employment-practices/salary/paying-salary)
+3. **CPF attribution:** wage month and payment batch are separate. Verify deferred December wages and historical leave recovery before declaring CPF; never assume January payment means January CPF or reduce December CPF by an annual recovery automatically. [CPF declarations](https://www.cpf.gov.sg/employer/employer-obligations/declaring-accurate-wage-information)
+4. Prevent repeated deductions; verify permitted recovery/limits. Do not silently clamp excessive deductions to zero net pay or alter previously paid records. [MOM deductions](https://www.mom.gov.sg/employment-practices/salary/salary-deductions)
 
-These checks do not prevent preparing cards and entering leave; they prevent unsafe financial confirmation.
+Cards and leave entry can be prepared while these checks are pending, but unsafe financial confirmation is blocked.
 
-## Step-by-step payroll process
+## Full process
 
-### 1. Open the payroll run
+### 1. Open the run
 
-Select month and year. Show earning period, attendance cutoff, planned salary payment date and CPF contribution month. December displays 24/12/YYYY and the casual cutoff of 23/12/YYYY. Keep expected payment date separate from actual paid date.
+Select month/year. Show earning period, attendance cutoff, planned payment date and CPF month. December shows 24/12/YYYY and casual cutoff 23/12/YYYY. Include employees employed during the period, including resignations, full-time first then casual, ordered by name. Use employee settings and monthly overrides without changing permanent salary defaults.
 
-Load employees employed during the period, including resignations during it. Full-time first, casual second, consistently ordered by name. Reuse employee settings and monthly overrides; never overwrite permanent salary settings during monthly review.
+### 2. Review full-time cards
 
-### 2. Review each full-time employee card
+Each card shows name, employment dates, contracted salary, bank details, allowances, deductions and CPF eligibility.
 
-Show legal name and display name, employment dates, contracted salary, allowances, deductions, bank details and CPF eligibility.
+Show monthly/yearly leave dates and types, entitlement breakdown, annual days used/balance, unpaid days, previous deductions and outstanding settlement. **Add leave** collects type, dates, reason and counted days; validate employment dates, working schedule and overlapping requests. Save through a controlled, audited action. Preserve existing requests; pending/rejected leave does not count as approved.
 
-Show leave dates and types for the month and the year, entitlement breakdown, annual leave used, balance, unpaid days, previous settlements and outstanding year-end settlement. Provide **Add leave** with type, dates, reason and counted days. Validate against employment dates, existing requests and the employee's working schedule. Save through a controlled leave-entry action with the reviewer recorded; do not duplicate an existing request or count rejected/pending leave as approved.
+Require **2026 leave records complete** before year-end settlement. Separate paid annual/medical leave from unpaid leave. Show excess annual leave for review; do not silently reclassify missing or disputed records.
 
-Require **2026 leave records complete** before the December settlement can be confirmed. Paid annual/medical leave remains distinct from unpaid leave. Show any annual leave above approved entitlement for review; do not silently reclassify missing or disputed dates.
+List claims individually with submission date, type, amount, receipt, approval and prior payment. Keep existing claim-review permissions. Pending claims are visible but excluded. Claims approved after a run closes use an explicitly labelled supplemental run for their original submission month. December claims submitted after the 24 December main run remain visible for a December supplement.
 
-List each claim with submission date, type, amount, receipt, approval and previous payment status. Existing claim-review permissions apply. Pending claims are visible but excluded; late approvals after a run closes go into an explicitly labelled supplemental run for their original submission month, not a silent duplicate in another month. December claims submitted after the 24 December run likewise remain visible for a December supplement.
+Show the complete calculation and **Confirm employee**. Missing salary, bank/CPF data or unresolved financial exceptions block confirmation.
 
-Show base pay, leave settlement, allowances, approved encashment if any, CPF wages, employee CPF, other deductions, reimbursements and final bank amount. Confirm the card only when mandatory data is complete.
+### 3. Review casual cards
 
-### 3. Review each casual employee card
+Show approved work slots with branch/date, scheduled and attended duration, paid duration, configured rate and bonus breakdown. Retain existing qualification/service rules; no new hardcoded rates.
 
-Show approved work slots with branch, date, scheduled duration, attendance, paid duration and configured rate/bonus breakdown. Retain existing qualification and service rules; do not introduce new rates.
+December main pay includes work through 23 December. Show 24–31 December carryover separately, payable once in early January. Use original work dates for pricing and monthly bonus qualification; pay only a remaining milestone-bonus difference, never a second full bonus.
 
-For December, only work through 23 December enters the main payment. Show 24–31 December separately as carryover, payable once in the early-January batch. Original dates determine pricing and monthly bonus qualification. If later December work changes a monthly milestone, pay only the remaining bonus difference, not a second full bonus.
+Claims, deductions, CPF and bank amount follow the same structure. Attendance/configuration failures cannot silently create legacy-rate pay.
 
-Show claims, allowances, deductions, CPF and final amount in the same structure as full-time cards. No attendance or configuration load failure may quietly produce a payable legacy-rate fallback.
+### 4. Confirm the list
 
-### 4. Confirm the consolidated list
+Confirmed cards enter one list, full-time followed by casual. Show salary, leave settlement, allowances, encashment, reimbursements, employee/employer CPF, deductions and bank amount, with totals and exceptions.
 
-Confirmed cards appear in one list: full-time followed by casual. Show salary, unpaid-leave settlement, allowances, encashment, reimbursements, employee CPF, employer CPF, other deductions and bank amount, with totals and exceptions.
-
-Returning to a card is allowed. Changing leave, claims, salary, attendance or CPF inputs invalidates its confirmation. Recheck input versions when the final list is confirmed; concurrent changes require review again.
-
-Final confirmation freezes the exact employee calculations and reserves their source records atomically. Prevent double-clicks, retries or two reviewers from creating duplicate payments or deductions.
+Returning to cards is allowed. Input changes invalidate confirmation. Final confirmation rechecks input versions, freezes each calculation and atomically reserves its source records. Concurrent reviewers, double-clicks and retries must not duplicate payments or deductions.
 
 ### 5. Pay salary
 
-Generate bank/payment information from the confirmed snapshot, not live recalculation. Review bank details, total and payment date. Record actual payment date, reference and who confirmed payment. A downloaded file does not mean salary was paid.
+Generate bank information from the confirmed snapshot, not a live recalculation. Review bank details, total and planned date. Record actual payment date/reference and reviewer. Exporting a file does not mark salary paid.
 
-Mark only the successfully paid employees. Unpaid/failed rows remain actionable. Claims and encashment become paid only with the linked successful salary payment, while already reserved items cannot enter another run.
+Mark only successfully paid employees; failed/unpaid rows stay open. Claims and encashment become paid with their linked successful salary payment; reserved items cannot enter another run meanwhile.
 
 ### 6. Submit and pay CPF
 
-Display the same snapshot's actual OW/AW wages, contribution month, eligibility, rates and employee/employer contribution. Show agency funds and SDL separately where applicable; verify their rules and export format before inclusion.
+Display snapshot OW/AW wages, contribution month, eligibility, rates and employee/employer contributions. Agency funds/SDL remain separate, with rules and export format verified before inclusion.
 
-Export a validated CPF EZPay-compatible file for manual submission. Record submission reference, date and CPF payment separately; no claim of automatic bank transfer or CPF filing.
+Export validated CPF EZPay-compatible information for manual submission. Record submission reference/date separately from CPF payment. No automatic bank transfer or filing is included.
 
-CPF contributions are due at month end; the Board describes enforcement after the 14th of the following month, with stated working-day adjustments. Display both dates accurately, not “due on the 14th”. [CPF deadlines](https://www.cpf.gov.sg/employer/making-cpf-contributions)
+CPF is due at month end; the Board describes enforcement after the 14th of the following month, with working-day exceptions. Display both dates accurately. [CPF deadlines](https://www.cpf.gov.sg/employer/making-cpf-contributions)
 
 ### 7. Close and reconcile
 
-Close when all required salary payments and CPF obligations are resolved; CPF-ineligible rows need no submission. Generate payslips from frozen values. Preserve completed records; subsequent adjustments use supplemental/reversal entries linked to the original run. Show December carryover and outstanding claims until settled.
+Close after required salary payments and CPF obligations are resolved; CPF-ineligible employees need no submission. Produce payslips from frozen figures. Corrections use linked supplements/reversals, not overwriting paid history. Keep carryover and outstanding claims visible until settled.
 
-## Calculation rules shown on cards
+## Calculations shown to the reviewer
 
-### Full-time salary and leave
+### Salary and leave
 
-- Complete-month base = saved contractual salary, or an explicit authorised monthly override.
-- Incomplete-month pay = monthly gross rate × eligible working days ÷ scheduled working days in that month, with the applicable MOM definition and employee schedule verified. Do not use calendar-day pro-ration by default.
-- Annual balance = approved entitlement − approved annual leave taken; display service/holiday adjustments separately.
-- Unsettled unpaid days = approved unpaid days in the year through settlement cutoff + approved excess-annual days requiring settlement − days already settled.
-- January–November show accrued unpaid leave without a new cash deduction, except resignation settlement. Prior deductions stay in history and reduce the amount left to settle.
-- Requested fixed-rate preview: December salary × 12 ÷ 365 × unsettled days. Example only: S$3,650 salary and three days gives S$360.00. Not an employee's actual pay and not confirmed as a legally applicable deduction.
-- If fixed-rate settlement is not applicable, calculate the verified working-day amount by the original absence month and show the year-end recovery separately; assess CPF amendments rather than reducing December CPF blindly.
-- Encashment = approved encashed days × approved saved daily rate; include once, without automatically encashing all unused leave.
+- Complete-month base = contractual salary or authorised monthly override.
+- Incomplete-month pay = monthly gross rate × eligible working days ÷ scheduled working days in the month, using verified MOM definitions and the employee's schedule, not calendar-day pro-ration.
+- Annual balance = approved entitlement − approved annual leave; show service/holiday adjustments separately.
+- Unsettled unpaid days = approved unpaid days through settlement cutoff + approved excess-annual days requiring settlement − days already settled.
+- January–November accrue unpaid days without a new deduction, except resignation settlement. Prior deductions reduce the outstanding settlement and remain in history.
+- Requested fixed-rate preview = December salary × 12 ÷ 365 × unsettled days. Example only: S$3,650 and three days gives S$360.00. Not actual employee pay or a verified statutory deduction.
+- If fixed-rate recovery is inapplicable, calculate each original absence month's verified amount and show recovery separately; assess CPF amendments.
+- Encashment = approved encashed days × approved saved daily rate, included once. Do not automatically encash all unused leave.
 
-### Casual salary
+### Casual wages and claims
 
-Slot pay = configured eligible slot rate and bonuses × the existing verified attendance proportion. Paid time remains limited to the scheduled slot. Total casual wages = payable slot amounts + eligible milestone difference + wage allowances. Match attendance to the relevant slot/branch, not only the date.
+Slot pay = configured eligible rate/bonuses × existing verified attendance proportion, limited to scheduled time. Casual wages = payable slot amounts + eligible milestone difference + wage allowances. Match attendance to the relevant slot/branch, not date alone.
 
-### Claims and net amount
+Include only approved payroll-eligible claims in Singapore-time submission-month boundaries, excluding paid/reserved items. Preserve partner-business-expense exclusions. Separate true expense reimbursements from wage-like payments; a “claim” label alone does not determine CPF treatment. [CPF wages](https://www.cpf.gov.sg/employer/employer-obligations/what-constitutes-wages-for-cpf-contributions)
 
-Only approved, payroll-eligible claims in the submission-month window and not already paid/reserved are included. Preserve the existing partner-business-expense exclusion. Separate true expense reimbursements from wage-like payments: the label “claim” alone does not determine CPF treatment. [CPF wage definitions](https://www.cpf.gov.sg/employer/employer-obligations/what-constitutes-wages-for-cpf-contributions)
-
-Bank amount = salary after the applicable settlement + wage allowances + approved encashment − employee CPF − other authorised deductions + eligible reimbursements. Add reimbursements exactly once. Employer CPF is an employer cost, not a deduction from employee pay.
+Bank amount = salary after applicable settlement + wage allowances + approved encashment − employee CPF − other authorised deductions + eligible reimbursements. Add reimbursements once. Employer CPF is an employer cost, not an employee deduction.
 
 ### CPF
 
-Use contribution-month-effective tables, age band, citizenship/PR anniversary and approved contribution scheme. Missing or ambiguous values block confirmation instead of defaulting to citizen rates.
+Use contribution-month-effective tables, age band, citizenship/PR anniversary and approved scheme. Missing/ambiguous values block confirmation rather than defaulting to citizen rates.
 
-For 2026 citizens/third-year-and-later PRs earning above S$750: employee/employer percentages are 20/17 (55 and below), 18/16 (above 55–60), 12.5/12.5 (above 60–65), 7.5/9 (above 65–70), 5/7.5 (above 70). OW ceiling is S$8,000. Implement the official low-wage bands and first-/second-year PR tables too; load verified 2027 tables for January rather than extending 2026 rates. [CPF rates](https://www.cpf.gov.sg/employer/employer-obligations/how-much-cpf-contributions-to-pay)
+For 2026 citizens/third-year-and-later PRs above S$750: employee/employer percentages are 20/17 (55 and below), 18/16 (above 55–60), 12.5/12.5 (above 60–65), 7.5/9 (above 65–70), 5/7.5 (above 70). OW ceiling: S$8,000. Implement official low-wage bands and first-/second-year PR tables too; verify 2027 tables for January. [CPF rates](https://www.cpf.gov.sg/employer/employer-obligations/how-much-cpf-contributions-to-pay)
 
-Total CPF is rounded to the nearest dollar; employee share is rounded down to the dollar; employer share = total − employee share. Keep actual OW/AW wage declarations distinct from contribution ceilings and apply the annual AW ceiling when needed.
+Round total CPF to nearest dollar; employee share down to whole dollar; employer share = total − employee share. Keep actual OW/AW declarations distinct from contribution ceilings; apply annual AW ceiling when needed.
 
-Example only, citizen aged 30, 2026 OW S$7,200, no AW: employee S$1,440; employer S$1,224; total S$2,664. Replace every old calculation path so the card, confirmation, bank amount, payslip and export agree.
+Example only: citizen aged 30, 2026 OW S$7,200, no AW → employee S$1,440, employer S$1,224, total S$2,664. Replace old calculation paths so cards, confirmation, bank amount, payslip and CPF export agree.
 
 ## Technical implementation order
 
-1. Reconcile historical paid claims, settled leave and CPF before enabling new settlement. Verify December settings, employee work schedules, the missing salary, payment-period timing and CPF treatment. No bulk overwrite of paid payroll.
-2. Introduce one period-aware calculation service used by full-time/casual review, payment summary, payslips and CPF export. Retain pure calculation helpers for regression tests; authoritative preparation/confirmation runs through authenticated TanStack server functions and transactional Supabase operations.
-3. Add only necessary persistence: `payroll_runs` (period, kind, cutoff, expected payment date, status, confirmation/payment references); `payroll_source_allocations` (run, employee, source type/record, original earning month, amount, reservation/payment/reversal state). Link employee `payroll_records` to a run; preserve existing historical IDs and JSON snapshots. Unique active source allocation prevents duplicate claims, slot pay, encashment and leave settlements. Add explicit grants, RLS and timestamps/update triggers.
-4. Enforce snapshot locks in the database, not only buttons. All saves/finalization/payment actions check permissions and lock state. Payroll-card leave entry uses narrowly scoped authorisation and audit metadata; ordinary employees cannot approve their own leave or payroll.
-5. Replace the review table with reusable cards and the confirmation list, reusing existing dialogs and date controls. Keep payroll employee history, leave pages, claims pages and Payment Summary connected to the same records.
-6. Make server-filtered, paginated source reads with batched entitlement/attendance loads, Singapore-time month boundaries and indexes for relevant period/source queries. Surface load errors rather than guessing amounts.
-7. Implement separate salary/CPF completion and supplemental-run reconciliation; validate exports against current bank/CPF requirements.
+1. Reconcile historical claims, settled leave and CPF; verify schedules, missing salary, December timing and settlement treatment. No bulk rewriting of paid payroll.
+2. Create one period-aware calculation service for review, payment summary, payslips and CPF export. Pure helpers support tests; authoritative preparation/confirmation uses authenticated TanStack server functions and transactional Supabase operations.
+3. Add only necessary persistence: `payroll_runs` (period, kind, cutoff, expected payment date, status, confirmation/payment references), `payroll_source_allocations` (run, employee, source type/record, original earning month, amount, reservation/payment/reversal state), and a run link on employee `payroll_records`. Keep historical IDs and JSON snapshots. Unique active source reservations prevent duplicate claims, work, encashment and settlement. Add grants, RLS and timestamps/update triggers.
+4. Enforce snapshot locks and permission checks for every save, confirmation and payment. Narrowly authorise/audit payroll-card leave entry; employees cannot approve their own leave/payroll.
+5. Reuse existing dialogs/date controls in cards and confirmation list. Keep payroll history, leave pages, claims pages and Payment Summary on the same records.
+6. Use server-filtered/paginated reads, batched entitlement/attendance loads, Singapore-time boundaries and relevant indexes. Surface errors rather than guessing figures.
+7. Add separate salary/CPF completion, supplemental reconciliation and validated exports.
 
 ## Verification before release
 
-- Unpaid leave: accrued but not deducted midyear; December and resignation settlement; historical deductions counted once; overlapping leave and missing-record confirmation.
-- Claims: submission-month/timezone boundaries, pending/rejected exclusions, historical marker reconciliation, approved-late supplements, partial payment and no duplicate reimbursement.
-- Casual: 23/24 December cutoff, original-date January carryover, no double slot/bonus payment and correct attendance matching.
-- CPF: 2026/2027 tables, S$8,000 ceiling, low-wage bands, PR anniversaries/schemes, age transitions, rounding, reimbursements and AW ceiling.
-- Confirmation: stale-input rejection, concurrent retry safety, paid-record lock, failed employee payments and auditable corrections.
-- Desktop/phone review through confirmation and exports; rollback-only payment/permission tests. No real salary payment or CPF submission during testing.
+Test deferred/year-end/resignation leave and prior deductions; overlapping leave and missing-record confirmation; claims month boundaries, late approvals, paid markers and no double reimbursement; December 23/24 cutoff, carryover and milestone differences; CPF 2026/2027, ceiling, low-wage/PR/age bands, rounding, reimbursements and AW; concurrent retry safety, stale confirmation, locks and failed payments.
+
+Exercise desktop/phone review through confirmation and exports, plus rollback-only payment/permission tests. No real salary payment or CPF submission during testing.
