@@ -5,6 +5,13 @@ import { attachPayrollAuth } from './payroll.auth';
 import type { PayrollBundle, PreparedPayroll } from './payroll.types';
 import { preparePayroll } from '@/utils/payrollRunCalculation';
 const runInput=z.object({runId:z.string().uuid()});
+const employmentDate=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v,'Choose a valid date');
+export const setPayrollResignation=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator(v=>z.object({employeeId:z.string().min(1),date:employmentDate}).parse(v)).handler(async({data,context})=>{
+ const {error}=await context.supabase.rpc('payroll_set_resignation',{p_employee:data.employeeId,p_date:data.date});if(error)throw new Error(error.message);return true;
+});
+export const updatePayrollMonthlySalary=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator(v=>z.object({employeeId:z.string().min(1),salary:z.number().positive().max(9999999999.99).refine(v=>Math.abs(v*100-Math.round(v*100))<0.0001,'Use at most two decimal places'),start:employmentDate}).parse(v)).handler(async({data,context})=>{
+ const {error}=await context.supabase.rpc('payroll_update_monthly_salary',{p_employee:data.employeeId,p_salary:data.salary,p_start:data.start});if(error)throw new Error(error.message);return true;
+});
 export const openPayrollRun=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator((v)=>z.object({period:z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/),kind:z.enum(['main','supplement'])}).parse(v)).handler(async({data,context})=>{
  const {data:id,error}=await context.supabase.rpc('payroll_open_run',{p_period:data.period,p_kind:data.kind});if(error)throw new Error(error.message);return id as string;
 });

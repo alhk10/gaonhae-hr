@@ -1,5 +1,5 @@
 import { describe,it,expect } from 'vitest';
-import { momNoPay, workingDates, payrollDates, preparePayroll } from './payrollRunCalculation';
+import { momNoPay, workingDates, payrollDates, preparePayroll, salaryEffectiveMonth, datedSalary } from './payrollRunCalculation';
 import { calculateCPF } from './cpfCalculations';
 import { payrollCsv } from './payrollRunExports';
 import type { PayrollBundle } from '@/lib/payroll.types';
@@ -10,6 +10,17 @@ describe('MOM and payroll dates',()=>{
  it('includes 24 December and pays late December in early January',()=>{expect(payrollDates('2026-12')).toEqual({cutoff:'2026-12-24',paymentDate:'2026-12-24'});expect(payrollDates('2026-12','supplement').paymentDate).toBe('2027-01-07');});
  it('normal salary is paid on the second of the next month',()=>expect(payrollDates('2026-11').paymentDate).toBe('2026-12-02'));
  it('refuses impossible unpaid days rather than hiding negative salary',()=>expect(()=>momNoPay(3000,24,23)).toThrow());
+});
+describe('dated salary and resignation rules',()=>{
+ it('defers a mid-month salary start to the next full month',()=>expect(salaryEffectiveMonth('2026-12-23')).toBe('2027-01'));
+ it('uses a first-of-month salary immediately',()=>expect(salaryEffectiveMonth('2027-01-01')).toBe('2027-01'));
+ it('rejects impossible salary dates',()=>expect(()=>salaryEffectiveMonth('2027-02-30')).toThrow('valid salary start'));
+ it('keeps December unchanged and applies the new salary from January onward',()=>{const b=payrollFixture();b.overrides=[];b.salary_changes=[{employee_id:'test-full',salary:3500,effective_month:'2027-01'}];expect(preparePayroll(b)[0]!.baseSalary).toBe(3000);b.run.period='2027-01';expect(preparePayroll(b)[0]!.baseSalary).toBe(3500);b.run.period='2027-02';expect(preparePayroll(b)[0]!.baseSalary).toBe(3500);});
+ it('selects the latest applicable change without changing earlier months',()=>{const c=[{employee_id:'test-full',salary:3500,effective_month:'2027-01'},{employee_id:'test-full',salary:4000,effective_month:'2027-04'}];expect(datedSalary(c,'test-full','2027-03')).toBe(3500);expect(datedSalary(c,'test-full','2027-04')).toBe(4000);expect(datedSalary(c,'test-full','2026-12')).toBeUndefined();});
+ it('keeps explicit monthly overrides first',()=>{const b=payrollFixture();b.salary_changes=[{employee_id:'test-full',salary:3500,effective_month:'2026-12'}];expect(preparePayroll(b)[0]!.baseSalary).toBe(3000);expect(preparePayroll(b)[0]!.warnings.join(' ')).toContain('override takes precedence');});
+ it('uses dated salary in original-month MOM recovery',()=>{const b=payrollFixture();b.salary_changes=[{employee_id:'test-full',salary:4200,effective_month:'2026-11'}];b.overrides.push({employee_id:'test-full',month:'2026-11',working_days:[1,2,3,4,5]});b.leave=[{id:1,employee_id:'test-full',status:'Approved',type:'Unpaid Leave',start_date:'2026-11-02',end_date:'2026-11-02',days_requested:1}];expect(preparePayroll(b)[0]!.leaveRecovery).toBe(200);});
+ it('prorates salary through the resigned date and settles no-pay leave in that month',()=>{const b=payrollFixture();b.run.period='2026-11';b.overrides[0]!['month']='2026-11';b.employees[0]!['resign_date']='2026-11-13';b.leave=[{id:1,employee_id:'test-full',status:'Approved',type:'Unpaid Leave',start_date:'2026-11-02',end_date:'2026-11-02',days_requested:1}];const r=preparePayroll(b)[0]!;expect(r.grossSalary).toBe(1428.57);expect(r.leaveRecovery).toBe(142.86);expect(r.warnings.join(' ')).toContain('Resignation final-pay');});
+ it('does not pay casual work after the resigned date',()=>{const b=payrollFixture();b.employees[0]!['type']='Casual';b.employees[0]!['resign_date']='2026-12-01';b.bookings=[{id:'later-slot',employee_id:'test-full',date:'2026-12-02'}];const r=preparePayroll(b)[0]!;expect(r.sources.some(s=>s.source_type==='slot')).toBe(false);expect(r.slots[0]!['issue']).toBe('Outside employment dates');});
 });
 describe('CPF verified periods and rounding',()=>{
  it('2026 ceiling allows CPF on all of a 7200 salary',()=>expect(calculateCPF(7200,'Citizen',30,{contributionPeriod:'2026-12',dateOfBirth:'1990-01-01'})).toEqual({employeeCPF:1440,employerCPF:1224,totalCPF:2664}));

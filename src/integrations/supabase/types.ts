@@ -1853,6 +1853,55 @@ export type Database = {
         }
         Relationships: []
       }
+      employee_salary_changes: {
+        Row: {
+          created_at: string
+          created_by: string
+          effective_month: string
+          employee_id: string
+          id: string
+          salary: number
+          start_date: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          effective_month: string
+          employee_id: string
+          id?: string
+          salary: number
+          start_date: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          effective_month?: string
+          employee_id?: string
+          id?: string
+          salary?: number
+          start_date?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_salary_changes_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "active_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_salary_changes_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employee_types: {
         Row: {
           created_at: string | null
@@ -13414,6 +13463,14 @@ export type Database = {
           p_recovery_reviewed: boolean
           p_salary?: number
         }
+        Returns: undefined
+      }
+      payroll_set_resignation: {
+        Args: { p_date: string; p_employee: string }
+        Returns: undefined
+      }
+      payroll_update_monthly_salary: {
+        Args: { p_employee: string; p_salary: number; p_start: string }
         Returns: undefined
       }
       process_leave_encashment: {

@@ -23,6 +23,14 @@ const employeeRows = (rows: RawRow[], id: string) => rows.filter(r => r['employe
 const sumItems = (rows: RawRow[]) => money(rows.reduce((s,r) => s+num(r,'amount'),0));
 const partnerClaim = (e: RawRow, c: RawRow) => /partner/i.test(e['position'] ?? '') && ['Transport','Office Stationeries','Training Equipment','Other Business Expense'].includes(c['type']);
 const matchedMonth = (r: RawRow, p: string) => { try { return normalizePayrollMonth(r['month'] ?? '') === p; } catch { return false; } };
+export function salaryEffectiveMonth(date: string): string {
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)throw new Error('Choose a valid salary start date');
+ return date.endsWith('-01')?date.slice(0,7):new Date(Date.UTC(+date.slice(0,4),+date.slice(5,7),1)).toISOString().slice(0,7);
+}
+export function datedSalary(changes:RawRow[],id:string,period:string):number|undefined {
+ const change=employeeRows(changes,id).filter(c=>c['effective_month']<=period).sort((a,b)=>String(b['effective_month']).localeCompare(String(a['effective_month'])))[0];
+ return change?Number(change['salary']):undefined;
+}
 export function preparePayroll(bundle: PayrollBundle): PayrollPreview[] {
  const { run } = bundle;
  return bundle.employees.map(e => {
@@ -41,7 +49,9 @@ export function preparePayroll(bundle: PayrollBundle): PayrollPreview[] {
   if(full && !week.length) errors.push('Set and verify the working week for MOM calculations.');
   const scheduled=workingDates(`${period}-01`,end,week);
   const employed=scheduled.filter(d=>d >= (e['join_date']??`${period}-01`) && d <= (e['resign_date']??end));
-  const base = num(settings,'base_salary',num(e,'base_salary'));
+  const datedBase=datedSalary(bundle.salary_changes??[],id,period);
+  const base = num(settings,'base_salary',datedBase??num(e,'base_salary'));
+  if(datedBase!==undefined && settings['base_salary']!=null)warnings.push('This month’s salary override takes precedence over the dated monthly salary.');
   if(full && base<=0) errors.push('Set a positive monthly salary.');
   if(!e['bank_account'] || !e['bank_name']) errors.push('Bank details are missing.');
   const allowanceItems:RawRow[] = settings['allowances'] ?? employeeRows(bundle.allowances,id);
@@ -68,7 +78,7 @@ export function preparePayroll(bundle: PayrollBundle): PayrollPreview[] {
    if(originalMonth!==period) {
     const ov=employeeRows(bundle.overrides,id).find(o=>matchedMonth(o,originalMonth));
     const h=paidHistory.find(h=>matchedMonth(h,originalMonth)); const hd=h?.['payroll_data']??{};
-    originalBase=num(ov,'base_salary',num(hd,'contractBase',num(hd,'baseSalary',NaN)));
+    originalBase=num(ov,'base_salary',datedSalary(bundle.salary_changes??[],id,originalMonth)??num(hd,'contractBase',num(hd,'baseSalary',NaN)));
     originalGross=originalBase+(ov?.['allowances']?sumItems(ov['allowances']):num(hd,'totalAllowances'));
     if(!Number.isFinite(originalBase)) { if(settlement) errors.push(`Verify original salary for ${originalMonth} before recovering no-pay leave.`); continue; }
    }
@@ -118,7 +128,9 @@ export function preparePayroll(bundle: PayrollBundle): PayrollPreview[] {
     for(const group of [[['stfPoomsaeCoachLevel3','stf_poomsae_coach_level3_bonus'],['stfPoomsaeCoachLevel2','stf_poomsae_coach_level2_bonus'],['stfPoomsaeCoachLevel1','stf_poomsae_coach_level1_bonus']],[['sgCoachLevel2','sg_coach_level2_bonus'],['sgCoachLevel1','sg_coach_level1_bonus']]]) {const pair=group.find(p=>q[p[0]!]);if(pair)rate+=num(pricing,pair[1]!);}
     pay=expected>0?money(rate*Math.min(1,hours/expected)):0;
    }
-   const completed=b['date']<=run.cutoff && b['date']<=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Singapore',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+   const withinEmployment=b['date']>=(e['join_date']??b['date'])&&b['date']<=(e['resign_date']??b['date']);
+   if(!withinEmployment)issue='Outside employment dates';
+   const completed=withinEmployment&&b['date']<=run.cutoff && b['date']<=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Singapore',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
    const allocated=used('slot',b['id']);
    if(completed && !issue && hours>0) monthSlotCount++;
    const eligible=completed && !allocated && !issue;

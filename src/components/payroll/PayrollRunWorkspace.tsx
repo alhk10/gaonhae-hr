@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { getRouteApi } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { openPayrollRun, preparePayrollRun, savePayrollSettings, addPayrollLeave, confirmPayrollRun, payrollRunAction } from '@/lib/payroll.functions';
+import { openPayrollRun, preparePayrollRun, savePayrollSettings, addPayrollLeave, confirmPayrollRun, payrollRunAction, setPayrollResignation, updatePayrollMonthlySalary } from '@/lib/payroll.functions';
 import type { PayrollPreview } from '@/lib/payroll.types';
 import ResponsiveLayout from '@/components/layout/ResponsiveLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,7 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ArrowLeft, ArrowRight, Check, RefreshCw, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDate, formatMonthShort, toISODate } from '@/utils/dateFormat';
-import { payrollDates } from '@/utils/payrollRunCalculation';
+import { payrollDates, salaryEffectiveMonth } from '@/utils/payrollRunCalculation';
 import { downloadPayrollCsv, downloadPayrollPayslip } from '@/utils/payrollRunExports';
 const api=getRouteApi('/payroll');
 const cash=(n:number)=>`S$${Number(n).toFixed(2)}`;
@@ -33,9 +33,11 @@ export default function PayrollRunWorkspace(){
  const stage=Math.max(0,Math.min(4,Number(search.stage??0)||0));
  const [index,setIndex]=useState(0);const [confirmed,setConfirmed]=useState<Set<string>>(new Set());
  const [settingsRow,setSettingsRow]=useState<PayrollPreview|null>(null);const [leaveRow,setLeaveRow]=useState<PayrollPreview|null>(null);
+ const [resignedRow,setResignedRow]=useState<PayrollPreview|null>(null);const [salaryRow,setSalaryRow]=useState<PayrollPreview|null>(null);
  const [payment,setPayment]=useState<{action:'salary'|'cpf_submit'|'cpf_paid'|'close';employeeId?:string}|null>(null);
  const [reference,setReference]=useState('');const [actualDate,setActualDate]=useState<Date|undefined>(new Date());
  const openFn=useServerFn(openPayrollRun);const prepareFn=useServerFn(preparePayrollRun);const settingsFn=useServerFn(savePayrollSettings);const leaveFn=useServerFn(addPayrollLeave);const confirmFn=useServerFn(confirmPayrollRun);const actionFn=useServerFn(payrollRunAction);
+ const resignedFn=useServerFn(setPayrollResignation);const salaryFn=useServerFn(updatePayrollMonthlySalary);
  const refresh=()=>{qc.invalidateQueries({queryKey:['payroll-run']});qc.invalidateQueries({queryKey:['payroll-history']});qc.invalidateQueries({queryKey:['leave']});qc.invalidateQueries({queryKey:['claims']});};
  const open=useMutation({mutationFn:openFn,onSuccess:(id)=>{setConfirmed(new Set());setIndex(0);navigate({search:{period,kind,run:id,stage:0}});},onError:e=>toast.error(errorText(e))});
  const query=useQuery({queryKey:['payroll-run',runId],queryFn:()=>prepareFn({data:{runId:runId!}}),enabled:!!runId,staleTime:30000,retry:false});
@@ -47,6 +49,9 @@ export default function PayrollRunWorkspace(){
  const action=useMutation({mutationFn:actionFn,onSuccess:()=>{refresh();setPayment(null);toast.success('Payroll record updated');},onError:e=>toast.error(errorText(e))});
  const settings=useMutation({mutationFn:settingsFn,onSuccess:()=>{refresh();setSettingsRow(null);},onError:e=>toast.error(errorText(e))});
  const addLeave=useMutation({mutationFn:leaveFn,onSuccess:()=>{refresh();setLeaveRow(null);toast.success('Leave saved to Leave Management');},onError:e=>toast.error(errorText(e))});
+ const employmentRefresh=()=>{refresh();qc.invalidateQueries({queryKey:['employees']});};
+ const resignation=useMutation({mutationFn:resignedFn,onSuccess:()=>{employmentRefresh();setResignedRow(null);toast.success('Resigned date saved');},onError:e=>toast.error(errorText(e))});
+ const monthlySalary=useMutation({mutationFn:salaryFn,onSuccess:()=>{employmentRefresh();setSalaryRow(null);toast.success('Monthly salary change saved');},onError:e=>toast.error(errorText(e))});
  const setStage=(n:number)=>navigate({search:prev=>({...prev,stage:n})});
  const dates=payrollDates(period,kind);const selected=draft?rows.filter(r=>confirmed.has(r.employeeId)):rows;
  const total=selected.reduce((s,r)=>s+r.netSalary,0);
@@ -67,7 +72,7 @@ export default function PayrollRunWorkspace(){
  {query.error&&<Alert variant="destructive"><AlertDescription>{errorText(query.error)} <Button variant="outline" onClick={()=>query.refetch()}>Try again</Button></AlertDescription></Alert>}
  {bundle&&<><div className="flex flex-wrap gap-2">{STEPS.map((name,n)=><Button key={name} size="sm" variant={n===stage?'default':'outline'} disabled={!draft?n<2:n>1} onClick={()=>setStage(n)}>{n+1}. {name}</Button>)}<Badge variant="secondary">{bundle.run.status}</Badge><Button size="icon" variant="ghost" aria-label="Refresh payroll" onClick={()=>query.refetch()}><RefreshCw className="h-4 w-4"/></Button></div>
  {stage===0&&row&&<Card><CardHeader><div className="flex flex-wrap justify-between gap-2"><div><CardTitle>{row.displayName}</CardTitle>{row.name!==row.displayName&&<p className="text-xs text-muted-foreground">Legal payroll name: {row.name}</p>}</div><Badge>{row.type}</Badge></div><p className="text-sm text-muted-foreground">Employee {index+1} of {rows.length} · {confirmed.has(row.employeeId)?'confirmed':'awaiting review'}</p></CardHeader><CardContent className="space-y-4">
- <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={()=>setSettingsRow(row)}>Salary & working week</Button><Button size="sm" variant="outline" onClick={()=>setLeaveRow(row)}>Add leave</Button></div>
+ <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={()=>setSettingsRow(row)}>Salary & working week</Button>{row.type==='Full-Time'&&<Button size="sm" variant="outline" onClick={()=>{monthlySalary.reset();setSalaryRow(row);}}>Update Monthly Salary</Button>}<Button size="sm" variant="outline" onClick={()=>{resignation.reset();setResignedRow(row);}}>Resigned</Button><Button size="sm" variant="outline" onClick={()=>setLeaveRow(row)}>Add leave</Button></div>
  <div className="text-xs text-muted-foreground">Joined {formatDate(row.employee['join_date'])} · Resigned {row.employee['resign_date']?formatDate(row.employee['resign_date']):'—'} · {row.employee['bank_name']??'Bank not set'} · account {row.employee['bank_account']?'ending '+String(row.employee['bank_account']).slice(-4):'not set'}</div>
  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4"><Metric name="Gross salary" value={row.grossSalary}/><Metric name="No-pay leave recovery" value={row.leaveRecovery}/><Metric name="Claims reimbursement" value={row.approvedClaims}/><Metric name="Bank amount" value={row.netSalary}/></div>
  <div className="grid gap-2 text-sm sm:grid-cols-2"><p>Allowances {cash(row.totalAllowances)} · encashment {cash(row.encashmentAmount)}</p><p>Other deductions {cash(row.totalDeductions)}</p><p>CPF: employee {cash(row.employeeCPF)} · employer {cash(row.employerCPF)}</p><p>CPF month {row.period} · OW {cash(row.ordinaryWages)} · AW {cash(row.additionalWages)}</p><p>Annual leave: {row.annualTaken} taken / {row.annualEntitlement} entitled</p><p>Scheduled working days this month: {row.workingDays}</p></div>
@@ -89,9 +94,21 @@ export default function PayrollRunWorkspace(){
  <details className="rounded border p-3 text-sm"><summary>Historical payroll records</summary><div className="max-h-72 overflow-auto">{bundle.history.filter(h=>h['run_id']!==runId).map(h=><p key={h['id']} className="py-1 text-xs">{h['employee_id']} · {h['month']} · {h['salary_paid']?'salary paid':'not marked paid'} · {h['is_locked']?'locked':'historical'}</p>)}</div></details>
  </>}
  <SettingsDialog row={settingsRow} saving={settings.isPending} close={()=>setSettingsRow(null)} save={v=>settings.mutate({data:v})}/>
+ <EmploymentDialog key={resignedRow?.employeeId??'resigned-closed'} row={resignedRow} kind="resigned" saving={resignation.isPending} error={resignation.error} close={()=>setResignedRow(null)} save={v=>resignation.mutate({data:{employeeId:v.employeeId,date:v.date}})}/>
+ <EmploymentDialog key={salaryRow?.employeeId??'salary-closed'} row={salaryRow} kind="salary" saving={monthlySalary.isPending} error={monthlySalary.error} close={()=>setSalaryRow(null)} save={v=>monthlySalary.mutate({data:{employeeId:v.employeeId,start:v.date,salary:v.salary!}})}/>
  <LeaveDialog types={bundle?.leave_types.map(t=>t['name'])??[]} row={leaveRow} saving={addLeave.isPending} close={()=>setLeaveRow(null)} save={v=>addLeave.mutate({data:v})}/>
  <Dialog open={!!payment} onOpenChange={v=>!v&&setPayment(null)}><DialogContent><DialogHeader><DialogTitle>Record {payment?.action.replaceAll('_',' ')}</DialogTitle></DialogHeader><Label htmlFor="payment-reference">Actual reference / closure note</Label><Input id="payment-reference" value={reference} onChange={e=>setReference(e.target.value)}/><Label htmlFor="actual-payment-date">Actual date</Label><DatePicker id="actual-payment-date" selected={actualDate} onSelect={setActualDate}/><p className="text-xs text-muted-foreground">Only record actions already completed. This does not send money or submit CPF.</p><Button disabled={!reference.trim()||!actualDate||action.isPending} onClick={()=>payment&&action.mutate({data:{runId:runId!,...payment,reference:reference.trim(),date:toISODate(actualDate!)}})}>Save record</Button></DialogContent></Dialog>
  </div></ResponsiveLayout>;
+}
+function EmploymentDialog({row,kind,saving,error,close,save}:{row:PayrollPreview|null;kind:'resigned'|'salary';saving:boolean;error:unknown;close:()=>void;save:(v:{employeeId:string;date:string;salary?:number})=>void}) {
+ const salaryChange=kind==='salary';
+ const [date,setDate]=useState<Date|undefined>(()=>row?.employee['resign_date']&&!salaryChange?new Date(`${row.employee['resign_date']}T12:00:00`):undefined);
+ const [salary,setSalary]=useState(row?String(row.baseSalary):'');
+ const iso=date?toISODate(date):'';const effective=iso&&salaryChange?salaryEffectiveMonth(iso):'';
+ const dateInvalid=!!iso&&(iso<row?.employee['join_date']||!salaryChange&&iso===row?.employee['join_date']||salaryChange&&!!row?.employee['resign_date']&&iso>row.employee['resign_date']);
+ const amount=Number(salary);const salaryInvalid=salaryChange&&(!salary.trim()||!Number.isFinite(amount)||amount<=0||amount>9999999999.99||Math.abs(amount*100-Math.round(amount*100))>0.0001);
+ const label=salaryChange?'Salary start date':'Resigned date';const dateId=salaryChange?'salary-start-date':'resigned-date';
+ return <Dialog open={!!row} onOpenChange={v=>!v&&!saving&&close()}><DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>{salaryChange?'Update Monthly Salary':'Resigned'}</DialogTitle></DialogHeader><p className="text-sm font-medium">{row?.displayName}</p>{salaryChange&&<><Label htmlFor="new-monthly-salary">Salary</Label><Input id="new-monthly-salary" type="number" min="0.01" max="9999999999.99" step="0.01" value={salary} onChange={e=>setSalary(e.target.value)} disabled={saving}/></>}<Label htmlFor={dateId}>{label}</Label><DatePicker id={dateId} selected={date} onSelect={setDate} disabled={saving}/>{salaryChange?<p className="text-sm text-muted-foreground">{effective?`Applies from ${formatDate(`${effective}-01`)}. `:''}A mid-month start keeps that month’s old salary and applies from the next full month. Existing monthly overrides take precedence.</p>:<p className="text-sm text-muted-foreground">This is the last employment day. Saving updates final-month payroll and settles outstanding no-pay leave in that month. The employee and past records are retained.</p>}<p className="text-xs text-muted-foreground">Confirmed payroll is never changed. Changes affecting confirmed periods require a payroll correction.</p>{dateInvalid&&<p className="text-sm text-destructive">{salaryChange?'Choose a date within employment dates.':'Resigned date must be after the joining date.'}</p>}{!!error&&<Alert variant="destructive"><AlertDescription>{errorText(error)}</AlertDescription></Alert>}<div className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={saving} onClick={close}>Cancel</Button><Button disabled={saving||!date||dateInvalid||salaryInvalid} onClick={()=>row&&save({employeeId:row.employeeId,date:iso,...(salaryChange?{salary:amount}:{})})}>{saving&&<Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{salaryChange?'Save monthly salary':'Confirm resigned date'}</Button></div></DialogContent></Dialog>;
 }
 function Metric({name,value}:{name:string;value:number}){return <div className="rounded bg-muted p-3"><p className="text-xs text-muted-foreground">{name}</p><p className="font-semibold">{cash(value)}</p></div>;}
 function PayrollTable({rows}:{rows:PayrollPreview[]}){return <div className="overflow-x-auto"><Table><TableHeader><TableRow>{['Employee','Gross','Leave recovery','Claims','Employee CPF','Employer CPF','Bank amount'].map(h=><TableHead key={h}>{h}</TableHead>)}</TableRow></TableHeader><TableBody>{rows.map(r=><TableRow key={r.employeeId}><TableCell>{r.displayName}<div className="text-xs text-muted-foreground">{r.type}</div></TableCell>{[r.grossSalary,r.leaveRecovery,r.approvedClaims,r.employeeCPF,r.employerCPF,r.netSalary].map((n,i)=><TableCell key={i} className="whitespace-nowrap">{cash(n)}</TableCell>)}</TableRow>)}</TableBody></Table></div>;}

@@ -1,4 +1,7 @@
 # Payroll overhaul
+- [x] Add Resigned and Update Monthly Salary dialogs with guarded saves.
+- [x] Integrate dated salary history, original-month calculations and locked-payroll safeguards.
+- [x] Verify salary/resignation rules with 36 tests, rollback SQL checks and simulated desktop/phone dialogs; real signed-in access remains unverified below.
 - [x] Protect historical payroll; authenticated run snapshots, source allocations and payment locks.
 - [x] MOM original-month no-pay settlement; 24 December cutoff and early-January December supplement.
 - [x] Period-aware standard CPF, once-only claims, and reimbursements outside CPF wages.

@@ -3,6 +3,7 @@ export type PayrollRunKind = 'main' | 'supplement';
 export interface PayrollRun { id: string; period: string; kind: PayrollRunKind; cutoff: string; payment_date: string; status: string; }
 export interface PayrollBundle {
   run: PayrollRun; employees: RawRow[]; allowances: RawRow[]; deductions: RawRow[];
+  salary_changes?: RawRow[];
   overrides: RawRow[]; leave: RawRow[]; claims: RawRow[]; bookings: RawRow[];
   attendance: RawRow[]; pricing: RawRow[]; encashment: RawRow[]; history: RawRow[];
   holidays: RawRow[]; leave_types: RawRow[]; allocations: RawRow[]; entitlements: Record<string, number>; fingerprint: string;
