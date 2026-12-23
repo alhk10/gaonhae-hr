@@ -7,6 +7,7 @@
 - [x] Period-aware standard CPF, once-only claims, and reimbursements outside CPF wages.
 - [x] Employee cards, leave entry, confirmation list, salary/CPF recording and shared frozen payslips.
 - [x] Calculation/UI regressions, rollback permissions/lifecycle tests and simulated desktop/phone workflows.
+- [x] Leave fixes: payroll card asks for a missing working week with the leave and shows specific reasons; Add Bulk Leave always approves, splits days over the annual limit into no-pay leave, skips only real conflicts. Rollback SQL checks and 49 tests pass; not checked in a signed-in browser.
 
 ## Waiting on owner data or validation
 - [x] October/November 2026 claims (S$411.49) and five older approved claims (S$173.31, Jul/Sep 2025 and 30/09/2026) marked as already reimbursed following owner confirmation.

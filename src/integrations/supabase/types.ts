@@ -13240,6 +13240,18 @@ export type Database = {
         Args: { belt_values: string[] }
         Returns: boolean
       }
+      leave_bulk_add: {
+        Args: {
+          p_days?: Json
+          p_dry_run?: boolean
+          p_employees: string[]
+          p_end: string
+          p_reason?: string
+          p_start: string
+          p_type: string
+        }
+        Returns: Json
+      }
       list_external_invoice_products: {
         Args: { p_branch_id: string; p_password: string }
         Returns: {
@@ -13427,6 +13439,7 @@ export type Database = {
       }
       payroll_add_leave: {
         Args: {
+          p_days?: number[]
           p_employee: string
           p_end: string
           p_reason: string
