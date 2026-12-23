@@ -5,10 +5,10 @@
 One process: full-time employee cards → casual employee cards → confirmation list → salary payment → CPF submission/payment → close. Every screen, payslip and export uses the same saved figures.
 
 - Salary: second day of the following month; December on 24 December.
-- December casual payment covers work through 23 December. Work on 24–31 December goes into January payroll, retaining original work dates.
+- December casual payment covers work through 24 December. Work on 25–31 December goes into January payroll, retaining original work dates.
 - Claims: only approved claims submitted in the payroll month; later submissions wait for their own submission month, not the receipt month.
 - Unpaid leave deductions: settle in December or the resignation month, not monthly.
-- Year-end valuation: December salary at a fixed rate. The previously proposed interpretation was monthly salary × 12 ÷ 365; safeguard below applies.
+- No-pay leave: use MOM calculations, not the previously proposed fixed December-salary rate.
 - Missing leave dates: enter on each payroll card and save as genuine records visible in Leave Management.
 - Preserve paid payroll; corrections remain separate and auditable.
 
@@ -20,7 +20,7 @@ Code uses calendar-day leave/pro-ration, outdated CPF and multiple calculation p
 
 ## Financial safeguards
 
-- MOM calculates authorised no-pay leave as incomplete-month pay using monthly gross rate and working days. Salary × 12 ÷ 365 is not that formula. Show your fixed-rate proposal, but block automatic use until its contractual/legal basis and prior deductions are checked; otherwise use verified original-month amounts with separate recovery. [MOM calculations](https://www.mom.gov.sg/employment-practices/salary/monthly-and-daily-salary)
+- Use MOM incomplete-month calculations for authorised no-pay leave: original-month gross rate and working days. Settle outstanding amounts at year end/resignation; verify recovery and prior deductions. [MOM calculations](https://www.mom.gov.sg/employment-practices/salary/monthly-and-daily-salary)
 - January carryover must not silently delay December-earned pay to 02/02/2027. For a calendar-month period, plan an early-January batch by 07/01/2027, subject to verifying the actual salary period. Resignation final-pay deadlines override normal dates. [MOM timing](https://www.mom.gov.sg/employment-practices/salary/paying-salary)
 - Verify CPF attribution/amendments for December carryover and prior-month leave recovery; payment batch does not determine wage month. [CPF declarations](https://www.cpf.gov.sg/employer/employer-obligations/declaring-accurate-wage-information)
 - Verify recovery limits; prevent double deductions and never silently clamp excessive deductions to zero pay. [MOM deductions](https://www.mom.gov.sg/employment-practices/salary/salary-deductions)
@@ -31,7 +31,7 @@ Prepare cards, but block unsafe confirmation.
 
 ### 1. Open the run
 
-Select month/year. Show earning period, attendance cutoff, planned payment date and CPF month. December shows 24/12/YYYY and casual cutoff 23/12/YYYY. Include employees employed during the period, including resignations, full-time then casual, ordered by name. Monthly overrides do not change permanent salary defaults.
+Select month/year. Show earning period, attendance cutoff, planned payment date and CPF month. December shows 24/12/YYYY and casual cutoff 24/12/YYYY. Include employees employed during the period, including resignations, full-time then casual, ordered by name. Monthly overrides do not change permanent salary defaults.
 
 ### 2. Review full-time cards
 
@@ -45,7 +45,7 @@ Show the complete calculation and **Confirm employee**. Missing required data or
 
 ### 3. Review casual cards
 
-Show slots, branches, dates, durations and configured rate/bonuses. Keep qualification/service rules. December covers work through 23 December; later work is early-January carryover. Original dates determine prices/milestones; pay only bonus differences. Load failures cannot create fallback pay.
+Show slots, branches, dates, durations and configured rate/bonuses. Keep qualification/service rules. December covers completed work through 24 December; 25–31 December is early-January carryover. If payment precedes final attendance on the 24th, show the unpaid difference in a supplement; never estimate attendance. Original dates determine prices/milestones; pay only bonus differences. Load failures cannot create fallback pay.
 
 Show claims, deductions, CPF and bank amount.
 
@@ -76,7 +76,7 @@ Close when salary and applicable CPF obligations are resolved. Payslips use froz
 - Annual balance = approved entitlement − approved annual leave; show service/holiday adjustments separately.
 - Unsettled unpaid days = approved unpaid days + approved excess-annual days requiring settlement − days already settled, through the year-end/resignation cutoff.
 - January–November accrue days without new deductions, except resignation. Historical deductions remain and reduce outstanding settlement.
-- Proposed fixed-rate preview = December salary × 12 ÷ 365 × unsettled days. Example only: S$3,650 and three days = S$360.00; not actual pay or a verified statutory deduction. If inapplicable, calculate original-month amounts and CPF amendments separately.
+- No-pay leave amount for each original month = monthly gross rate × approved no-pay working days ÷ scheduled working days. Exclude rest/non-working days; include public holidays falling on normal working days in the denominator. Year-end/resignation recovery = sum of these amounts − amounts already deducted. Example only: S$3,000 gross, 22 working days, two no-pay days → S$272.73. Use original-month rates, not December salary for all absences; assess CPF amendments separately.
 - Encashment = approved days × approved saved daily rate, included once; never automatically encash all unused leave.
 
 ### Casual wages, claims and bank amount
