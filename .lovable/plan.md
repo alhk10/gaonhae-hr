@@ -1,10 +1,14 @@
-# Fix: unable to add leave on the payroll card
+# Fix: unable to add leave (payroll card and Add Bulk Leave)
+
+Two separate screens fail for different reasons. Part A is the payroll card (first screenshot); Part B is Add Bulk Leave on the Leave Management page (second screenshot).
+
+# Part A: payroll card
 
 ## What I found
 
 - The message in your screenshot, "Check employment dates, working week and leave reason", comes from the leave save itself. It is one combined message for four different problems, so it does not say which one applies.
-- For ALBERT CORPUZ the cause is the working week: none is saved for him, neither as his standard week nor for November 2026. His joining date (01/05/2022), the dates 04/11/2026 to 07/11/2026 and the reason are all fine.
-- This affects everyone: none of the 34 staff records has a working week saved yet, so Add leave currently fails for every employee until "Salary & working week" is saved first. The card's red line "Set and verify the working week for MOM calculations" is the same gap.
+- For ALBERT CORPUZ the cause was the working week: none was saved for him when you tried. His 04/11/2026 to 07/11/2026 leave (4 days) has since been saved, so that entry is now in place. His joining date (01/05/2022), the dates 04/11/2026 to 07/11/2026 and the reason are all fine.
+- This affects everyone: no staff record has a standard working week saved, so Add leave fails for each employee until "Salary & working week" is saved for the month of the leave. The card's red line "Set and verify the working week for MOM calculations" is the same gap.
 - The leave would otherwise be accepted: he has 14 of 19 annual leave days used, there is no overlap with his existing leave, and no public holiday falls in those dates.
 - Two further gaps found while checking:
   - Leave is counted with the working week of the month the leave starts in, so leave crossing into another month uses only the first month's week.
@@ -39,6 +43,37 @@
 - Tests: extend `supabase/tests/payroll_calculations.sql` (missing week refused with the specific message, week supplied in the same call succeeds and is stored, cross-month counting, each validation message) and `PayrollRunWorkspace.test.tsx` (tick boxes appear only when missing, payload includes days, button hidden for casual).
 - Verify: rollback SQL checks, unit tests, and a simulated browser run of the dialog at phone width. No leave will be added to real staff during checks.
 
+# Part B: Add Bulk Leave (31/03/2026 to 03/04/2026, Annual Leave, 3 staff)
+
+## What I found
+
+- The screen shows only "Error adding bulk leave. Please try again." and hides the real reason. Nothing was saved for anyone: no leave exists for those dates.
+- Bulk leave saves one employee at a time and stops at the first refusal, so one blocked employee stops everyone after them.
+- Most likely cause (not confirmed, because the third ticked name is scrolled out of view): ALBERT CORPUZ has now used 19 of his 19 annual leave days, so 4 more days are refused. LIM SZE NIAN (1 of 18 used) and SEOKJUN KANG (1 of 14 used) have enough days. If the third person was not Albert, the fix below will show the true reason on the next attempt.
+- Bulk leave counts calendar days, not working days. Your range was counted as 4 days although 31/03/2026 is Hari Raya Puasa, and rest days are counted too. The payroll card counts working days only, so the two screens disagree.
+- Bulk leave does not check for overlapping leave, the joining date, or confirmed payroll, which the payroll card does.
+
+## What will change
+
+1. Bulk leave uses the same rules as the payroll card
+   - Each employee's days are counted from their own working week, excluding public holidays; overlap, joining and resigned dates, entitlement and confirmed payroll are checked the same way.
+   - The dialog shows the days per employee instead of one calendar-day figure.
+
+2. Everyone is checked before anything is saved
+   - If any ticked employee cannot take the leave, nothing is saved and the dialog lists each blocked employee with the reason, for example "ALBERT CORPUZ: 19 of 19 annual leave days used, 4 requested".
+   - You can untick the blocked employees and save the rest, or change the leave type (for example Unpaid Leave for days beyond entitlement).
+
+3. Missing working week
+   - Employees without a working week for that month are listed with a prompt to set it; this uses the same tick boxes as Part A.
+
+4. Entitlements are not changed. Leave beyond entitlement stays refused as Annual Leave.
+
+## Technical details (Part B)
+
+- New guarded function `leave_bulk_add(p_employees text[], p_type text, p_start date, p_end date, p_reason text, p_dry_run boolean)` that calls the same internal checks as `payroll_add_leave` for each employee inside one transaction and returns per-employee `{employee_id, days, error}`; any error rolls back all inserts. Requires leave-management admin or superadmin (same check as today's table policy).
+- `BulkLeaveDialog.tsx`: call the function in dry-run mode when dates, type or selection change (debounced) to show per-employee days and blocks; submit calls it for real; replace the generic toast with the returned reasons; show display names.
+- Tests: rollback SQL checks for all-or-nothing, entitlement block message, public holiday exclusion and overlap; component test for the blocked list and enabled/disabled submit.
+
 ## After the fix
 
-You will be able to repeat the entry in your screenshot for ALBERT CORPUZ: tick his working days in the same dialog and save. With a Monday to Friday week, 04/11/2026 to 07/11/2026 counts as 3 days; with Saturday included, 4 days.
+On the payroll card, Add leave will ask for the working week in the same dialog when it is missing. In Add Bulk Leave, you will see exactly who is blocked and why before saving, and the remaining staff can be saved in one go.
