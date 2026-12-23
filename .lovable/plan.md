@@ -20,12 +20,12 @@ Code: leave deduction/pro-ration uses calendar days; CPF uses a S$6,800 ceiling,
 
 ## Financial safeguards
 
-1. **Fixed leave rate:** MOM treats authorised no-pay leave as an incomplete month, using monthly gross rate and the month's working days. Salary × 12 ÷ 365 is not that formula. Show the requested fixed-rate preview as proposed, not statutory; block its automatic use until its contractual/legal basis and prior deductions are checked. If inapplicable, use verified original-month calculations and a separate settlement. [MOM calculations](https://www.mom.gov.sg/employment-practices/salary/monthly-and-daily-salary)
-2. **December carryover:** January payroll must not silently defer December-earned pay to 02/02/2027. For a calendar-month salary period, salary is generally payable within seven days after period end. Plan an early-January carryover batch by 07/01/2027, subject to verifying the actual salary period. Resignation final-pay deadlines override normal dates. [MOM payment timing](https://www.mom.gov.sg/employment-practices/salary/paying-salary)
-3. **CPF attribution:** wage month and payment batch are separate. Verify deferred December wages and historical leave recovery before declaring CPF; never assume January payment means January CPF or reduce December CPF by an annual recovery automatically. [CPF declarations](https://www.cpf.gov.sg/employer/employer-obligations/declaring-accurate-wage-information)
-4. Prevent repeated deductions; verify permitted recovery/limits. Do not silently clamp excessive deductions to zero net pay or alter previously paid records. [MOM deductions](https://www.mom.gov.sg/employment-practices/salary/salary-deductions)
+- MOM calculates authorised no-pay leave as incomplete-month pay using monthly gross rate and working days. Salary × 12 ÷ 365 is not that formula. Show your fixed-rate proposal, but block automatic use until its contractual/legal basis and prior deductions are checked; otherwise use verified original-month amounts with separate recovery. [MOM calculations](https://www.mom.gov.sg/employment-practices/salary/monthly-and-daily-salary)
+- January carryover must not silently delay December-earned pay to 02/02/2027. For a calendar-month period, plan an early-January batch by 07/01/2027, subject to verifying the actual salary period. Resignation final-pay deadlines override normal dates. [MOM timing](https://www.mom.gov.sg/employment-practices/salary/paying-salary)
+- Verify CPF attribution/amendments for December carryover and prior-month leave recovery; payment batch does not determine wage month. [CPF declarations](https://www.cpf.gov.sg/employer/employer-obligations/declaring-accurate-wage-information)
+- Verify recovery limits; prevent double deductions and never silently clamp excessive deductions to zero pay. [MOM deductions](https://www.mom.gov.sg/employment-practices/salary/salary-deductions)
 
-Cards and leave entry can be prepared while these checks are pending, but unsafe financial confirmation is blocked.
+Prepare cards while checks are pending, but block unsafe financial confirmation.
 
 ## Full process
 
@@ -72,21 +72,20 @@ Close when salary and applicable CPF obligations are resolved. Payslips use froz
 ### Salary and leave
 
 - Complete-month base = contractual salary or authorised monthly override.
-- Incomplete-month pay = monthly gross rate × eligible working days ÷ scheduled working days in the month, using verified MOM definitions and the employee's schedule, not calendar-day pro-ration.
+- Incomplete-month pay = monthly gross rate × eligible working days ÷ scheduled working days, using verified MOM definitions and the employee's schedule.
 - Annual balance = approved entitlement − approved annual leave; show service/holiday adjustments separately.
-- Unsettled unpaid days = approved unpaid days through settlement cutoff + approved excess-annual days requiring settlement − days already settled.
-- January–November accrue unpaid days without a new deduction, except resignation settlement. Prior deductions reduce the outstanding settlement and remain in history.
-- Requested fixed-rate preview = December salary × 12 ÷ 365 × unsettled days. Example only: S$3,650 and three days gives S$360.00. Not actual employee pay or a verified statutory deduction.
-- If fixed-rate recovery is inapplicable, calculate each original absence month's verified amount and show recovery separately; assess CPF amendments.
-- Encashment = approved encashed days × approved saved daily rate, included once. Do not automatically encash all unused leave.
+- Unsettled unpaid days = approved unpaid days + approved excess-annual days requiring settlement − days already settled, through the year-end/resignation cutoff.
+- January–November accrue days without new deductions, except resignation. Historical deductions remain and reduce outstanding settlement.
+- Proposed fixed-rate preview = December salary × 12 ÷ 365 × unsettled days. Example only: S$3,650 and three days = S$360.00; not actual pay or a verified statutory deduction. If inapplicable, calculate original-month amounts and CPF amendments separately.
+- Encashment = approved days × approved saved daily rate, included once; never automatically encash all unused leave.
 
-### Casual wages and claims
+### Casual wages, claims and bank amount
 
-Slot pay = configured eligible rate/bonuses × existing verified attendance proportion, limited to scheduled time. Casual wages = payable slot amounts + eligible milestone difference + wage allowances. Match attendance to the relevant slot/branch, not date alone.
+Slot pay = configured eligible rate/bonuses × existing verified attendance proportion, limited to scheduled time. Wages = payable slots + eligible milestone difference + wage allowances. Match attendance by slot/branch, not date alone.
 
-Include only approved payroll-eligible claims in Singapore-time submission-month boundaries, excluding paid/reserved items. Preserve partner-business-expense exclusions. Separate true expense reimbursements from wage-like payments; a “claim” label alone does not determine CPF treatment. [CPF wages](https://www.cpf.gov.sg/employer/employer-obligations/what-constitutes-wages-for-cpf-contributions)
+Claims must be approved, payroll-eligible, submitted within Singapore-time month boundaries and not already paid/reserved. Preserve partner-business-expense exclusions. Separate true reimbursements from wage-like claims for CPF. [CPF wages](https://www.cpf.gov.sg/employer/employer-obligations/what-constitutes-wages-for-cpf-contributions)
 
-Bank amount = salary after applicable settlement + wage allowances + approved encashment − employee CPF − other authorised deductions + eligible reimbursements. Add reimbursements once. Employer CPF is an employer cost, not an employee deduction.
+Bank amount = salary after applicable settlement + wage allowances + approved encashment − employee CPF − authorised deductions + eligible reimbursements. Reimbursements enter once; employer CPF is not an employee deduction.
 
 ### CPF
 
@@ -110,6 +109,6 @@ Example only: citizen aged 30, 2026 OW S$7,200, no AW → employee S$1,440, empl
 
 ## Verification before release
 
-Test deferred/year-end/resignation leave and prior deductions; overlapping leave and missing-record confirmation; claims month boundaries, late approvals, paid markers and no double reimbursement; December 23/24 cutoff, carryover and milestone differences; CPF 2026/2027, ceiling, low-wage/PR/age bands, rounding, reimbursements and AW; concurrent retry safety, stale confirmation, locks and failed payments.
+Tests: deferred/year-end/resignation leave and prior settlements; overlapping leave and missing-record confirmation; claims boundaries/late approvals/paid markers; December cutoff/carryover/milestone differences; CPF 2026/2027, ceilings, low-wage/PR/age bands, rounding, reimbursements and AW; concurrent retry safety, stale confirmation, locks and failed payments.
 
-Exercise desktop/phone review through confirmation and exports, plus rollback-only payment/permission tests. No real salary payment or CPF submission during testing.
+Check desktop/phone review through confirmation and exports, plus rollback-only payment/permission tests. No real salary payment or CPF submission during testing.
