@@ -5,7 +5,7 @@
 One process: full-time employee cards → casual employee cards → confirmation list → salary payment → CPF submission/payment → close. Every screen, payslip and export uses the same saved figures.
 
 - Salary: second day of the following month; December on 24 December.
-- December casual payment covers work through 24 December. Work on 25–31 December goes into January payroll, retaining original work dates.
+- December casual payment covers work through 24 December. Work on 25–31 December goes into an early-January supplement for December, retaining original work dates and CPF month; plan payment by 7 January for a calendar-month salary period.
 - Claims: only approved claims submitted in the payroll month; later submissions wait for their own submission month, not the receipt month.
 - Unpaid leave deductions: settle in December or the resignation month, not monthly.
 - No-pay leave: use MOM calculations, not the previously proposed fixed December-salary rate.

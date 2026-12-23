@@ -1,0 +1,30 @@
+import { createServerFn } from '@tanstack/react-start';
+import { z } from 'zod';
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { attachPayrollAuth } from './payroll.auth';
+import type { PayrollBundle, PreparedPayroll } from './payroll.types';
+import { preparePayroll } from '@/utils/payrollRunCalculation';
+const runInput=z.object({runId:z.string().uuid()});
+export const openPayrollRun=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator((v)=>z.object({period:z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/),kind:z.enum(['main','supplement'])}).parse(v)).handler(async({data,context})=>{
+ const {data:id,error}=await context.supabase.rpc('payroll_open_run',{p_period:data.period,p_kind:data.kind});if(error)throw new Error(error.message);return id as string;
+});
+export const preparePayrollRun=createServerFn({method:'GET'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator((v)=>runInput.parse(v)).handler(async({data,context}):Promise<PreparedPayroll>=>{
+ const {data:raw,error}=await context.supabase.rpc('payroll_run_bundle',{p_run_id:data.runId});if(error)throw new Error(error.message);
+ const bundle=raw as unknown as PayrollBundle;return {bundle,rows:bundle.run.status==='draft'?preparePayroll(bundle):bundle.history.filter(r=>r['run_id']===data.runId).map(r=>r['payroll_data'])};
+});
+export const savePayrollSettings=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator((v)=>z.object({employeeId:z.string(),period:z.string().regex(/^20\d{2}-\d{2}$/),days:z.array(z.number().int().min(0).max(6)).min(1),leaveComplete:z.boolean(),recoveryReviewed:z.boolean(),salary:z.number().nonnegative().nullable()}).parse(v)).handler(async({data,context})=>{
+ const {error}=await context.supabase.rpc('payroll_save_settings',{p_employee:data.employeeId,p_period:data.period,p_days:data.days,p_leave_complete:data.leaveComplete,p_recovery_reviewed:data.recoveryReviewed,...(data.salary===null?{}:{p_salary:data.salary})});if(error)throw new Error(error.message);return true;
+});
+export const addPayrollLeave=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator((v)=>z.object({employeeId:z.string(),type:z.string().min(1),start:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),end:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),reason:z.string().min(1)}).parse(v)).handler(async({data,context})=>{
+ const {data:id,error}=await context.supabase.rpc('payroll_add_leave',{p_employee:data.employeeId,p_type:data.type,p_start:data.start,p_end:data.end,p_reason:data.reason});if(error)throw new Error(error.message);return id;
+});
+export const confirmPayrollRun=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator((v)=>runInput.extend({fingerprint:z.string(),employeeIds:z.array(z.string()).min(1)}).parse(v)).handler(async({data,context})=>{
+ const {data:raw,error}=await context.supabase.rpc('payroll_run_bundle',{p_run_id:data.runId});if(error)throw new Error(error.message);const bundle=raw as unknown as PayrollBundle;
+ if(bundle.fingerprint!==data.fingerprint)throw new Error('Payroll inputs changed. Review and confirm the cards again.');
+ const rows=preparePayroll(bundle).filter(r=>data.employeeIds.includes(r.employeeId));
+ if(rows.length!==new Set(data.employeeIds).size||rows.some(r=>r.errors.length>0))throw new Error('Resolve employee exceptions before confirming payroll');
+ const {error:saveError}=await context.supabase.rpc('payroll_confirm_run',{p_run_id:data.runId,p_fingerprint:data.fingerprint,p_rows:rows as any});if(saveError)throw new Error(saveError.message);return true;
+});
+export const payrollRunAction=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator((v)=>runInput.extend({action:z.enum(['salary','cpf_submit','cpf_paid','close']),employeeId:z.string().optional(),reference:z.string().min(1),date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/)}).parse(v)).handler(async({data,context})=>{
+ const {error}=await context.supabase.rpc('payroll_run_action',{p_run_id:data.runId,p_action:data.action,p_employee:data.employeeId??'',p_reference:data.reference,p_date:data.date});if(error)throw new Error(error.message);return true;
+});

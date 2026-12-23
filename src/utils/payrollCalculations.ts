@@ -1,5 +1,5 @@
 
-import { calculateCPF, calculateAge } from './cpfCalculations';
+import { calculateCPF, calculateAge, type CPFContext } from './cpfCalculations';
 import { EmployeeProfile, PayrollEmployee, CasualEmployeePayroll } from '@/types/employee';
 import { logger } from '@/utils/logger';
 
@@ -96,7 +96,8 @@ export const validateEmployeeForPayroll = (employee: EmployeeProfile): { isValid
 export const calculateFullTimePayroll = (
   employee: EmployeeProfile,
   approvedClaims: number = 0,
-  encashmentAmount: number = 0
+  encashmentAmount: number = 0,
+  cpfContext?: CPFContext
 ): PayrollCalculationResult => {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -121,7 +122,7 @@ export const calculateFullTimePayroll = (
   try {
     if (employee.dateOfBirth && employee.residencyStatus) {
       const age = calculateAge(employee.dateOfBirth);
-      const cpfCalc = calculateCPF(grossSalary, employee.residencyStatus, age);
+      const cpfCalc = calculateCPF(grossSalary, employee.residencyStatus, age, cpfContext);
       employeeCPF = cpfCalc.employeeCPF;
       employerCPF = cpfCalc.employerCPF;
     } else {
@@ -164,7 +165,8 @@ export const calculateCasualPayroll = (
   hoursWorked: number = 0,
   daysWorked: number = 0,
   approvedClaims: number = 0,
-  slotBookingPay?: number
+  slotBookingPay?: number,
+  cpfContext?: CPFContext
 ): CasualPayrollCalculationResult => {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -224,7 +226,7 @@ export const calculateCasualPayroll = (
   try {
     if (employee.dateOfBirth && employee.residencyStatus) {
       const age = calculateAge(employee.dateOfBirth);
-      const cpfCalc = calculateCPF(grossSalary, employee.residencyStatus, age);
+      const cpfCalc = calculateCPF(grossSalary, employee.residencyStatus, age, cpfContext);
       employeeCPF = cpfCalc.employeeCPF;
       employerCPF = cpfCalc.employerCPF;
     } else {

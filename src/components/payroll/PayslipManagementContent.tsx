@@ -14,6 +14,8 @@ import { generateCasualPayslipPDF, type SlotEntry } from '@/utils/casualPayslipP
 import { getEmployeeDayRates } from '@/utils/slotPayCalculation';
 import { EmployeeProfile } from '@/types/employee';
 import { PayrollData } from '@/services/payrollService';
+import type { PayrollPreview } from '@/lib/payroll.types';
+import { downloadPayrollPayslip } from '@/utils/payrollRunExports';
 
 interface PayslipRecord {
   id: string;
@@ -23,7 +25,11 @@ interface PayslipRecord {
   employeeType: string;
   month: string;
   year: number;
+  frozenPayroll: PayrollPreview | null;
+  protectedRecord: boolean;
   payrollData: PayrollData & {
+    salaryPaymentDate?: string | undefined;
+    salaryReference?: string | undefined;
     slotBreakdown?: Array<{
       date: string;
       branchName: string;
@@ -77,6 +83,8 @@ const PayslipManagementContent = () => {
           employeeType: employee?.type || 'Unknown',
           month: record.month,
           year: record.year,
+          frozenPayroll: record.run_id ? record.payroll_data : null,
+          protectedRecord: !!(record.run_id || record.is_locked || record.salary_paid || record.cpf_paid),
           payrollData: record.payroll_data
         };
       });
@@ -133,6 +141,7 @@ const PayslipManagementContent = () => {
 
   const handleDownloadPayslip = async (payslip: PayslipRecord) => {
     try {
+      if(payslip.frozenPayroll){await downloadPayrollPayslip(payslip.frozenPayroll,payslip.payrollData.salaryPaymentDate,payslip.payrollData.salaryReference);toast.success(`Downloaded payslip for ${payslip.employeeName}`);return;}
       const employee = employees.find(e => e.id === payslip.employeeId);
       if (!employee) {
         toast.error('Employee data not found');
@@ -262,6 +271,7 @@ const PayslipManagementContent = () => {
   };
 
   const handleDeletePayslip = async (payslip: PayslipRecord) => {
+    if(payslip.protectedRecord){toast.error('Confirmed or paid payroll cannot be deleted; use a supplement');return;}
     if (!confirm(`Are you sure you want to delete the payslip for ${payslip.employeeName} (${payslip.month} ${payslip.year})?`)) {
       return;
     }
@@ -290,6 +300,7 @@ const PayslipManagementContent = () => {
   const handleBulkDelete = async () => {
     const selectedRecords = filteredPayslips.filter(p => selectedPayslips.has(p.id));
     
+    if(selectedRecords.some(p=>p.protectedRecord)){toast.error('Confirmed or paid payroll cannot be deleted; use a supplement');return;}
     if (!confirm(`Are you sure you want to delete ${selectedRecords.length} payslip(s)? This action cannot be undone.`)) {
       return;
     }
@@ -446,7 +457,7 @@ const PayslipManagementContent = () => {
                     <Button size="sm" variant="outline" onClick={() => handleDownloadPayslip(payslip)}>
                       <Download className="w-4 h-4" />
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => handleDeletePayslip(payslip)}>
+                    <Button size="sm" variant="outline" disabled={payslip.protectedRecord} onClick={() => handleDeletePayslip(payslip)}>
                       <Trash2 className="w-4 h-4 text-red-500" />
                     </Button>
                   </div>

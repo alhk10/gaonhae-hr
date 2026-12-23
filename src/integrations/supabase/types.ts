@@ -1900,6 +1900,7 @@ export type Database = {
           name: string
           nric: string
           payment_type: string | null
+          payroll_working_days: number[] | null
           phone: string | null
           position: string | null
           pr_start_date: string | null
@@ -1934,6 +1935,7 @@ export type Database = {
           name: string
           nric: string
           payment_type?: string | null
+          payroll_working_days?: number[] | null
           phone?: string | null
           position?: string | null
           pr_start_date?: string | null
@@ -1967,6 +1969,7 @@ export type Database = {
           name?: string
           nric?: string
           payment_type?: string | null
+          payroll_working_days?: number[] | null
           phone?: string | null
           position?: string | null
           pr_start_date?: string | null
@@ -4954,9 +4957,12 @@ export type Database = {
           encashment_override: number | null
           hourly_rate: number | null
           id: string
+          leave_records_complete: boolean
           month: string
+          recovery_reviewed: boolean
           unpaid_leave_days_override: number | null
           updated_at: string | null
+          working_days: number[] | null
           year: number
         }
         ComputedFields: never
@@ -4969,9 +4975,12 @@ export type Database = {
           encashment_override?: number | null
           hourly_rate?: number | null
           id?: string
+          leave_records_complete?: boolean
           month: string
+          recovery_reviewed?: boolean
           unpaid_leave_days_override?: number | null
           updated_at?: string | null
+          working_days?: number[] | null
           year: number
         }
         Update: {
@@ -4983,9 +4992,12 @@ export type Database = {
           encashment_override?: number | null
           hourly_rate?: number | null
           id?: string
+          leave_records_complete?: boolean
           month?: string
+          recovery_reviewed?: boolean
           unpaid_leave_days_override?: number | null
           updated_at?: string | null
+          working_days?: number[] | null
           year?: number
         }
         Relationships: [
@@ -5018,6 +5030,7 @@ export type Database = {
           is_locked: boolean | null
           month: string
           payroll_data: NonNullable<Json>
+          run_id: string | null
           salary_paid: boolean | null
           salary_paid_at: string | null
           salary_paid_by: string | null
@@ -5038,6 +5051,7 @@ export type Database = {
           is_locked?: boolean | null
           month: string
           payroll_data: NonNullable<Json>
+          run_id?: string | null
           salary_paid?: boolean | null
           salary_paid_at?: string | null
           salary_paid_by?: string | null
@@ -5057,6 +5071,7 @@ export type Database = {
           is_locked?: boolean | null
           month?: string
           payroll_data?: NonNullable<Json>
+          run_id?: string | null
           salary_paid?: boolean | null
           salary_paid_at?: string | null
           salary_paid_by?: string | null
@@ -5077,6 +5092,107 @@ export type Database = {
             columns: ["employee_id"]
             isOneToOne: false
             referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_records_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "payroll_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payroll_runs: {
+        Row: {
+          confirmed_at: string | null
+          confirmed_by: string | null
+          cpf_reference: string | null
+          created_at: string
+          cutoff: string
+          id: string
+          kind: string
+          payment_date: string
+          payment_reference: string | null
+          period: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          cpf_reference?: string | null
+          created_at?: string
+          cutoff: string
+          id?: string
+          kind?: string
+          payment_date: string
+          payment_reference?: string | null
+          period: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          cpf_reference?: string | null
+          created_at?: string
+          cutoff?: string
+          id?: string
+          kind?: string
+          payment_date?: string
+          payment_reference?: string | null
+          period?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      payroll_source_allocations: {
+        Row: {
+          amount: number
+          created_at: string
+          earning_month: string
+          employee_id: string
+          id: string
+          run_id: string
+          source_id: string
+          source_type: string
+          state: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          earning_month: string
+          employee_id: string
+          id?: string
+          run_id: string
+          source_id: string
+          source_type: string
+          state?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          earning_month?: string
+          employee_id?: string
+          id?: string
+          run_id?: string
+          source_id?: string
+          source_type?: string
+          state?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payroll_source_allocations_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "payroll_runs"
             referencedColumns: ["id"]
           },
         ]
@@ -9749,6 +9865,7 @@ export type Database = {
           student_name: string
         }[]
       }
+      _payroll_guard: { Args: Record<PropertyKey, never>; Returns: undefined }
       _perth_check_pw: { Args: { p_password: string }; Returns: undefined }
       _perth_grade_rank: { Args: { p_grade: string }; Returns: number }
       _perth_name_match: {
@@ -13258,6 +13375,46 @@ export type Database = {
           payment_count: number
           total_amount: number
         }[]
+      }
+      payroll_add_leave: {
+        Args: {
+          p_employee: string
+          p_end: string
+          p_reason: string
+          p_start: string
+          p_type: string
+        }
+        Returns: number
+      }
+      payroll_confirm_run: {
+        Args: { p_fingerprint: string; p_rows: Json; p_run_id: string }
+        Returns: undefined
+      }
+      payroll_open_run: {
+        Args: { p_kind?: string; p_period: string }
+        Returns: string
+      }
+      payroll_run_action: {
+        Args: {
+          p_action: string
+          p_date: string
+          p_employee: string
+          p_reference: string
+          p_run_id: string
+        }
+        Returns: undefined
+      }
+      payroll_run_bundle: { Args: { p_run_id: string }; Returns: Json }
+      payroll_save_settings: {
+        Args: {
+          p_days: number[]
+          p_employee: string
+          p_leave_complete: boolean
+          p_period: string
+          p_recovery_reviewed: boolean
+          p_salary?: number
+        }
+        Returns: undefined
       }
       process_leave_encashment: {
         Args: { p_employee_id: string; p_processed_by?: string; p_year: number }

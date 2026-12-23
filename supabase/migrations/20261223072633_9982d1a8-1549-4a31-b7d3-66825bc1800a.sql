@@ -1,0 +1,1 @@
+DO $$ DECLARE definition text; BEGIN SELECT pg_get_functiondef('payroll_internal.no_pay_amount(text,text,text)'::regprocedure) INTO definition; definition:=replace(definition,'d date;','d date:=(p_period||''-01'')::date;'); EXECUTE definition; END $$;

@@ -1,230 +1,50 @@
 import { calculateAgeYears } from '@/utils/birthDate';
-
-interface CPFRates {
-  employeeRate: number;
-  employerRate: number;
-  totalRate: number;
+export interface CPFContext {
+ contributionPeriod: string; dateOfBirth?: string | null | undefined;
+ prGrantedDate?: string | null | undefined; scheme?: string | null | undefined;
+ additionalWages?: number | undefined; awCeilingRemaining?: number | undefined;
 }
-
-export const getCPFRates = (residencyStatus: string, age: number = 30): CPFRates => {
-  // Work permit holders, S Pass and Employment Pass holders don't contribute to CPF
-  if (residencyStatus === 'Work Permit' || residencyStatus === 'S Pass' || residencyStatus === 'Employment Pass') {
-    return {
-      employeeRate: 0.00,
-      employerRate: 0.00,
-      totalRate: 0.00
-    };
-  }
-
-  // PR Year 1 has reduced rates
-  if (residencyStatus === 'Permanent Resident Year 1') {
-    return {
-      employeeRate: 0.05, // 5%
-      employerRate: 0.04, // 4%
-      totalRate: 0.09
-    };
-  }
-
-  // Age-based rates for Singapore Citizens and PR Year 2 onwards (2025 rates)
-  // Also handle 'Citizen' as alias for 'Singapore Citizen'
-  if (residencyStatus === 'Singapore Citizen' || residencyStatus === 'Citizen' || residencyStatus === 'Permanent Resident Year 2') {
-    // Age 55 and below: Full rates
-    if (age <= 55) {
-      return {
-        employeeRate: 0.20, // 20%
-        employerRate: 0.17, // 17%
-        totalRate: 0.37
-      };
-    }
-    
-    // Age above 55 to 60: Reduced rates
-    if (age > 55 && age <= 60) {
-      return {
-        employeeRate: 0.17, // 17%
-        employerRate: 0.155, // 15.5%
-        totalRate: 0.325
-      };
-    }
-    
-    // Age above 60 to 65: Further reduced rates
-    if (age > 60 && age <= 65) {
-      return {
-        employeeRate: 0.115, // 11.5%
-        employerRate: 0.12, // 12%
-        totalRate: 0.235
-      };
-    }
-    
-    // Age above 65 to 70: Lower rates
-    if (age > 65 && age <= 70) {
-      return {
-        employeeRate: 0.05, // 5%
-        employerRate: 0.075, // 7.5%
-        totalRate: 0.125
-      };
-    }
-    
-    // Age above 70: Minimal rates
-    if (age > 70) {
-      return {
-        employeeRate: 0.05, // 5%
-        employerRate: 0.05, // 5%
-        totalRate: 0.10
-      };
-    }
-  }
-
-  // Default fallback (should not reach here for valid inputs)
-  return {
-    employeeRate: 0.20,
-    employerRate: 0.17,
-    totalRate: 0.37
-  };
+interface CPFRates { employeeRate: number; employerRate: number; totalRate: number; }
+// Official CPF Board Table 1; percentage rates apply to the >$750 band.
+// https://www.cpf.gov.sg/employer/employer-obligations/how-much-cpf-contributions-to-pay
+const TABLES: Record<number,{ee:number[];er:number[];ceiling:number}>={
+ 2025:{ee:[.20,.17,.115,.075,.05],er:[.17,.155,.12,.09,.075],ceiling:7400},
+ 2026:{ee:[.20,.18,.125,.075,.05],er:[.17,.16,.125,.09,.075],ceiling:8000},
+ 2027:{ee:[.20,.19,.13,.075,.05],er:[.17,.165,.13,.09,.075],ceiling:8000},
 };
-
-export const calculateCPF = (salary: number, residencyStatus: string, age: number = 30) => {
-  // Work permit holders, S Pass and Employment Pass holders don't contribute to CPF
-  if (residencyStatus === 'Work Permit' || residencyStatus === 'S Pass' || residencyStatus === 'Employment Pass') {
-    return {
-      employeeCPF: 0,
-      employerCPF: 0,
-      totalCPF: 0
-    };
-  }
-
-  // Apply 2025 CPF wage band calculation based on CPF Board rates
-  let employeeCPF = 0;
-  let employerCPF = 0;
-
-  // Cap salary at $6,800 monthly for CPF calculation
-  const cpfSalary = Math.min(salary, 6800);
-
-  // Age 55 and below - 2025 CPF Contribution Rate Table
-  if (age <= 55) {
-    if (cpfSalary <= 50) {
-      // No contribution for wages $50 and below
-      employeeCPF = 0;
-      employerCPF = 0;
-    } else if (cpfSalary <= 500) {
-      // NIL employee contribution for wages above $50 but not exceeding $500
-      employeeCPF = 0;
-      employerCPF = cpfSalary * 0.17; // 17% employer contribution
-    } else if (cpfSalary <= 750) {
-      // Graduated rates for wages above $500 but not exceeding $750
-      // Employee CPF = 0.6 × (TW - $500) per CPF Board formula
-      employeeCPF = Math.round((cpfSalary - 500) * 0.60 * 100) / 100;
-      // Employer CPF = 0.17 × TW (17% of total wages)
-      employerCPF = Math.round(cpfSalary * 0.17 * 100) / 100;
-    } else {
-      // Full rates for wages above $750
-      employeeCPF = Math.round(cpfSalary * 0.20 * 100) / 100; // 20% employee
-      employerCPF = Math.round(cpfSalary * 0.17 * 100) / 100; // 17% employer
-    }
-  }
-  // Age above 55 to 60 - 2025 CPF Contribution Rate Table
-  else if (age > 55 && age <= 60) {
-    if (cpfSalary <= 50) {
-      employeeCPF = 0;
-      employerCPF = 0;
-    } else if (cpfSalary <= 500) {
-      // NIL employee contribution for wages above $50 but not exceeding $500
-      employeeCPF = 0;
-      employerCPF = Math.round(cpfSalary * 0.135 * 100) / 100; // 13.5% employer contribution
-    } else if (cpfSalary <= 750) {
-      // Graduated rates for wages above $500 but not exceeding $750
-      // Employee CPF = 0.45 × (TW - $500) per CPF Board formula
-      employeeCPF = Math.round((cpfSalary - 500) * 0.45 * 100) / 100;
-      // Employer CPF = 0.135 × TW (13.5% of total wages)
-      employerCPF = Math.round(cpfSalary * 0.135 * 100) / 100;
-    } else {
-      // Full rates for wages above $750
-      employeeCPF = Math.round(cpfSalary * 0.17 * 100) / 100; // 17% employee
-      employerCPF = Math.round(cpfSalary * 0.155 * 100) / 100; // 15.5% employer
-    }
-  }
-  // Age above 60 to 65 - 2025 CPF Contribution Rate Table
-  else if (age > 60 && age <= 65) {
-    if (cpfSalary <= 50) {
-      employeeCPF = 0;
-      employerCPF = 0;
-    } else if (cpfSalary <= 500) {
-      // NIL employee contribution for wages above $50 but not exceeding $500
-      employeeCPF = 0;
-      employerCPF = Math.round(cpfSalary * 0.09 * 100) / 100; // 9% employer contribution
-    } else if (cpfSalary <= 750) {
-      // Graduated rates for wages above $500 but not exceeding $750
-      // Employee CPF = 0.315 × (TW - $500) per CPF Board formula
-      employeeCPF = Math.round((cpfSalary - 500) * 0.315 * 100) / 100;
-      // Employer CPF = 0.09 × TW (9% of total wages)
-      employerCPF = Math.round(cpfSalary * 0.09 * 100) / 100;
-    } else {
-      // Full rates for wages above $750
-      employeeCPF = Math.round(cpfSalary * 0.115 * 100) / 100; // 11.5% employee
-      employerCPF = Math.round(cpfSalary * 0.12 * 100) / 100; // 12% employer
-    }
-  }
-  // Age above 65 to 70 - 2025 CPF Contribution Rate Table
-  else if (age > 65 && age <= 70) {
-    if (cpfSalary <= 50) {
-      employeeCPF = 0;
-      employerCPF = 0;
-    } else if (cpfSalary <= 500) {
-      // NIL employee contribution for wages above $50 but not exceeding $500
-      employeeCPF = 0;
-      employerCPF = Math.round(cpfSalary * 0.075 * 100) / 100; // 7.5% employer contribution
-    } else if (cpfSalary <= 750) {
-      // Graduated rates for wages above $500 but not exceeding $750
-      // Employee CPF = 0.15 × (TW - $500) per CPF Board formula
-      employeeCPF = Math.round((cpfSalary - 500) * 0.15 * 100) / 100;
-      // Employer CPF = 0.075 × TW (7.5% of total wages)
-      employerCPF = Math.round(cpfSalary * 0.075 * 100) / 100;
-    } else {
-      // Full rates for wages above $750
-      employeeCPF = Math.round(cpfSalary * 0.05 * 100) / 100; // 5% employee
-      employerCPF = Math.round(cpfSalary * 0.075 * 100) / 100; // 7.5% employer
-    }
-  }
-  // Age above 70 - 2025 CPF Contribution Rate Table
-  else if (age > 70) {
-    if (cpfSalary <= 50) {
-      employeeCPF = 0;
-      employerCPF = 0;
-    } else if (cpfSalary <= 500) {
-      // NIL employee contribution for wages above $50 but not exceeding $500
-      employeeCPF = 0;
-      employerCPF = Math.round(cpfSalary * 0.035 * 100) / 100; // 3.5% employer contribution
-    } else if (cpfSalary <= 750) {
-      // Graduated rates for wages above $500 but not exceeding $750
-      // Employee CPF = 0.15 × (TW - $500) per CPF Board formula
-      employeeCPF = Math.round((cpfSalary - 500) * 0.15 * 100) / 100;
-      // Employer CPF = 0.035 × TW (3.5% of total wages)
-      employerCPF = Math.round(cpfSalary * 0.035 * 100) / 100;
-    } else {
-      // Full rates for wages above $750
-      employeeCPF = Math.round(cpfSalary * 0.05 * 100) / 100; // 5% employee
-      employerCPF = Math.round(cpfSalary * 0.05 * 100) / 100; // 5% employer
-    }
-  }
-
-  // Handle PR Year 1 reduced rates - override the above calculations
-  if (residencyStatus === 'Permanent Resident Year 1') {
-    if (cpfSalary <= 50) {
-      employeeCPF = 0;
-      employerCPF = 0;
-    } else {
-      employeeCPF = Math.round(cpfSalary * 0.05 * 100) / 100; // 5% employee
-      employerCPF = Math.round(cpfSalary * 0.04 * 100) / 100; // 4% employer
-    }
-  }
-
-  return {
-    employeeCPF: Math.round(employeeCPF * 100) / 100,
-    employerCPF: Math.round(employerCPF * 100) / 100,
-    totalCPF: Math.round((employeeCPF + employerCPF) * 100) / 100
-  };
+const zero={employeeRate:0,employerRate:0,totalRate:0};
+const periodNow=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Singapore',year:'numeric',month:'2-digit'}).format(new Date());
+function resolve(status:string,age:number,context?:CPFContext){
+ const period=context?.contributionPeriod??periodNow();
+ if(!/^20\d{2}-\d{2}$/.test(period))throw new Error('CPF contribution month is invalid');
+ const table=TABLES[+period.slice(0,4)];if(!table)throw new Error('CPF rates for this year require verification');
+ const s=status.trim().toLowerCase();
+ if(['work permit','s pass','employment pass'].includes(s))return {rates:zero,table};
+ if(context && !context.dateOfBirth)throw new Error('Date of birth is required for CPF');
+ // New band applies in the month AFTER the birthday month.
+ if(context?.dateOfBirth){const monthStart=new Date(`${period}-01T00:00:00Z`);monthStart.setUTCDate(0);const dob=new Date(`${context.dateOfBirth}T00:00:00Z`);if(!Number.isFinite(dob.getTime()))throw new Error('Invalid date of birth');age=((+period.slice(0,4)-dob.getUTCFullYear())*12 + +period.slice(5,7)-1-dob.getUTCMonth())/12;}
+ const isCitizen=['citizen','singapore citizen','citizen/singapore citizen'].includes(s);
+ const isPr=s==='pr'||s.includes('permanent resident')||s.includes('pr year')||s.includes('pr yr');
+ if(!isCitizen&&!isPr)throw new Error('Verify citizenship/PR status for CPF');
+ if(isPr){
+  if(!context?.prGrantedDate)throw new Error('Verify PR grant date and approved CPF scheme');
+  const grantMonth=context.prGrantedDate.slice(0,7);const diff=(+period.slice(0,4)-+grantMonth.slice(0,4))*12+ +period.slice(5)- +grantMonth.slice(5);
+  if(diff<0)throw new Error('CPF month is before the PR grant date');
+  if(diff<=24 && context.scheme!=='F/F')throw new Error('First/second-year PR graduated CPF table needs verification before confirmation');
+ }
+ const band=age<=55?0:age<=60?1:age<=65?2:age<=70?3:4;
+ const ee=table.ee[band]??0;const er=table.er[band]??0;return {rates:{employeeRate:ee,employerRate:er,totalRate:ee+er},table};
+}
+export const getCPFRates=(residencyStatus:string,age=30,context?:CPFContext):CPFRates=>resolve(residencyStatus,age,context).rates;
+export const calculateCPF=(salary:number,residencyStatus:string,age=30,context?:CPFContext)=>{
+ if(!Number.isFinite(salary)||salary<0)throw new Error('CPF wages must be nonnegative');
+ const {rates,table}=resolve(residencyStatus,age,context);
+ const aw=context?.additionalWages??0;if(aw<0||!Number.isFinite(aw))throw new Error('Invalid additional wages');
+ if(aw>0&&context?.awCeilingRemaining==null)throw new Error('Verify the annual Additional Wage ceiling');
+ const tw=salary+aw;const subject=Math.min(salary,table.ceiling)+Math.min(aw,Math.max(0,context?.awCeilingRemaining??0));
+ let ee=0,total=0;
+ if(tw>50){if(tw<=500)total=rates.employerRate*tw;else if(tw<=750){ee=rates.employeeRate*3*(tw-500);total=rates.employerRate*tw+ee;}else{ee=rates.employeeRate*subject;total=rates.totalRate*subject;}}
+ const totalCPF=Math.floor(total+0.5+1e-8);const employeeCPF=Math.floor(ee+1e-8);
+ return {employeeCPF,employerCPF:totalCPF-employeeCPF,totalCPF};
 };
-
-// Helper function to calculate age from date of birth
-export const calculateAge = (dateOfBirth: string): number => {
-  return calculateAgeYears(dateOfBirth) ?? 0;
-};
+export const calculateAge=(dateOfBirth:string):number=>calculateAgeYears(dateOfBirth)??0;

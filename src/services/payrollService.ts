@@ -29,6 +29,9 @@ export interface PayrollRecord {
   createdAt: string;
   updatedAt: string;
   isLocked?: boolean | undefined;
+  runId?: string | null | undefined;
+  salaryPaid?: boolean | undefined;
+  cpfPaid?: boolean | undefined;
 }
 
 export const getEmployeePayrollData = async (employeeId: string, period?: string): Promise<PayrollData> => {
@@ -280,7 +283,10 @@ export const getEmployeePayrollRecords = async (employeeId: string): Promise<Pay
     payrollData: record.payroll_data as PayrollData,
     createdAt: record.created_at,
     updatedAt: record.updated_at,
-    isLocked: record.is_locked || false
+    isLocked: record.is_locked || false,
+    runId: record.run_id ?? null,
+    salaryPaid: record.salary_paid ?? false,
+    cpfPaid: record.cpf_paid ?? false
   })) || [];
 
   logger.debug('Fetched payroll records from Supabase', { count: formattedRecords.length });
@@ -311,7 +317,10 @@ export const getAllPayrollRecords = async (): Promise<PayrollRecord[]> => {
       payrollData: record.payroll_data as PayrollData,
       createdAt: record.created_at,
       updatedAt: record.updated_at,
-      isLocked: record.is_locked || false
+      isLocked: record.is_locked || false,
+    runId: record.run_id ?? null,
+    salaryPaid: record.salary_paid ?? false,
+    cpfPaid: record.cpf_paid ?? false
     })) || [];
 
     logger.debug('Fetched all payroll records from Supabase', { count: formattedRecords.length });

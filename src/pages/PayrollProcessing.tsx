@@ -865,7 +865,7 @@ const PayrollProcessing = () => {
     };
     const adj = applyMonthAdjustment(merged, monthAdjustments[employee.id], selectedPeriod);
     const approvedClaims = getApprovedClaimsTotal(employee.id);
-    const calc = calculateFullTimePayroll(adj.employee as any, approvedClaims, adj.encashment);
+    const calc = calculateFullTimePayroll(adj.employee as any, approvedClaims, adj.encashment, { contributionPeriod: parsePeriod(selectedPeriod).formatted, dateOfBirth: employee.dateOfBirth, prGrantedDate: employee.prStartDate, scheme: employee.cpfContributionType });
     return { ...adj, calc, approvedClaims, allowances, deductions };
   };
 
@@ -1472,12 +1472,7 @@ const PayrollProcessing = () => {
                           
                           // Singapore Citizens and Citizens should have CPF deducted
                           if (residencyStatus === 'Singapore Citizen' || residencyStatus === 'Citizen') {
-                            const cpfSalary = Math.min(grossPay, 6800);
-                            if (cpfSalary > 750) {
-                              employeeCPF = Math.round(cpfSalary * 0.20 * 100) / 100;
-                            } else if (cpfSalary > 500) {
-                              employeeCPF = Math.round((cpfSalary - 500) * 0.60 * 100) / 100;
-                            }
+                            employeeCPF = calculateCPF(grossPay, residencyStatus, calculateAge(empProfile?.dateOfBirth || ''), { contributionPeriod: parsePeriod(selectedPeriod).formatted, dateOfBirth: empProfile?.dateOfBirth, prGrantedDate: empProfile?.prStartDate, scheme: empProfile?.cpfContributionType }).employeeCPF;
                           }
                         }
                         
@@ -1757,12 +1752,7 @@ const PayrollProcessing = () => {
         if (employeeCPF === 0 && grossPay > 0) {
           const residencyStatus = employeeInfo?.residencyStatus || '';
           if (residencyStatus === 'Singapore Citizen' || residencyStatus === 'Citizen') {
-            const cpfSalary = Math.min(grossPay, 6800);
-            if (cpfSalary > 750) {
-              employeeCPF = Math.round(cpfSalary * 0.20 * 100) / 100;
-            } else if (cpfSalary > 500) {
-              employeeCPF = Math.round((cpfSalary - 500) * 0.60 * 100) / 100;
-            }
+            employeeCPF = calculateCPF(grossPay, residencyStatus, calculateAge(employeeInfo?.dateOfBirth || ''), { contributionPeriod: parsePeriod(selectedPeriod).formatted, dateOfBirth: employeeInfo?.dateOfBirth, prGrantedDate: employeeInfo?.prStartDate, scheme: employeeInfo?.cpfContributionType }).employeeCPF;
           }
         }
         

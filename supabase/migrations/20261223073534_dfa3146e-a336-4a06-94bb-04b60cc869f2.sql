@@ -1,0 +1,4 @@
+CREATE OR REPLACE FUNCTION public.validate_configured_leave_type() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN IF TG_OP='UPDATE' AND NEW.type IS NOT DISTINCT FROM OLD.type THEN RETURN NEW; END IF; IF NOT EXISTS(SELECT 1 FROM public.leave_types WHERE name=NEW.type AND is_active) THEN RAISE EXCEPTION 'Choose an active configured leave type'; END IF; RETURN NEW; END $$;
+REVOKE ALL ON FUNCTION public.validate_configured_leave_type() FROM PUBLIC,anon,authenticated;
+ALTER TABLE public.leave_requests DROP CONSTRAINT leave_requests_type_check;
+CREATE TRIGGER validate_configured_leave_type BEFORE INSERT OR UPDATE OF type ON public.leave_requests FOR EACH ROW EXECUTE FUNCTION public.validate_configured_leave_type();

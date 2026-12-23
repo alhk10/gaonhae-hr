@@ -2,7 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { EmployeeProfile } from '@/types/employee';
 import { calculateSlotPay, calculateActualHoursWorkedAsync, getExpectedSlotDurationAsync, calculateMilestoneBonus } from '@/utils/slotPayCalculation';
 import { calculateCPF, calculateAge } from '@/utils/cpfCalculations';
-import { isNovember2025OrLater, getDateRangeForPeriod } from '@/utils/periodUtils';
+import { isNovember2025OrLater, getDateRangeForPeriod, formatPeriodForAPI } from '@/utils/periodUtils';
 import { logger } from '@/utils/logger';
 
 /**
@@ -84,12 +84,12 @@ export async function calculateCasualEmployeePayroll(
     }
     
     // Gross Pay = Base Pay + Allowances + Claims
-    const grossPay = basePay + totalAllowances + approvedClaims;
+    const grossPay = basePay + totalAllowances;
     const age = calculateAge(employee.dateOfBirth);
-    const cpf = calculateCPF(grossPay, employee.residencyStatus, age);
+    const cpf = calculateCPF(grossPay, employee.residencyStatus, age, { contributionPeriod: formatPeriodForAPI(period), dateOfBirth: employee.dateOfBirth, prGrantedDate: employee.prStartDate, scheme: employee.cpfContributionType });
     
     // Net Pay = Gross Pay - CPF - Deductions
-    const netPay = grossPay - cpf.employeeCPF - totalDeductions;
+    const netPay = grossPay - cpf.employeeCPF - totalDeductions + approvedClaims;
     
     result.baseSalary = basePay;
     result.grossPay = grossPay;
@@ -165,15 +165,15 @@ export async function calculateCasualEmployeePayroll(
         basePay = employee.baseSalary;
       }
       
-      const grossPay = basePay + totalAllowances + approvedClaims;
+      const grossPay = basePay + totalAllowances;
       const age = calculateAge(employee.dateOfBirth);
-      const cpf = calculateCPF(grossPay, employee.residencyStatus, age);
+      const cpf = calculateCPF(grossPay, employee.residencyStatus, age, { contributionPeriod: formatPeriodForAPI(period), dateOfBirth: employee.dateOfBirth, prGrantedDate: employee.prStartDate, scheme: employee.cpfContributionType });
       
       result.baseSalary = basePay;
       result.grossPay = grossPay;
       result.employeeCPF = cpf.employeeCPF;
       result.employerCPF = cpf.employerCPF;
-      result.totalPay = grossPay - cpf.employeeCPF - totalDeductions;
+      result.totalPay = grossPay - cpf.employeeCPF - totalDeductions + approvedClaims;
       
       return result;
     }
@@ -283,12 +283,12 @@ export async function calculateCasualEmployeePayroll(
     
     // Calculate final payroll with CPF
     // Gross Pay = Base Pay + Allowances + Claims (milestone bonus already in basePay)
-    const grossPay = basePay + totalAllowances + approvedClaims;
+    const grossPay = basePay + totalAllowances;
     const age = calculateAge(employee.dateOfBirth);
-    const cpf = calculateCPF(grossPay, employee.residencyStatus, age);
+    const cpf = calculateCPF(grossPay, employee.residencyStatus, age, { contributionPeriod: formatPeriodForAPI(period), dateOfBirth: employee.dateOfBirth, prGrantedDate: employee.prStartDate, scheme: employee.cpfContributionType });
     
     // Net Pay = Gross Pay - CPF - Deductions
-    const netPay = grossPay - cpf.employeeCPF - totalDeductions;
+    const netPay = grossPay - cpf.employeeCPF - totalDeductions + approvedClaims;
     
     result.baseSalary = basePay;
     result.grossPay = grossPay;
@@ -309,12 +309,12 @@ export async function calculateCasualEmployeePayroll(
     }
     
     // Gross Pay = Base Pay + Allowances + Claims
-    const grossPay = basePay + totalAllowances + approvedClaims;
+    const grossPay = basePay + totalAllowances;
     const age = calculateAge(employee.dateOfBirth);
-    const cpf = calculateCPF(grossPay, employee.residencyStatus, age);
+    const cpf = calculateCPF(grossPay, employee.residencyStatus, age, { contributionPeriod: formatPeriodForAPI(period), dateOfBirth: employee.dateOfBirth, prGrantedDate: employee.prStartDate, scheme: employee.cpfContributionType });
     
     // Net Pay = Gross Pay - CPF - Deductions
-    const netPay = grossPay - cpf.employeeCPF - totalDeductions;
+    const netPay = grossPay - cpf.employeeCPF - totalDeductions + approvedClaims;
     
     result.baseSalary = basePay;
     result.grossPay = grossPay;

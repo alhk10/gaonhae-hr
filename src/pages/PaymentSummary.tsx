@@ -82,10 +82,13 @@ const PaymentSummary = () => {
 
   const handleEditPayroll = (payrollId: string) => {
     const payroll = payrollHistory.find(p => p.id === payrollId);
+    if(payroll&&(payroll.isLocked||payroll.runId||payroll.salaryPaid||payroll.cpfPaid)){toast.error('Confirmed or paid payroll needs a supplement');return;}
     setEditPayroll(payroll || null);
   };
 
   const handleLockToggle = async (recordId: string, isLocked: boolean) => {
+    const record=payrollHistory.find(p=>p.id===recordId);
+    if(record&&(record.isLocked||record.runId||record.salaryPaid||record.cpfPaid)){toast.error('Confirmed or paid payroll cannot be unlocked');return;}
     try {
       // Lock/unlock payroll
       await updatePayrollLockStatus(recordId, isLocked);
@@ -113,8 +116,8 @@ const PaymentSummary = () => {
       
       // Find the record for logging
       const recordToDelete = payrollHistory.find(p => p.id === payrollId);
-      if (recordToDelete && recordToDelete.isLocked) {
-        toast.error('Cannot delete locked payroll record. Please unlock it first.');
+      if (recordToDelete && (recordToDelete.isLocked||recordToDelete.runId||recordToDelete.salaryPaid||recordToDelete.cpfPaid)) {
+        toast.error('Confirmed or paid payroll cannot be deleted; use a supplement.');
         return;
       }
       
@@ -144,7 +147,7 @@ const PaymentSummary = () => {
       
       if (error instanceof Error) {
         if (error.message.includes('locked')) {
-          errorMessage = 'Cannot delete locked payroll record. Please unlock it first.';
+          errorMessage = 'Confirmed or paid payroll cannot be deleted; use a supplement.';
         } else {
           errorMessage = `Deletion failed: ${error.message}`;
         }
@@ -161,46 +164,6 @@ const PaymentSummary = () => {
     toast.success('Payroll updated successfully');
   };
 
-  const handleCreateNewPayroll = async () => {
-    if (!newPayrollPeriod || selectedEmployees.length === 0) {
-      toast.error('Please select a payroll period and at least one employee');
-      return;
-    }
-
-    try {
-      console.log('Creating new payroll for employees:', selectedEmployees);
-      
-      // Generate payroll data for each selected employee
-      for (const employeeId of selectedEmployees) {
-        const payrollData = await getEmployeePayrollData(employeeId, newPayrollPeriod);
-        const year = new Date().getFullYear();
-        
-        await savePayrollRecord(employeeId, newPayrollPeriod, payrollData);
-        console.log(`Saved payroll record for employee ${employeeId} for ${newPayrollPeriod}`);
-      }
-
-      // Reload payroll records
-      const updatedRecords = await getAllPayrollRecords();
-      setPayrollHistory(updatedRecords);
-      
-      toast.success(`New payroll created for ${newPayrollPeriod} with ${selectedEmployees.length} employees`);
-      setIsNewPayrollOpen(false);
-      setNewPayrollPeriod('');
-      setSelectedEmployees([]);
-    } catch (error) {
-      console.error('Error creating new payroll:', error);
-      toast.error('Error creating new payroll');
-    }
-  };
-
-  const handleEmployeeSelection = (employeeId: string, checked: boolean) => {
-    if (checked) {
-      setSelectedEmployees([...selectedEmployees, employeeId]);
-    } else {
-      setSelectedEmployees(selectedEmployees.filter(id => id !== employeeId));
-    }
-  };
-
   // Calculate totals from actual Supabase data
   const yearToDateTotal = payrollHistory.reduce((sum, payroll) => {
     if (payroll.payrollData?.netSalary) {
@@ -210,7 +173,7 @@ const PaymentSummary = () => {
   }, 0);
 
   const currentMonthRecords = payrollHistory.filter(p => 
-    p.month === 'December 2024' // Current month
+    p.month === new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Singapore', year: 'numeric', month: '2-digit' }).format(new Date()) || p.month === new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Singapore', year: 'numeric', month: 'long' }).format(new Date())
   );
   const currentTotal = currentMonthRecords.reduce((sum, payroll) => {
     if (payroll.payrollData?.netSalary) {
@@ -329,8 +292,7 @@ const PaymentSummary = () => {
                   <div>
                     <h3 className="font-medium text-amber-900">Super Administrator Access</h3>
                     <p className="text-sm text-amber-700 mt-1">
-                      You have elevated privileges to delete payroll records. All data is synchronized with Supabase.
-                      Make sure records are unlocked before attempting deletion.
+                      Confirmed and paid payroll cannot be deleted or unlocked. Use a supplemental run for corrections.
                     </p>
                   </div>
                 </div>
@@ -344,74 +306,7 @@ const PaymentSummary = () => {
                     <CardTitle>Payroll History from Supabase</CardTitle>
                     <CardDescription>All payroll records are stored and managed in Supabase</CardDescription>
                   </div>
-                  <Dialog open={isNewPayrollOpen} onOpenChange={setIsNewPayrollOpen}>
-                    <DialogTrigger asChild>
-                      <Button variant="outline" className="flex items-center space-x-2">
-                        <Plus className="w-4 h-4" />
-                        <span>Add New Payroll</span>
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-2xl">
-                      <DialogHeader>
-                        <DialogTitle>Create New Payroll</DialogTitle>
-                        <DialogDescription>
-                          Select the payroll period and employees to include in the new payroll.
-                        </DialogDescription>
-                      </DialogHeader>
-                      <div className="space-y-4">
-                        <div>
-                          <label className="text-sm font-medium text-gray-700 mb-2 block">
-                            Payroll Period
-                          </label>
-                          <Select value={newPayrollPeriod} onValueChange={setNewPayrollPeriod}>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select payroll period" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="January 2025">January 2025</SelectItem>
-                              <SelectItem value="February 2025">February 2025</SelectItem>
-                              <SelectItem value="March 2025">March 2025</SelectItem>
-                              <SelectItem value="April 2025">April 2025</SelectItem>
-                              <SelectItem value="May 2025">May 2025</SelectItem>
-                              <SelectItem value="June 2025">June 2025</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div>
-                          <label className="text-sm font-medium text-gray-700 mb-2 block">
-                            Select Employees ({selectedEmployees.length} selected)
-                          </label>
-                          <div className="max-h-60 overflow-y-auto border rounded-md p-3 space-y-2">
-                            {employees.map((employee) => (
-                              <div key={employee.id} className="flex items-center space-x-2">
-                                <Checkbox
-                                  id={employee.id}
-                                  checked={selectedEmployees.includes(employee.id)}
-                                  onCheckedChange={(checked) => 
-                                    handleEmployeeSelection(employee.id, checked as boolean)
-                                  }
-                                />
-                                <label 
-                                  htmlFor={employee.id}
-                                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex-1 cursor-pointer"
-                                >
-                                  {employee.name} ({employee.type})
-                                </label>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                        <div className="flex justify-end space-x-2">
-                          <Button variant="outline" onClick={() => setIsNewPayrollOpen(false)}>
-                            Cancel
-                          </Button>
-                          <Button onClick={handleCreateNewPayroll}>
-                            Create Payroll
-                          </Button>
-                        </div>
-                      </div>
-                    </DialogContent>
-                  </Dialog>
+                  <Button variant="outline" onClick={handleProcessPayroll}>Open payroll cards</Button>
                 </div>
               </CardHeader>
               <CardContent>
@@ -463,6 +358,7 @@ const PaymentSummary = () => {
                               <Button 
                                 variant="outline" 
                                 size="sm"
+                                disabled={!!(payroll.isLocked||payroll.runId||payroll.salaryPaid||payroll.cpfPaid)}
                                 onClick={() => handleEditPayroll(payroll.id)}
                               >
                                 <Edit className="w-4 h-4 mr-1" />
@@ -470,8 +366,8 @@ const PaymentSummary = () => {
                               </Button>
                               <PayrollHistoryActions
                                 record={payroll}
-                                onLockToggle={handleLockToggle}
-                                onDelete={handleDeletePayroll}
+                                onLockToggle={payroll.isLocked||payroll.runId||payroll.salaryPaid||payroll.cpfPaid?undefined:handleLockToggle}
+                                onDelete={payroll.isLocked||payroll.runId||payroll.salaryPaid||payroll.cpfPaid?undefined:handleDeletePayroll}
                               />
                             </div>
                           </TableCell>

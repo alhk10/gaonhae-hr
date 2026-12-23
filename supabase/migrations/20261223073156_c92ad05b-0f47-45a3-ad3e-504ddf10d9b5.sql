@@ -1,0 +1,1 @@
+DO $$ DECLARE definition text; BEGIN SELECT pg_get_functiondef('payroll_internal.payroll_run_action(uuid,text,text,text,date)'::regprocedure) INTO definition; definition:=replace(definition,'jsonb_build_object(''salaryReference'',p_reference)','jsonb_build_object(''salaryReference'',p_reference,''salaryPaymentDate'',p_date)'); EXECUTE definition; END $$;

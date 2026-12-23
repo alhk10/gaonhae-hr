@@ -1,0 +1,157 @@
+import type { PayrollBundle, PayrollPreview, PayrollSource, RawRow } from '@/lib/payroll.types';
+import { calculateCPF } from './cpfCalculations';
+import { formatPeriodForAPI } from './periodUtils';
+export const money = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+export const normalizePayrollMonth = (p: string) => formatPeriodForAPI(p);
+export const payrollMonthEnd = (period: string) => new Date(Date.UTC(+period.slice(0, 4), +period.slice(5, 7), 0)).toISOString().slice(0, 10);
+export function workingDates(start: string, end: string, days: number[]): string[] {
+  const out: string[] = [];
+  for (let t = Date.parse(start); t <= Date.parse(end); t += 86400000) {
+    const date = new Date(t); if (days.includes(date.getUTCDay())) out.push(date.toISOString().slice(0, 10));
+  } return out;
+}
+export function momNoPay(gross: number, noPayDays: number, scheduledDays: number) {
+  if (!Number.isFinite(gross) || gross < 0 || scheduledDays <= 0 || noPayDays < 0 || noPayDays > scheduledDays) throw new Error('Check gross salary and scheduled/no-pay working days');
+  return money(gross * noPayDays / scheduledDays);
+}
+export const payrollDates = (period: string, kind = 'main') => {
+  const next = new Date(Date.UTC(+period.slice(0,4), +period.slice(5,7), 1)).toISOString().slice(0,10);
+  return { cutoff: period.endsWith('-12') && kind === 'main' ? `${period}-24` : payrollMonthEnd(period), paymentDate: kind === 'supplement' ? `${next.slice(0,7)}-07` : period.endsWith('-12') ? `${period}-24` : `${next.slice(0,7)}-02` };
+};
+const num = (r: RawRow | undefined, key: string, fallback = 0) => Number(r?.[key] ?? fallback);
+const employeeRows = (rows: RawRow[], id: string) => rows.filter(r => r['employee_id'] === id);
+const sumItems = (rows: RawRow[]) => money(rows.reduce((s,r) => s+num(r,'amount'),0));
+const partnerClaim = (e: RawRow, c: RawRow) => /partner/i.test(e['position'] ?? '') && ['Transport','Office Stationeries','Training Equipment','Other Business Expense'].includes(c['type']);
+const matchedMonth = (r: RawRow, p: string) => { try { return normalizePayrollMonth(r['month'] ?? '') === p; } catch { return false; } };
+export function preparePayroll(bundle: PayrollBundle): PayrollPreview[] {
+ const { run } = bundle;
+ return bundle.employees.map(e => {
+  const id: string = e['id']; const period = run.period; const end = payrollMonthEnd(period);
+  const ownHistory = employeeRows(bundle.history,id);
+  const paidHistory = ownHistory.filter(h => h['salary_paid'] && h['run_id'] !== run.id);
+  const allocations = employeeRows(bundle.allocations,id).filter(a => ['reserved','paid'].includes(a['state']) && a['run_id'] !== run.id);
+  const used = (type: string, source: string) => allocations.some(a => a['source_type']===type && a['source_id']===source);
+  const sources: PayrollSource[]=[]; const errors:string[]=[]; const warnings:string[]=[];
+  const settings = employeeRows(bundle.overrides,id).find(o => matchedMonth(o,period)) ?? {};
+  const monthRecords = paidHistory.filter(h=>matchedMonth(h,period));
+  const historicalMain = monthRecords.some(h=>!h['run_id']);
+  const full = e['type']==='Full-Time';
+  const week: number[] = settings['working_days'] ?? e['payroll_working_days'] ?? [];
+  if(run.kind==='supplement'&&ownHistory.some(h=>h['run_id']&&h['run_id']!==run.id&&!h['salary_paid']&&matchedMonth(h,period)))errors.push('Complete earlier salary payments before confirming a supplement.');
+  if(full && !week.length) errors.push('Set and verify the working week for MOM calculations.');
+  const scheduled=workingDates(`${period}-01`,end,week);
+  const employed=scheduled.filter(d=>d >= (e['join_date']??`${period}-01`) && d <= (e['resign_date']??end));
+  const base = num(settings,'base_salary',num(e,'base_salary'));
+  if(full && base<=0) errors.push('Set a positive monthly salary.');
+  if(!e['bank_account'] || !e['bank_name']) errors.push('Bank details are missing.');
+  const allowanceItems:RawRow[] = settings['allowances'] ?? employeeRows(bundle.allowances,id);
+  const deductionItems:RawRow[] = settings['deductions'] ?? employeeRows(bundle.deductions,id);
+  let allowances=sumItems(allowanceItems), deductions=sumItems(deductionItems);
+  const leave=employeeRows(bundle.leave,id).sort((a,b)=>String(a['start_date']).localeCompare(String(b['start_date'])));
+  let annualTaken=0; let leaveRecovery=0; let currentLeaveDeduction=0;
+  const annualEntitlement=Number(bundle.entitlements[id]??0);
+  const settlement=period.endsWith('-12') || (e['resign_date'] && String(e['resign_date']).slice(0,7)===period);
+  if(e['resign_date']&&String(e['resign_date']).slice(0,7)===period)warnings.push('Resignation final-pay deadlines override the planned monthly date. Verify and record the actual final payment date.');
+  if(full && settlement && !settings['leave_records_complete']) errors.push('Confirm the year’s leave records are complete.');
+  const monthUnpaid: Record<string,number>={};
+  for(const l of leave) {
+   if(l['status']!=='Approved') continue;
+   if(/annual/i.test(l['type'])) annualTaken+=num(l,'days_requested');
+   if(!/unpaid|no.?pay/i.test(l['type'])) continue;
+   const dates=workingDates(l['start_date'],l['end_date'],[0,1,2,3,4,5,6]).filter(d=>{const m=d.slice(0,7);const originalWeek:number[]=m===period?week:(employeeRows(bundle.overrides,id).find(o=>matchedMonth(o,m))?.['working_days']??[]);if(!originalWeek.length&&m!==period&&settlement)errors.push(`Verify original working week for ${m} before recovering no-pay leave.`);return originalWeek.includes(new Date(d).getUTCDay())&&!bundle.holidays.some(h=>h['date']===d);});
+   if(dates.length!==num(l,'days_requested')) { errors.push(`Verify the counted working days for leave ${l['id']}.`); continue; }
+   for(const d of dates) if(d <= (e['resign_date']??end) && d<=end && d.slice(0,4)===period.slice(0,4)) monthUnpaid[d.slice(0,7)]=(monthUnpaid[d.slice(0,7)]??0)+1;
+  }
+  if(full && annualTaken>annualEntitlement) errors.push('Annual leave exceeds entitlement. Approve and record the excess as no-pay leave before settlement.');
+  for(const [originalMonth,days] of Object.entries(monthUnpaid)) {
+   let originalBase=base; let originalGross=base+allowances;
+   if(originalMonth!==period) {
+    const ov=employeeRows(bundle.overrides,id).find(o=>matchedMonth(o,originalMonth));
+    const h=paidHistory.find(h=>matchedMonth(h,originalMonth)); const hd=h?.['payroll_data']??{};
+    originalBase=num(ov,'base_salary',num(hd,'contractBase',num(hd,'baseSalary',NaN)));
+    originalGross=originalBase+(ov?.['allowances']?sumItems(ov['allowances']):num(hd,'totalAllowances'));
+    if(!Number.isFinite(originalBase)) { if(settlement) errors.push(`Verify original salary for ${originalMonth} before recovering no-pay leave.`); continue; }
+   }
+   const originalWeek:number[]=originalMonth===period?week:employeeRows(bundle.overrides,id).find(o=>matchedMonth(o,originalMonth))?.['working_days']??[];if(!originalWeek.length){if(settlement)errors.push(`Verify original working week for ${originalMonth}.`);continue;}
+   const totalDays=workingDates(`${originalMonth}-01`,payrollMonthEnd(originalMonth),originalWeek).length;
+   const amount=momNoPay(originalGross,days,totalDays);
+   if(originalMonth===period) currentLeaveDeduction=amount;
+   if(!settlement) continue;
+   const prior=paidHistory.filter(h=>matchedMonth(h,originalMonth)).reduce((s,h)=>s+num(h['payroll_data'],'unpaidDeduction'),0);
+   const already=allocations.filter(a=>a['source_type']==='leave' && a['source_id']===`${originalMonth}`).reduce((s,a)=>s+num(a,'amount'),0);
+   const outstanding=money(Math.max(0,amount-prior-already));
+   if(outstanding>0) { sources.push({source_type:'leave',source_id:originalMonth,earning_month:originalMonth,amount:outstanding});leaveRecovery+=outstanding; }
+  }
+  if(full && Object.keys(monthUnpaid).length) {
+   warnings.push('No-pay leave uses each original month’s gross salary and working days. Cash recovery is separate from CPF wage corrections.');
+   if(settlement && !settings['recovery_reviewed']) errors.push('Confirm prior deductions, original working schedules and CPF corrections have been reviewed.');
+  }
+  const claims:RawRow[]=employeeRows(bundle.claims,id).map(c=>({...c,payrollEligible: !partnerClaim(e,c) && !c['paid_in_payroll_month'] && !used('claim',String(c['id']))}));
+  let claimAmount=0;
+  for(const c of claims) if(c['status']==='Approved' && c['payrollEligible']) {
+   const lastPayment=monthRecords.filter(h=>!h['run_id']).map(h=>h['salary_paid_at']??h['updated_at']??h['created_at']??'').sort().at(-1)??'';
+   if(historicalMain&&(!c['created_at']||!lastPayment||c['created_at']<=lastPayment)) {c['payrollEligible']=false;warnings.push(`Claim ${c['id']}: reconcile against historical paid payroll; excluded until resolved.`);continue;}
+   claimAmount+=num(c,'amount');sources.push({source_type:'claim',source_id:String(c['id']),earning_month:period,amount:num(c,'amount')});
+  }
+  if(claims.some(c=>c['status']==='Pending')) warnings.push('Pending claims are excluded; later approval requires a supplement.');
+  const encashment=0;
+  if(employeeRows(bundle.encashment,id).some(r=>!r['payroll_month']&&!used('encashment',r['id'])))warnings.push('Processed encashment remains unpaid and excluded pending verified OW/AW classification and annual ceiling.');
+  const slots:RawRow[]=[];let slotPay=0;let monthSlotCount=0;
+  if(!full) for(const b of employeeRows(bundle.bookings,id).sort((a,b)=>String(a['date']).localeCompare(String(b['date'])))) {
+   const pricing=bundle.pricing.filter(p=>p['effective_from']<=b['date']).at(-1);
+   const a=employeeRows(bundle.attendance,id).filter(a=>a['date']===b['date'] && /present|late/i.test(a['status']));
+   let issue='';let pay=0;let hours=0;let expected=0;let rate=0;
+   if(!pricing) issue='No effective pricing configuration';
+   else if(a.length!==1) issue=a.length>1?'Multiple attendance records need matching':'No completed attendance';
+   else if(!a[0]?.['check_in'] || !a[0]?.['check_out']) issue='Clock-in and clock-out are required';
+   else {
+    const day=new Date(b['date']).getUTCDay();const dayName=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'][day];
+    const mins=(t:string)=>{const [h,m]=t.split(':').map(Number);return (h??0)*60+(m??0);};
+    const start=mins(pricing[`${dayName}_start_time`]);const finish=mins(pricing[`${dayName}_end_time`]);
+    expected=(finish-start)/60;hours=Math.max(0,Math.min(finish,mins(a[0]!['check_out']))-Math.max(start,mins(a[0]!['check_in'])))/60;
+    if(expected<=0) issue='Verify slot timing';
+    const q=e['qualifications']??{};const years=e['join_date']?Math.max(0,+b['date'].slice(0,4)-+e['join_date'].slice(0,4)-(b['date'].slice(5)<e['join_date'].slice(5)?1:0)):0;
+    rate=num(pricing,[0,6].includes(day)?'weekend_base_rate':'weekday_base_rate')+years*num(pricing,'years_of_service_bonus_per_year');
+    rate+=q['danFourthAbove']||q['danThird']?num(pricing,'dan_third_above_bonus'):q['danSecond']?num(pricing,'dan_second_bonus'):q['danFirst']?num(pricing,'dan_first_bonus'):0;
+    const bonuses=[['stfCoachInduction','stf_coach_induction_bonus'],['stfPoomsaeReferee','stf_poomsae_referee_bonus'],['stfKyorugiReferee','stf_kyorugi_referee_bonus']];
+    for(const pair of bonuses) if(q[pair[0]!]) rate+=num(pricing,pair[1]!);
+    for(const group of [[['stfPoomsaeCoachLevel3','stf_poomsae_coach_level3_bonus'],['stfPoomsaeCoachLevel2','stf_poomsae_coach_level2_bonus'],['stfPoomsaeCoachLevel1','stf_poomsae_coach_level1_bonus']],[['sgCoachLevel2','sg_coach_level2_bonus'],['sgCoachLevel1','sg_coach_level1_bonus']]]) {const pair=group.find(p=>q[p[0]!]);if(pair)rate+=num(pricing,pair[1]!);}
+    pay=expected>0?money(rate*Math.min(1,hours/expected)):0;
+   }
+   const completed=b['date']<=run.cutoff && b['date']<=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Singapore',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+   const allocated=used('slot',b['id']);
+   if(completed && !issue && hours>0) monthSlotCount++;
+   const eligible=completed && !allocated && !issue;
+   if(eligible){slotPay+=pay;sources.push({source_type:'slot',source_id:b['id'],earning_month:period,amount:pay});}
+   if(completed && issue) warnings.push(`${b['date']}: ${issue}. Excluded until corrected.`);
+   slots.push({...b,pay,rate,hours,expected,issue,allocated,carryover:!completed,eligible});
+  }
+  if(!full) {
+   const cfg=bundle.pricing.at(-1); const milestone=monthSlotCount>=16?num(cfg,'milestone_16_slots_bonus'):monthSlotCount>=12?num(cfg,'milestone_10_slots_bonus'):monthSlotCount>=8?num(cfg,'milestone_5_slots_bonus'):0;
+   const prior=allocations.filter(a=>a['source_type']==='milestone' && a['earning_month']===period).reduce((s,a)=>s+num(a,'amount'),0);
+   const difference=money(Math.max(0,milestone-prior));if(difference){slotPay+=difference;sources.push({source_type:'milestone',source_id:`${period}:${milestone}`,earning_month:period,amount:difference});}
+  }
+  const salaryUsed=used('salary',period)||monthRecords.length>0;
+  let salary=full?(scheduled.length?money(base*employed.length/scheduled.length):0):money(slotPay);
+  if(full && salaryUsed) {salary=0;allowances=0;}
+  if(!full && allocations.some(a=>a['source_type']==='allowances' && a['source_id']===period)){allowances=0;}
+  if(full && !salaryUsed) sources.push({source_type:'salary',source_id:period,earning_month:period,amount:money(salary+allowances)});
+  if(!full && !used('allowances',period)&&!historicalMain) sources.push({source_type:'allowances',source_id:period,earning_month:period,amount:allowances});
+  if(used('deductions',period)||historicalMain)deductions=0;else sources.push({source_type:'deductions',source_id:period,earning_month:period,amount:deductions});
+  if(historicalMain && sources.some(s=>['slot','milestone','encashment'].includes(s.source_type)))errors.push('Reconcile historical paid work and encashment before a supplemental payment.');
+  const gross=money(salary+allowances+encashment);
+    const aw=num(e,'additional_wages_default');
+  if(aw>0) warnings.push(`Additional wages ${aw.toFixed(2)} remain unpaid and excluded pending annual-ceiling verification.`);
+  const priorGross=allocations.filter(a=>a['earning_month']===period && ['salary','slot','milestone','allowances','encashment'].includes(a['source_type'])).reduce((s,a)=>s+num(a,'amount'),0)+monthRecords.filter(h=>!h['run_id']).reduce((s,h)=>s+num(h['payroll_data'],'grossSalary',num(h['payroll_data'],'grossPay')),0);
+  let employeeCPF=0,employerCPF=0;
+  try {
+   const cpf=calculateCPF(Math.max(0,gross+priorGross-currentLeaveDeduction),e['residency_status'],30,{contributionPeriod:period,dateOfBirth:e['date_of_birth'],prGrantedDate:e['pr_start_date'],scheme:e['cpf_contribution_type']});
+   const priorCPF=monthRecords.reduce((s,h)=>s+num(h['payroll_data'],'employeeCPF'),0);const priorEmployer=monthRecords.reduce((s,h)=>s+num(h['payroll_data'],'employerCPF'),0);
+   employeeCPF=cpf.employeeCPF-priorCPF;employerCPF=cpf.employerCPF-priorEmployer;
+   if(employeeCPF<0||employerCPF<0){errors.push('CPF refund/amendment is required; do not offset another month.');employeeCPF=0;employerCPF=0;}
+  } catch(err){errors.push(err instanceof Error?err.message:'CPF data needs review');}
+  const net=money(gross-leaveRecovery-employeeCPF-deductions+claimAmount);
+  if(net<0)errors.push('Deductions exceed this payment; resolve recovery before confirmation.');
+  return {employeeId:id,name:e['name'],displayName:e['display_name']||e['name'],type:e['type'],period,baseSalary:base,grossSalary:gross,totalAllowances:allowances,totalDeductions:deductions,allowances:allowances?allowanceItems.map(i=>({name:String(i['name']??'Allowance'),amount:num(i,'amount')})):[],deductions:deductions?deductionItems.map(i=>({name:String(i['name']??'Deduction'),amount:num(i,'amount')})):[],approvedClaims:money(claimAmount),encashmentAmount:money(encashment),leaveRecovery:money(leaveRecovery),currentLeaveDeduction,employeeCPF,employerCPF,totalCPF:employeeCPF+employerCPF,netSalary:net,ordinaryWages:money(gross+priorGross-currentLeaveDeduction),additionalWages:0,annualEntitlement,annualTaken,workingDays:scheduled.length,leave,claims,slots,sources,errors:[...new Set(errors)],warnings:[...new Set(warnings)],settings,employee:e};
+ });
+}

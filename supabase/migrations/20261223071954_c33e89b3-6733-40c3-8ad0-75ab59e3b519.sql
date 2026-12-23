@@ -1,0 +1,1 @@
+DO $$ DECLARE d text; BEGIN SELECT pg_get_functiondef('payroll_internal.payroll_confirm_run(uuid,text,jsonb)'::regprocedure) INTO d; d:=replace(d,'p_run_id,''confirmed'',true','p_run_id,''processed'',true'); EXECUTE d; END $$;

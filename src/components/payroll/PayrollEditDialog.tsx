@@ -20,6 +20,7 @@ import { PayrollRecord, savePayrollRecord } from '@/services/payrollService';
 import { cn } from '@/lib/utils';
 import EditAllowancesDialog from './EditAllowancesDialog';
 import EditDeductionsDialog from './EditDeductionsDialog';
+import { formatPeriodForAPI } from '@/utils/periodUtils';
 import { formatDate } from '@/utils/dateFormat';
 
 interface PayrollEditDialogProps {
@@ -102,7 +103,7 @@ const PayrollEditDialog = ({ payroll, isOpen, onClose, onSave }: PayrollEditDial
     if (empData.type === 'Full-Time' && empData.baseSalary) {
       const age = calculateAge(empData.dateOfBirth);
       grossPay = empData.baseSalary + totalAllowances;
-      const cpfCalc = calculateCPF(grossPay, empData.residencyStatus, age);
+      const cpfCalc = calculateCPF(grossPay, empData.residencyStatus, age, { contributionPeriod: formatPeriodForAPI(payroll?.month || ''), dateOfBirth: empData.dateOfBirth, prGrantedDate: empData.prStartDate, scheme: empData.cpfContributionType });
       cpfEmployee = cpfCalc.employeeCPF;
       cpfEmployer = cpfCalc.employerCPF;
       netPay = grossPay - cpfEmployee - totalDeductions;
@@ -119,7 +120,7 @@ const PayrollEditDialog = ({ payroll, isOpen, onClose, onSave }: PayrollEditDial
         grossPay = (empData.baseSalary || 0) + totalAllowances;
       }
       
-      const cpfCalc = calculateCPF(grossPay, empData.residencyStatus, age);
+      const cpfCalc = calculateCPF(grossPay, empData.residencyStatus, age, { contributionPeriod: formatPeriodForAPI(payroll?.month || ''), dateOfBirth: empData.dateOfBirth, prGrantedDate: empData.prStartDate, scheme: empData.cpfContributionType });
       cpfEmployee = cpfCalc.employeeCPF;
       cpfEmployer = cpfCalc.employerCPF;
       netPay = grossPay - cpfEmployee - totalDeductions;
@@ -252,7 +253,9 @@ const PayrollEditDialog = ({ payroll, isOpen, onClose, onSave }: PayrollEditDial
         }
       }
 
-      const cpfCalc = calculateCPF(grossPay, 'Citizen', 30); // Default values for calculation
+      const profile = allEmployees.find(e => e.id === emp.id);
+      if (!profile) { toast.error('Employee CPF details missing'); return updated; }
+      const cpfCalc = calculateCPF(grossPay, profile.residencyStatus, calculateAge(profile.dateOfBirth), { contributionPeriod: formatPeriodForAPI(payroll?.month || ''), dateOfBirth: profile.dateOfBirth, prGrantedDate: profile.prStartDate, scheme: profile.cpfContributionType });
       emp.grossPay = grossPay;
       emp.cpfEmployee = cpfCalc.employeeCPF;
       emp.cpfEmployer = cpfCalc.employerCPF;
