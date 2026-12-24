@@ -1,0 +1,1 @@
+DO $$ DECLARE d text; BEGIN SELECT pg_get_functiondef('payroll_internal.payroll_unlock_run(uuid,jsonb,text)'::regprocedure) INTO d;d:=replace(d,'count(DISTINCT x->>''employeeId'') FROM jsonb_array_elements(p_employees) x','count(DISTINCT item.value->>''employeeId'') FROM jsonb_array_elements(p_employees) item(value)');EXECUTE d;END $$;

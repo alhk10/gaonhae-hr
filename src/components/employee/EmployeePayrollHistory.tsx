@@ -5,7 +5,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ChevronDown, ChevronUp, DollarSign, Eye, Download } from 'lucide-react';
-import { getEmployeePayrollRecords, PayrollRecord } from '@/services/payrollService';
+import {loadPayrollPayslips} from '@/services/payrollPayslipService';
+import {downloadSavedPayslip} from '@/utils/payrollRunExports';
+import {payslipMonthLabel} from '@/utils/payrollPayslips';
+import {toast} from 'sonner';
+import type {PayrollRecord} from '@/services/payrollService';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
@@ -19,11 +23,13 @@ const EmployeePayrollHistory: React.FC<EmployeePayrollHistoryProps> = ({
   employeeName
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [historyYear,setHistoryYear]=useState(new Date().getFullYear());
+  const [yearDraft,setYearDraft]=useState(String(new Date().getFullYear()));
   const [selectedPayroll, setSelectedPayroll] = useState<PayrollRecord | null>(null);
 
   const { data: payrollRecords = [], isLoading, error } = useQuery({
-    queryKey: ['employeePayrollHistory', employeeId],
-    queryFn: () => getEmployeePayrollRecords(employeeId),
+    queryKey: ['employeePayrollHistory', employeeId,historyYear],
+    queryFn:async()=> (await loadPayrollPayslips(historyYear,employeeId)).filter(r=>!r['unconfirmed']).map(r=>({...r,id:r['id'],employeeId:r['employee_id'],month:r['period'],year:r['year'],isLocked:r['is_locked'],payrollData:r['payroll_data'],createdAt:r['created_at'],updatedAt:r['updated_at']})),
     enabled: isExpanded
   });
 
@@ -89,6 +95,7 @@ const EmployeePayrollHistory: React.FC<EmployeePayrollHistoryProps> = ({
         </div>
       </CardHeader>
       <CardContent>
+        <label className="mb-3 flex items-center gap-2 text-sm">Payroll history year<input aria-label="Payroll history year" className="w-24 rounded border p-2" inputMode="numeric" value={yearDraft} onChange={e=>setYearDraft(e.target.value.replace(/\D/g,'').slice(0,4))} onBlur={()=>{if(/^20\d{2}$/.test(yearDraft))setHistoryYear(Number(yearDraft));else setYearDraft(String(historyYear));}}/></label>
         {isLoading ? (
           <div className="space-y-3">
             {[1, 2, 3].map((i) => (
@@ -120,7 +127,7 @@ const EmployeePayrollHistory: React.FC<EmployeePayrollHistoryProps> = ({
                 {payrollRecords.slice(0, 10).map((record) => (
                   <TableRow key={record.id}>
                     <TableCell className="font-medium">
-                      {record.month} {record.year}
+                      {payslipMonthLabel(record.month)}
                     </TableCell>
                     <TableCell>
                       ${record.payrollData.grossSalary?.toFixed(2) || '0.00'}
@@ -150,7 +157,7 @@ const EmployeePayrollHistory: React.FC<EmployeePayrollHistoryProps> = ({
                           </DialogTrigger>
                           <DialogContent className="max-w-2xl">
                             <DialogHeader>
-                              <DialogTitle>Payroll Details - {record.month} {record.year}</DialogTitle>
+                              <DialogTitle>Payroll Details - {payslipMonthLabel(record.month)}</DialogTitle>
                             </DialogHeader>
                             {selectedPayroll && (
                               <div className="space-y-6">
@@ -228,8 +235,7 @@ const EmployeePayrollHistory: React.FC<EmployeePayrollHistoryProps> = ({
                           variant="ghost"
                           size="sm"
                           onClick={() => {
-                            // TODO: Implement payslip download
-                            console.log('Download payslip for', record.id);
+                            downloadSavedPayslip({...record,employee_id:record.employeeId,period:record.month,payroll_data:record.payrollData,employee_name:employeeName}).catch(e=>toast.error(e instanceof Error?e.message:'Payslip download failed'));
                           }}
                         >
                           <Download className="h-4 w-4" />

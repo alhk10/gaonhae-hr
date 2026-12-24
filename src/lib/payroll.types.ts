@@ -1,8 +1,9 @@
 export type RawRow = Record<string, any>;
 export type PayrollRunKind = 'main' | 'supplement';
-export interface PayrollRun { id: string; period: string; kind: PayrollRunKind; cutoff: string; payment_date: string; status: string; }
+export interface PayrollRun { id: string; period: string; kind: PayrollRunKind; cutoff: string; payment_date: string; status: string; editing_employee_ids?:string[]; previous_cpf?:RawRow; }
 export interface PayrollBundle {
   run: PayrollRun; employees: RawRow[]; allowances: RawRow[]; deductions: RawRow[];
+  payment_entries?:RawRow[];
   salary_changes?: RawRow[];
   casual_settings?: RawRow[];
   leave_balances?: RawRow[];

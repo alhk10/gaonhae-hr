@@ -33,3 +33,8 @@
 - [ ] Enter missing salary, original working schedules and leave dates on employee cards.
 - [ ] Verify real signed-in payroll end to end: authenticated external Supabase browser session unavailable here.
 - [ ] Special PR graduated rates and low-wage AW cases need verified tables before confirmation; encashment AW support is now available with annual-wage review.
+
+## Payroll to payslips and unlocking
+- [x] Guarded employee-specific reopening, retained payment records and reconfirmation.
+- [x] Latest payslip on every payroll/payslip screen, consistent periods and downloads.
+- [x] 93 regression tests, rollback unlocking/permissions/lifecycle checks, and sample desktop/phone PDF downloads; real signed-in browser check remains unavailable.

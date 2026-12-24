@@ -5282,6 +5282,71 @@ export type Database = {
           },
         ]
       }
+      payroll_payment_entries: {
+        Row: {
+          actor: string
+          amount: number
+          created_at: string
+          employee_id: string
+          id: string
+          kind: string
+          payment_date: string
+          reason: string
+          reference: string
+          run_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor: string
+          amount: number
+          created_at?: string
+          employee_id: string
+          id?: string
+          kind: string
+          payment_date: string
+          reason?: string
+          reference: string
+          run_id: string
+          updated_at?: string
+        }
+        Update: {
+          actor?: string
+          amount?: number
+          created_at?: string
+          employee_id?: string
+          id?: string
+          kind?: string
+          payment_date?: string
+          reason?: string
+          reference?: string
+          run_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payroll_payment_entries_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "active_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_payment_entries_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_payment_entries_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "payroll_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payroll_records: {
         Row: {
           cpf_paid: boolean | null
@@ -5422,11 +5487,13 @@ export type Database = {
           cpf_reference: string | null
           created_at: string
           cutoff: string
+          editing_employee_ids: NonNullable<Json>
           id: string
           kind: string
           payment_date: string
           payment_reference: string | null
           period: string
+          previous_cpf: NonNullable<Json>
           status: string
           updated_at: string
         }
@@ -5437,11 +5504,13 @@ export type Database = {
           cpf_reference?: string | null
           created_at?: string
           cutoff: string
+          editing_employee_ids?: NonNullable<Json>
           id?: string
           kind?: string
           payment_date: string
           payment_reference?: string | null
           period: string
+          previous_cpf?: NonNullable<Json>
           status?: string
           updated_at?: string
         }
@@ -5451,11 +5520,13 @@ export type Database = {
           cpf_reference?: string | null
           created_at?: string
           cutoff?: string
+          editing_employee_ids?: NonNullable<Json>
           id?: string
           kind?: string
           payment_date?: string
           payment_reference?: string | null
           period?: string
+          previous_cpf?: NonNullable<Json>
           status?: string
           updated_at?: string
         }
@@ -13754,6 +13825,10 @@ export type Database = {
         Args: { p_kind?: string; p_period: string }
         Returns: string
       }
+      payroll_payslip_records: {
+        Args: { p_employee?: string; p_page?: number; p_year: number }
+        Returns: Json
+      }
       payroll_remove_casual_work: {
         Args: { p_booking_id: string; p_employee: string }
         Returns: undefined
@@ -13829,6 +13904,10 @@ export type Database = {
       }
       payroll_set_resignation: {
         Args: { p_date: string; p_employee: string }
+        Returns: undefined
+      }
+      payroll_unlock_run: {
+        Args: { p_employees: Json; p_reason: string; p_run: string }
         Returns: undefined
       }
       payroll_update_monthly_salary: {

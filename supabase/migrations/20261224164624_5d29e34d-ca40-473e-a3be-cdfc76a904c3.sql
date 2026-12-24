@@ -1,0 +1,8 @@
+DO $$ DECLARE d text; BEGIN
+SELECT pg_get_functiondef('payroll_internal.payroll_unlock_run(uuid,jsonb,text)'::regprocedure) INTO d;
+d:=replace(d,'jsonb_typeof(p_employees)<>''array''','p_employees IS NULL OR jsonb_typeof(p_employees) IS DISTINCT FROM ''array''');EXECUTE d;
+SELECT pg_get_functiondef('payroll_internal.payroll_confirm_run(uuid,text,jsonb)'::regprocedure) INTO d;
+d:=replace(d,'PERFORM payroll_internal._before_unlock_confirm(p_run_id,p_fingerprint,p_rows);','IF jsonb_typeof(p_rows) IS DISTINCT FROM ''array'' THEN RAISE EXCEPTION ''Review payroll employees'';END IF; IF (payroll_internal.payroll_run_bundle(p_run_id)->>''fingerprint'') IS DISTINCT FROM p_fingerprint THEN RAISE EXCEPTION ''Payroll inputs changed; review again''; END IF; IF EXISTS(SELECT 1 FROM jsonb_array_elements(p_rows) item WHERE NOT EXISTS(SELECT 1 FROM payroll_run_reviews v WHERE v.run_id=p_run_id AND v.employee_id=item->>''employeeId'' AND v.fingerprint=item->>''reviewFingerprint'')) THEN RAISE EXCEPTION ''Confirm each employee again before locking payroll''; END IF; IF jsonb_array_length(p_rows)=0 THEN IF EXISTS(SELECT 1 FROM payroll_records WHERE run_id=p_run_id) THEN UPDATE payroll_runs SET status=''confirmed'',confirmed_at=now(),confirmed_by=auth.jwt()->>''email'' WHERE id=p_run_id;RETURN;ELSE RAISE EXCEPTION ''Confirm at least one employee'';END IF;END IF; PERFORM payroll_internal._before_unlock_confirm(p_run_id,p_fingerprint,p_rows);');EXECUTE d;
+SELECT pg_get_functiondef('payroll_internal.payroll_payslip_records(integer,text,integer)'::regprocedure) INTO d;
+d:=replace(d,'''employee_type'',coalesce(r.payroll_data->>''type'',e.type)', '''employee_type'',coalesce(r.payroll_data->>''type'',e.type),''employee_email'',e.email');EXECUTE d;
+END $$;
