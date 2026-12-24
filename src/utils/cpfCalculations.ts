@@ -12,6 +12,25 @@ const TABLES: Record<number,{ee:number[];er:number[];ceiling:number}>={
  2026:{ee:[.20,.18,.125,.075,.05],er:[.17,.16,.125,.09,.075],ceiling:8000},
  2027:{ee:[.20,.19,.13,.075,.05],er:[.17,.165,.13,.09,.075],ceiling:8000},
 };
+// CPF Board Tables 2–5 (first/second-year SPR). Graduated rates are unchanged since 1 January 2016 and identical in the
+// 2025, 2026 and 2027 publications; "Above 65" covers both older bands. G/G uses both rows; F/G pairs the graduated
+// employee rate with the Table 1 employer rate of the contribution year; F/F uses Table 1 in full.
+// 2025: https://www.cpf.gov.sg/content/dam/web/employer/employer-obligations/documents/CPF_contribution_rates_from_1_Jan_2025.pdf
+// 2026: https://www.cpf.gov.sg/content/dam/web/employer/employer-obligations/documents/CPFcontributionratesfrom1Jan2026.pdf
+// 2027: https://www.cpf.gov.sg/content/dam/web/employer/employer-obligations/documents/jan2027cpfcontributionrates.pdf
+const GRADUATED:Record<1|2,{ee:number[];er:number[]}>={
+ 1:{ee:[.05,.05,.05,.05,.05],er:[.04,.04,.035,.035,.035]},
+ 2:{ee:[.15,.125,.075,.05,.05],er:[.09,.06,.035,.035,.035]},
+};
+export const isPermanentResident=(status?:string|null)=>{const s=(status??'').trim().toLowerCase();return s==='pr'||s.includes('permanent resident')||s.includes('pr year')||s.includes('pr yr');};
+// CPF Board: year 1 starts on the day of SPR conversion; year 2 on the first day of the month after the first
+// anniversary; year 3 on the first day of the month after the second anniversary.
+export const prYearFor=(prGrantedDate:string,period:string):1|2|3=>{
+ if(!/^\d{4}-\d{2}/.test(prGrantedDate))throw new Error('PR Start Date on the employee record is invalid');
+ const diff=(+period.slice(0,4)-+prGrantedDate.slice(0,4))*12+ +period.slice(5,7)- +prGrantedDate.slice(5,7);
+ if(diff<0)throw new Error('CPF month is before the PR Start Date');
+ return diff<=12?1:diff<=24?2:3;
+};
 const zero={employeeRate:0,employerRate:0,totalRate:0};
 const periodNow=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Singapore',year:'numeric',month:'2-digit'}).format(new Date());
 function resolve(status:string,age:number,context?:CPFContext){
@@ -24,16 +43,21 @@ function resolve(status:string,age:number,context?:CPFContext){
  // New band applies in the month AFTER the birthday month.
  if(context?.dateOfBirth){const monthStart=new Date(`${period}-01T00:00:00Z`);monthStart.setUTCDate(0);const dob=new Date(`${context.dateOfBirth}T00:00:00Z`);if(!Number.isFinite(dob.getTime()))throw new Error('Invalid date of birth');age=((+period.slice(0,4)-dob.getUTCFullYear())*12 + +period.slice(5,7)-1-dob.getUTCMonth())/12;}
  const isCitizen=['citizen','singapore citizen','citizen/singapore citizen'].includes(s);
- const isPr=s==='pr'||s.includes('permanent resident')||s.includes('pr year')||s.includes('pr yr');
+ const isPr=isPermanentResident(status);
  if(!isCitizen&&!isPr)throw new Error('Verify citizenship/PR status for CPF');
+ let prYear:1|2|3=3;let scheme='F/F';
  if(isPr){
-  if(!context?.prGrantedDate)throw new Error('Verify PR grant date and approved CPF scheme');
-  const grantMonth=context.prGrantedDate.slice(0,7);const diff=(+period.slice(0,4)-+grantMonth.slice(0,4))*12+ +period.slice(5)- +grantMonth.slice(5);
-  if(diff<0)throw new Error('CPF month is before the PR grant date');
-  if(diff<=24 && context.scheme!=='F/F')throw new Error('First/second-year PR graduated CPF table needs verification before confirmation');
+  if(!context?.prGrantedDate)throw new Error('Enter the PR Start Date on the employee record before calculating CPF');
+  prYear=prYearFor(context.prGrantedDate,period);
+  if(prYear<3){
+   scheme=(context.scheme??'').trim().toUpperCase();
+   if(!['G/G','F/G','F/F'].includes(scheme))throw new Error('Choose the CPF Contribution Type (G/G, F/G or F/F) on the employee record for this first/second-year PR');
+  }
  }
  const band=age<=55?0:age<=60?1:age<=65?2:age<=70?3:4;
- const ee=table.ee[band]??0;const er=table.er[band]??0;return {rates:{employeeRate:ee,employerRate:er,totalRate:ee+er},table};
+ const graduated=prYear<3&&scheme!=='F/F'?GRADUATED[prYear as 1|2]:null;
+ const ee=(graduated?graduated.ee:table.ee)[band]??0;
+ const er=(graduated&&scheme==='G/G'?graduated.er:table.er)[band]??0;return {rates:{employeeRate:ee,employerRate:er,totalRate:ee+er},table};
 }
 export const getCPFRates=(residencyStatus:string,age=30,context?:CPFContext):CPFRates=>resolve(residencyStatus,age,context).rates;
 export const calculateCPF=(salary:number,residencyStatus:string,age=30,context?:CPFContext)=>{

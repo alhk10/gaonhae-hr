@@ -27,7 +27,7 @@ describe('CPF verified periods and rounding',()=>{
  it('applies the 2027 senior rates by contribution month',()=>{expect(calculateCPF(3000,'Citizen',56,{contributionPeriod:'2027-01',dateOfBirth:'1968-01-01'}).employeeCPF).toBe(570);});
  it('age change takes effect after birthday month',()=>{expect(calculateCPF(3000,'Citizen',55,{contributionPeriod:'2026-01',dateOfBirth:'1971-01-15'}).employeeCPF).toBe(600);expect(calculateCPF(3000,'Citizen',55,{contributionPeriod:'2026-02',dateOfBirth:'1971-01-15'}).employeeCPF).toBe(540);});
  it('zero at 50 and graduated between 500 and 750',()=>{expect(calculateCPF(50,'Citizen').totalCPF).toBe(0);expect(calculateCPF(600,'Citizen',30,{contributionPeriod:'2026-12',dateOfBirth:'1990-01-01'})).toEqual({employeeCPF:60,employerCPF:102,totalCPF:162});});
- it('requires verified PR data rather than guessing',()=>expect(()=>calculateCPF(3000,'PR',30,{contributionPeriod:'2026-12',dateOfBirth:'1990-01-01'})).toThrow('PR grant'));
+ it('requires the PR start date rather than guessing',()=>expect(()=>calculateCPF(3000,'PR',30,{contributionPeriod:'2026-12',dateOfBirth:'1990-01-01'})).toThrow('PR Start Date'));
  it('does not calculate CPF for work passes',()=>expect(calculateCPF(3000,'Work Permit',30,{contributionPeriod:'2026-12'}).totalCPF).toBe(0));
  it('separates OW and AW ceilings',()=>expect(calculateCPF(9000,'Citizen',30,{contributionPeriod:'2026-12',dateOfBirth:'1990-01-01',additionalWages:1000,awCeilingRemaining:600}).employeeCPF).toBe(1720));
 });

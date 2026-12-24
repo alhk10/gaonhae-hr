@@ -161,7 +161,7 @@ export interface EmployeeProfile {
   qualifications?: EmployeeQualifications | undefined;
   // CPF ezpay fields
   prStartDate?: string | null | undefined;
-  cpfContributionType?: 'F/G' | 'G/G' | null | undefined;
+  cpfContributionType?: 'F/G' | 'G/G' | 'F/F' | null | undefined;
   additionalWagesDefault?: number | undefined;
   selfHelpGroup?: 'CDAC' | 'MBMF' | 'SINDA' | 'ECF' | null | undefined;
   agencyFundAmount?: number | null | undefined;

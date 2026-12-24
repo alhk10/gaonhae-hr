@@ -1,4 +1,5 @@
 import { loose } from "@/lib/legacyTypes";
+import { isPermanentResident } from '@/utils/cpfCalculations';
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -210,6 +211,12 @@ const EditEmployeeForm: React.FC<EditEmployeeFormProps> = ({ employee, onSave, o
         return;
       }
       
+      // CPF for permanent residents depends on the PR start date and, in the first two years, the contribution type.
+      if (isPermanentResident(formData.residencyStatus)) {
+        if (!formData.prStartDate) { toast("Please enter the PR Start Date"); return; }
+        if (!formData.cpfContributionType) { toast("Please choose the CPF Contribution Type"); return; }
+      }
+
       // Convert string values to numbers with proper null handling
       const updateData = {
         ...formData,
@@ -330,7 +337,7 @@ const EditEmployeeForm: React.FC<EditEmployeeFormProps> = ({ employee, onSave, o
                     type="date"
                     value={formData.prStartDate}
                     onChange={(e) => handleInputChange('prStartDate', e.target.value)}
-                    disabled={!formData.residencyStatus?.toLowerCase().includes('permanent resident')}
+                    disabled={!isPermanentResident(formData.residencyStatus)}
                   />
                 </div>
                 <div>
@@ -338,13 +345,14 @@ const EditEmployeeForm: React.FC<EditEmployeeFormProps> = ({ employee, onSave, o
                   <Select
                     value={formData.cpfContributionType || 'none'}
                     onValueChange={(v) => handleInputChange('cpfContributionType', v === 'none' ? '' : v)}
-                    disabled={!formData.residencyStatus?.toLowerCase().includes('permanent resident')}
+                    disabled={!isPermanentResident(formData.residencyStatus)}
                   >
                     <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">—</SelectItem>
                       <SelectItem value="F/G">F/G (Full Employer / Graduated Employee)</SelectItem>
                       <SelectItem value="G/G">G/G (Graduated / Graduated)</SelectItem>
+                      <SelectItem value="F/F">F/F (Full Employer / Full Employee)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

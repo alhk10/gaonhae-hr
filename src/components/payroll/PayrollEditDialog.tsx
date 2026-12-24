@@ -250,7 +250,14 @@ const PayrollEditDialog = ({ payroll, isOpen, onClose, onSave }: PayrollEditDial
 
       const profile = allEmployees.find(e => e.id === emp.id);
       if (!profile) { toast.error('Employee CPF details missing'); return updated; }
-      const cpfCalc = calculateCPF(grossPay, profile.residencyStatus, calculateAge(profile.dateOfBirth), { contributionPeriod: formatPeriodForAPI(payroll?.month || ''), dateOfBirth: profile.dateOfBirth, prGrantedDate: profile.prStartDate, scheme: profile.cpfContributionType });
+      let cpfCalc: ReturnType<typeof calculateCPF>;
+      try {
+        cpfCalc = calculateCPF(grossPay, profile.residencyStatus, calculateAge(profile.dateOfBirth), { contributionPeriod: formatPeriodForAPI(payroll?.month || ''), dateOfBirth: profile.dateOfBirth, prGrantedDate: profile.prStartDate, scheme: profile.cpfContributionType });
+      } catch (error) {
+        // Missing CPF details: keep the row unchanged and say what to fix.
+        toast.error(error instanceof Error ? error.message : 'CPF could not be calculated');
+        return prev;
+      }
       emp.grossPay = grossPay;
       emp.cpfEmployee = cpfCalc.employeeCPF;
       emp.cpfEmployer = cpfCalc.employerCPF;
