@@ -11,6 +11,7 @@ export interface LeaveRequest {
   startDate: string;
   endDate: string;
   days: number;
+  hours?: number | null;
   status: 'Pending' | 'Approved' | 'Rejected';
   reason: string;
   appliedOn: string;
@@ -44,6 +45,7 @@ export const getAllLeaveRequests = async (): Promise<LeaveRequest[]> => {
       startDate: item.start_date,
       endDate: item.end_date,
       days: item.days_requested,
+      hours: item.leave_hours,
       status: item.status,
       reason: item.reason || '',
       appliedOn: item.applied_date ? toISODate(new Date(item.applied_date)) : toISODate(new Date()),

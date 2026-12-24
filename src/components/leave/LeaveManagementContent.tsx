@@ -31,6 +31,7 @@ interface LeaveRequestWithEmployee {
   startDate: string;
   endDate: string;
   days: number;
+  hours?: number | null;
   status: 'Pending' | 'Approved' | 'Rejected';
   reason: string;
   appliedDate: string;
@@ -70,6 +71,7 @@ const LeaveManagementContent = () => {
             startDate: request.startDate,
             endDate: request.endDate,
             days: request.days,
+            hours: request.hours,
             status: request.status,
             reason: request.reason || '',
             appliedDate: request.appliedOn || new Date().toISOString(),
@@ -249,7 +251,7 @@ const LeaveManagementContent = () => {
                             {getStatusIcon(request.status)}
                             <div>
                               <h3 className="font-semibold">{request.employeeName}</h3>
-                              <p className="text-sm text-gray-600">{request.type} • {request.days} day(s)</p>
+                              <p className="text-sm text-gray-600">{request.type} • {request.hours!=null?`${request.hours} hour(s)`:`${request.days} day(s)`}</p>
                             </div>
                           </div>
                           <div className="mt-2 text-sm text-gray-600">

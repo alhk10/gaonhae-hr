@@ -4,6 +4,9 @@ export interface PayrollRun { id: string; period: string; kind: PayrollRunKind; 
 export interface PayrollBundle {
   run: PayrollRun; employees: RawRow[]; allowances: RawRow[]; deductions: RawRow[];
   salary_changes?: RawRow[];
+  casual_settings?: RawRow[];
+  leave_balances?: RawRow[];
+  cpf_years?: RawRow[];
   allowance_months?: Array<{employee_id:string;month:string;items:PayrollAllowance[]}>;
   working_weeks?: Array<{employee_id:string;month:string;days:number[];source:'dated'|'standard';source_month?:string|null}>;
   branches?: Array<{id:string;name:string;country?:string}>;
@@ -20,6 +23,7 @@ export interface HolidayRecountPreview {
 export interface PayrollSource { source_type: string; source_id: string; earning_month: string; amount: number; }
 export interface PayrollPreview {
   employeeId: string; name: string; displayName: string; type: string; period: string;
+  payBasis?: 'monthly'|'slot'; leaveUnit?: string; leaveBalance?: RawRow; paidLeaveAmount?: number;
   baseSalary: number; grossSalary: number; totalAllowances: number; totalDeductions: number;
   allowances: PayrollAllowance[]; deductions: Array<{name:string;amount:number}>;
   approvedClaims: number; encashmentAmount: number; leaveRecovery: number; currentLeaveDeduction: number;

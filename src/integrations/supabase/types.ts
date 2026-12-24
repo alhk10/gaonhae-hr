@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "12.2.3 (519615d)"
+    PostgrestVersion: "12.2.3"
   }
   public: {
     Tables: {
@@ -1824,6 +1824,85 @@ export type Database = {
           },
           {
             foreignKeyName: "employee_branch_access_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_casual_pay_settings: {
+        Row: {
+          basic_hourly_rate: number
+          basis: string
+          comparison_leave_days: number
+          comparison_reviewed: boolean
+          contract_leave_days: number
+          created_at: string
+          created_by: string | null
+          effective_month: string
+          employee_id: string
+          full_time_day_hours: number
+          full_time_weekly_hours: number
+          gross_hourly_rate: number
+          id: string
+          opening_leave_hours: number | null
+          salary: number | null
+          start_date: string
+          updated_at: string
+          weekly_hours: number
+        }
+        ComputedFields: never
+        Insert: {
+          basic_hourly_rate: number
+          basis: string
+          comparison_leave_days: number
+          comparison_reviewed: boolean
+          contract_leave_days?: number
+          created_at?: string
+          created_by?: string | null
+          effective_month: string
+          employee_id: string
+          full_time_day_hours: number
+          full_time_weekly_hours: number
+          gross_hourly_rate: number
+          id?: string
+          opening_leave_hours?: number | null
+          salary?: number | null
+          start_date: string
+          updated_at?: string
+          weekly_hours: number
+        }
+        Update: {
+          basic_hourly_rate?: number
+          basis?: string
+          comparison_leave_days?: number
+          comparison_reviewed?: boolean
+          contract_leave_days?: number
+          created_at?: string
+          created_by?: string | null
+          effective_month?: string
+          employee_id?: string
+          full_time_day_hours?: number
+          full_time_weekly_hours?: number
+          gross_hourly_rate?: number
+          id?: string
+          opening_leave_hours?: number | null
+          salary?: number | null
+          start_date?: string
+          updated_at?: string
+          weekly_hours?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_casual_pay_settings_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "active_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_casual_pay_settings_employee_id_fkey"
             columns: ["employee_id"]
             isOneToOne: false
             referencedRelation: "employees"
@@ -3836,52 +3915,73 @@ export type Database = {
       }
       leave_encashment_records: {
         Row: {
+          agreement_confirmed: boolean | null
           created_at: string
           employee_id: string
           encashed_days: number
           id: string
+          payment_period: string | null
           payroll_month: string | null
           payroll_year: number | null
           processed_by: string | null
           processed_date: string | null
+          quantity: number | null
+          quantity_unit: string | null
           rate_per_day: number
+          reason: string | null
+          reviewed_rate: number | null
           status: string
           total_encashment_amount: number
           unused_leave_days: number
           updated_at: string
+          wage_type: string | null
           year: number
         }
         ComputedFields: never
         Insert: {
+          agreement_confirmed?: boolean | null
           created_at?: string
           employee_id: string
           encashed_days?: number
           id?: string
+          payment_period?: string | null
           payroll_month?: string | null
           payroll_year?: number | null
           processed_by?: string | null
           processed_date?: string | null
+          quantity?: number | null
+          quantity_unit?: string | null
           rate_per_day?: number
+          reason?: string | null
+          reviewed_rate?: number | null
           status?: string
           total_encashment_amount?: number
           unused_leave_days?: number
           updated_at?: string
+          wage_type?: string | null
           year: number
         }
         Update: {
+          agreement_confirmed?: boolean | null
           created_at?: string
           employee_id?: string
           encashed_days?: number
           id?: string
+          payment_period?: string | null
           payroll_month?: string | null
           payroll_year?: number | null
           processed_by?: string | null
           processed_date?: string | null
+          quantity?: number | null
+          quantity_unit?: string | null
           rate_per_day?: number
+          reason?: string | null
+          reviewed_rate?: number | null
           status?: string
           total_encashment_amount?: number
           unused_leave_days?: number
           updated_at?: string
+          wage_type?: string | null
           year?: number
         }
         Relationships: [
@@ -3908,8 +4008,12 @@ export type Database = {
           days_requested: number
           employee_id: string | null
           end_date: string
+          hours_per_day: number | null
           id: number
+          leave_hours: number | null
           medical_certificate: string | null
+          pay_basis: string | null
+          payroll_leave_amount: number | null
           reason: string | null
           reviewed_by: string | null
           reviewed_date: string | null
@@ -3924,8 +4028,12 @@ export type Database = {
           days_requested: number
           employee_id?: string | null
           end_date: string
+          hours_per_day?: number | null
           id?: number
+          leave_hours?: number | null
           medical_certificate?: string | null
+          pay_basis?: string | null
+          payroll_leave_amount?: number | null
           reason?: string | null
           reviewed_by?: string | null
           reviewed_date?: string | null
@@ -3939,8 +4047,12 @@ export type Database = {
           days_requested?: number
           employee_id?: string | null
           end_date?: string
+          hours_per_day?: number | null
           id?: number
+          leave_hours?: number | null
           medical_certificate?: string | null
+          pay_basis?: string | null
+          payroll_leave_amount?: number | null
           reason?: string | null
           reviewed_by?: string | null
           reviewed_date?: string | null
@@ -5050,6 +5162,52 @@ export type Database = {
             columns: ["invoice_id"]
             isOneToOne: false
             referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payroll_cpf_year_reviews: {
+        Row: {
+          annual_subject_ow: number
+          created_at: string
+          employee_id: string
+          prior_subject_aw: number
+          reviewed_by: string | null
+          updated_at: string
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          annual_subject_ow: number
+          created_at?: string
+          employee_id: string
+          prior_subject_aw: number
+          reviewed_by?: string | null
+          updated_at?: string
+          year: number
+        }
+        Update: {
+          annual_subject_ow?: number
+          created_at?: string
+          employee_id?: string
+          prior_subject_aw?: number
+          reviewed_by?: string | null
+          updated_at?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payroll_cpf_year_reviews_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "active_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_cpf_year_reviews_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
             referencedColumns: ["id"]
           },
         ]
@@ -13495,6 +13653,17 @@ export type Database = {
           total_amount: number
         }[]
       }
+      payroll_add_casual_leave: {
+        Args: {
+          p_employee: string
+          p_end: string
+          p_hours_per_day: number
+          p_reason: string
+          p_start: string
+          p_type: string
+        }
+        Returns: number
+      }
       payroll_add_leave: {
         Args: {
           p_days?: number[]
@@ -13510,9 +13679,21 @@ export type Database = {
         Args: { p_employees: string[]; p_period: string }
         Returns: Json
       }
+      payroll_cancel_encashment: { Args: { p_id: string }; Returns: undefined }
       payroll_confirm_run: {
         Args: { p_fingerprint: string; p_rows: Json; p_run_id: string }
         Returns: undefined
+      }
+      payroll_encash_leave: {
+        Args: {
+          p_agreed: boolean
+          p_employee: string
+          p_period: string
+          p_quantity: number
+          p_rate: number
+          p_reason: string
+        }
+        Returns: string
       }
       payroll_holiday_recount_apply: {
         Args: { p_fingerprint: string }
@@ -13556,6 +13737,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      payroll_save_casual_pay: {
+        Args: { p_employee: string; p_start: string; p_values: Json }
+        Returns: undefined
+      }
       payroll_save_casual_work: {
         Args: {
           p_booking_id?: string
@@ -13566,6 +13751,15 @@ export type Database = {
           p_employee: string
         }
         Returns: Json
+      }
+      payroll_save_cpf_year: {
+        Args: {
+          p_annual_ow: number
+          p_employee: string
+          p_prior_aw: number
+          p_year: number
+        }
+        Returns: undefined
       }
       payroll_save_settings: {
         Args: {

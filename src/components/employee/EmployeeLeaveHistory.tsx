@@ -8,6 +8,7 @@ import { ChevronDown, ChevronUp, Calendar, Eye } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { approvedLeaveQuantities } from '@/utils/leaveQuantity';
 import { formatDate } from '@/utils/dateFormat';
 
 interface LeaveRequest {
@@ -16,6 +17,7 @@ interface LeaveRequest {
   start_date: string;
   end_date: string;
   days_requested: number;
+  leave_hours?: number | null;
   status: string;
   reason: string;
   applied_date: string;
@@ -61,9 +63,7 @@ const EmployeeLeaveHistory: React.FC<EmployeeLeaveHistoryProps> = ({
     }
   };
 
-  const approvedDays = leaveRequests
-    .filter(leave => leave.status === 'Approved')
-    .reduce((sum, leave) => sum + leave.days_requested, 0);
+  const {days:approvedDays,hours:approvedHours}=approvedLeaveQuantities(leaveRequests);
 
   if (!isExpanded) {
     return (
@@ -103,7 +103,7 @@ const EmployeeLeaveHistory: React.FC<EmployeeLeaveHistoryProps> = ({
               Leave History
             </CardTitle>
             <CardDescription>
-              {leaveRequests.length} total requests • {approvedDays} days approved
+              {leaveRequests.length} total requests • {approvedDays} days approved{approvedHours>0?` • ${approvedHours} hours approved`:null}
             </CardDescription>
           </div>
           <Button
@@ -138,7 +138,7 @@ const EmployeeLeaveHistory: React.FC<EmployeeLeaveHistoryProps> = ({
                 <TableRow>
                   <TableHead>Type</TableHead>
                   <TableHead>Dates</TableHead>
-                  <TableHead>Days</TableHead>
+                  <TableHead>Quantity</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="w-[100px]">Actions</TableHead>
                 </TableRow>
@@ -151,7 +151,7 @@ const EmployeeLeaveHistory: React.FC<EmployeeLeaveHistoryProps> = ({
                       {formatDate(new Date(leave.start_date))} - {' '}
                       {formatDate(new Date(leave.end_date))}
                     </TableCell>
-                    <TableCell>{leave.days_requested}</TableCell>
+                    <TableCell>{leave.leave_hours!=null?`${leave.leave_hours} hours`:`${leave.days_requested} days`}</TableCell>
                     <TableCell>
                       <Badge className={getStatusColor(leave.status)}>
                         {leave.status}
@@ -182,9 +182,9 @@ const EmployeeLeaveHistory: React.FC<EmployeeLeaveHistoryProps> = ({
                                   </p>
                                 </div>
                                 <div>
-                                  <label className="text-sm font-medium">Days Requested</label>
+                                  <label className="text-sm font-medium">Quantity Requested</label>
                                   <p className="text-sm text-muted-foreground">
-                                    {selectedLeave.days_requested}
+                                    {selectedLeave.leave_hours!=null?`${selectedLeave.leave_hours} hours`:`${selectedLeave.days_requested} days`}
                                   </p>
                                 </div>
                                 <div>

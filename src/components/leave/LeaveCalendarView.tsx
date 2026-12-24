@@ -223,7 +223,7 @@ const LeaveCalendarView = () => {
               
               <div>
                 <p className="text-sm font-medium text-gray-500">Duration</p>
-                <p className="text-sm">{selectedLeave.days} day(s)</p>
+                <p className="text-sm">{selectedLeave.hours!=null?`${selectedLeave.hours} hour(s)`:`${selectedLeave.days} day(s)`}</p>
               </div>
               
               <div>

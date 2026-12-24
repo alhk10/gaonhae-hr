@@ -1,3 +1,8 @@
+# Casual payroll and encashment
+- [x] Add dated casual monthly/slot pay settings and hourly annual leave with reviewed opening balances.
+- [x] Integrate guarded encashment, AW CPF review and once-only payroll confirmation; rollback salary/supplement checks passed.
+- [x] Add payroll dialogs, itemised exports and separate day/hour leave displays; 74 tests passed and simulated desktop/phone dialogs checked.
+
 # Payroll overhaul
 - [x] Carry working weeks and all previous-month allowances forward until changed or removed.
 - [x] Add guarded casual attendance viewing, adding, editing and removal to payroll cards.
@@ -15,9 +20,10 @@
 - [x] Leave fixes: payroll card asks for a missing working week with the leave and shows specific reasons; Add Bulk Leave always approves, splits days over the annual limit into no-pay leave, skips only real conflicts. Rollback SQL checks and 49 tests pass; not checked in a signed-in browser.
 
 ## Waiting on owner data or validation
+- [ ] Enter verified casual contract/comparable hours and any missing opening leave entitlement; review annual CPF wages before encashment. No employee pay basis was changed automatically.
 - [ ] Review and approve the 2026 Singapore holiday corrections and leave recount in Payroll; no real holiday or leave record has been changed yet.
 - [x] October/November 2026 claims (S$411.49) and five older approved claims (S$173.31, Jul/Sep 2025 and 30/09/2026) marked as already reimbursed following owner confirmation.
 - [ ] Validate an EZPay upload file: awaiting the current CPF CSV template; review export is available.
 - [ ] Enter missing salary, original working schedules and leave dates on employee cards.
 - [ ] Verify real signed-in payroll end to end: authenticated external Supabase browser session unavailable here.
-- [ ] Special PR graduated rates and encashment/additional-wage classification remain blocked/excluded until verified.
+- [ ] Special PR graduated rates and low-wage AW cases need verified tables before confirmation; encashment AW support is now available with annual-wage review.

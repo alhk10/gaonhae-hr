@@ -27,6 +27,7 @@ interface LeaveRequestWithEmployee {
   startDate: string;
   endDate: string;
   daysRequested: number;
+  hours?: number | null;
   reason: string;
   status: 'Pending' | 'Approved' | 'Rejected';
   appliedDate: string;
@@ -75,6 +76,7 @@ const LeaveManagement = () => {
           startDate: request.startDate,
           endDate: request.endDate,
           daysRequested: request.days,
+          hours: request.hours ?? null,
           reason: request.reason,
           status: request.status,
           appliedDate: request.appliedOn,
@@ -291,7 +293,7 @@ const LeaveManagement = () => {
                                 <div>
                                   <h3 className="font-semibold">{request.employeeName}</h3>
                                   <p className="text-sm text-gray-600">
-                                    {request.type} • {request.daysRequested} days
+                                    {request.type} • {request.hours!=null?`${request.hours} hours`:`${request.daysRequested} days`}
                                   </p>
                                 </div>
                               </div>
