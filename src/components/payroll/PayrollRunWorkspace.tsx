@@ -35,6 +35,10 @@ export default function PayrollRunWorkspace(){
  const search=api.useSearch();const navigate=api.useNavigate();const qc=useQueryClient();
  const period=/^20\d{2}-(0[1-9]|1[0-2])$/.test(search.period??'')?search.period!:nowPeriod();
  const kind=search.kind==='supplement'?'supplement':'main';const runId=search.run;
+ // Year is typed into a draft and applied only once it is a complete, allowed year, so the month and open run survive half-typed values.
+ const [yearDraft,setYearDraft]=useState(period.slice(0,4));
+ useEffect(()=>{setYearDraft(period.slice(0,4));},[period]);
+ const changeYear=(value:string)=>{const y=value.replace(/\D/g,'').slice(0,4);setYearDraft(y);if(/^20\d{2}$/.test(y)&&+y>=2025&&y!==period.slice(0,4))navigate({search:{period:`${y}-${period.slice(5)}`,kind}});};
  const stage=Math.max(0,Math.min(4,Number(search.stage??0)||0));
  const [index,setIndex]=useState(0);const [confirmed,setConfirmed]=useState<Set<string>>(new Set());
  const [settingsRow,setSettingsRow]=useState<PayrollPreview|null>(null);const [leaveRow,setLeaveRow]=useState<PayrollPreview|null>(null);
@@ -77,7 +81,7 @@ export default function PayrollRunWorkspace(){
  return <ResponsiveLayout><div className="mx-auto max-w-5xl space-y-4 px-2 py-4 text-left sm:px-4">
  <div><h1 className="text-xl font-semibold">Payroll</h1><p className="text-sm text-muted-foreground">Review staff, confirm figures, then record salary and CPF payments.</p></div>
  <Card><CardContent className="grid grid-cols-2 items-end gap-2 p-3 sm:flex sm:flex-wrap sm:gap-3">
- <div><Label htmlFor="payroll-year">Year</Label><Input id="payroll-year" type="number" min={2025} max={2099} className="w-full sm:w-24" value={period.slice(0,4)} onChange={e=>navigate({search:{period:`${e.target.value}-${period.slice(5)}`,kind}})}/></div>
+ <div><Label htmlFor="payroll-year">Year</Label><Input id="payroll-year" type="number" inputMode="numeric" min={2025} max={2099} className="w-full sm:w-24" value={yearDraft} onChange={e=>changeYear(e.target.value)} onBlur={()=>setYearDraft(period.slice(0,4))}/></div>
  <div><Label>Month</Label><Select value={period.slice(5)} onValueChange={m=>navigate({search:{period:`${period.slice(0,4)}-${m}`,kind}})}><SelectTrigger aria-label="Payroll month" className="w-full sm:w-36"><SelectValue/></SelectTrigger><SelectContent>{Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0')).map(m=><SelectItem key={m} value={m}>{formatMonthShort(`${period.slice(0,4)}-${m}-01`)}</SelectItem>)}</SelectContent></Select></div>
  <div><Label>Run</Label><Select value={kind} onValueChange={k=>navigate({search:{period,kind:k}})}><SelectTrigger aria-label="Payroll run kind" className="w-full sm:w-40"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="main">Main payroll</SelectItem><SelectItem value="supplement">Supplement / carryover</SelectItem></SelectContent></Select></div>
  <Button disabled={open.isPending} onClick={()=>open.mutate({data:{period,kind}})}>{open.isPending?<Loader2 className="mr-2 h-4 w-4 animate-spin"/>:null}Open payroll</Button>
