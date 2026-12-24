@@ -18,6 +18,7 @@
 - [x] Employee cards, leave entry, confirmation list, salary/CPF recording and shared frozen payslips.
 - [x] Calculation/UI regressions, rollback permissions/lifecycle tests and simulated desktop/phone workflows.
 - [x] Leave fixes: payroll card asks for a missing working week with the leave and shows specific reasons; Add Bulk Leave always approves, splits days over the annual limit into no-pay leave, skips only real conflicts. Rollback SQL checks and 49 tests pass; not checked in a signed-in browser.
+- [x] Fix refused attendance saves/removals and holiday correction on Payroll; `payroll_permissions.sql` runs these with a signed-in administrator's own rights.
 
 ## Waiting on owner data or validation
 - [ ] Enter verified casual contract/comparable hours and any missing opening leave entitlement; review annual CPF wages before encashment. No employee pay basis was changed automatically.
