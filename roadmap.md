@@ -1,3 +1,7 @@
+# Inline payroll attendance
+- [x] Inline row drafts, one atomic Save and update all, and retained drafts on failure.
+- [x] Verify batch permissions, rollback, pay calculations and desktop/phone editing.
+
 # Casual payroll and encashment
 - [x] Add dated casual monthly/slot pay settings and hourly annual leave with reviewed opening balances.
 - [x] Integrate guarded encashment, AW CPF review and once-only payroll confirmation; rollback salary/supplement checks passed.

@@ -13799,6 +13799,10 @@ export type Database = {
         }
         Returns: Json
       }
+      payroll_save_casual_work_batch: {
+        Args: { p_changes: Json; p_employee: string }
+        Returns: Json
+      }
       payroll_save_cpf_year: {
         Args: {
           p_annual_ow: number

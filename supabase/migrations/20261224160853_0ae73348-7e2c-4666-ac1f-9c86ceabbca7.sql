@@ -1,0 +1,4 @@
+ALTER FUNCTION public.payroll_save_casual_work_batch(text,jsonb) SET SCHEMA payroll_internal;
+CREATE FUNCTION public.payroll_save_casual_work_batch(p_employee text,p_changes jsonb) RETURNS jsonb LANGUAGE sql SECURITY INVOKER SET search_path=public AS $$ SELECT payroll_internal.payroll_save_casual_work_batch(p_employee,p_changes) $$;
+REVOKE ALL ON FUNCTION public.payroll_save_casual_work_batch(text,jsonb),payroll_internal.payroll_save_casual_work_batch(text,jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.payroll_save_casual_work_batch(text,jsonb),payroll_internal.payroll_save_casual_work_batch(text,jsonb) TO authenticated,service_role;
