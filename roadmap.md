@@ -1,4 +1,5 @@
 # Payroll overhaul
+- [x] Add month-only and dated recurring allowances to payroll cards; shared server totals, protected legacy saves and itemised payslips. 45 tests and rollback checks passed; simulated desktop/phone saves and downloads checked. Real signed-in verification remains below.
 - [x] Add Resigned and Update Monthly Salary dialogs with guarded saves.
 - [x] Integrate dated salary history, original-month calculations and locked-payroll safeguards.
 - [x] Verify salary/resignation rules with 36 tests, rollback SQL checks and simulated desktop/phone dialogs; real signed-in access remains unverified below.

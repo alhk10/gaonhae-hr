@@ -1,5 +1,6 @@
 import { loose } from "@/lib/legacyTypes";
 import { supabase } from '@/integrations/supabase/client';
+import { loadPayrollAllowances } from './payrollAllowanceService';
 import { getEmployeeById } from './employeeService';
 import { getEmployeeClaims } from './claimsService';
 import { calculateCPF, calculateAge } from '@/utils/cpfCalculations';
@@ -45,15 +46,7 @@ export const getEmployeePayrollData = async (employeeId: string, period?: string
     }
 
     // Get employee allowances from Supabase
-    const { data: allowances = [], error: allowancesError } = await supabase
-      .from('allowances')
-      .select('*')
-      .eq('employee_id', employeeId);
-
-    if (allowancesError) {
-      logger.error('Error fetching allowances:', allowancesError);
-      throw allowancesError;
-    }
+    const allowances=await loadPayrollAllowances([employeeId],period);
 
     // Get employee deductions from Supabase
     const { data: deductions = [], error: deductionsError } = await supabase

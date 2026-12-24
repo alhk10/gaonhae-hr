@@ -1720,6 +1720,64 @@ export type Database = {
         }
         Relationships: []
       }
+      employee_allowance_changes: {
+        Row: {
+          amount: number
+          baseline: boolean
+          change_order: number
+          created_at: string
+          created_by: string | null
+          effective_month: string
+          employee_id: string
+          id: string
+          name: string
+          scope: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          baseline?: boolean
+          change_order?: never
+          created_at?: string
+          created_by?: string | null
+          effective_month: string
+          employee_id: string
+          id?: string
+          name: string
+          scope: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          baseline?: boolean
+          change_order?: never
+          created_at?: string
+          created_by?: string | null
+          effective_month?: string
+          employee_id?: string
+          id?: string
+          name?: string
+          scope?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_allowance_changes_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "active_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_allowance_changes_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employee_branch_access: {
         Row: {
           branch_id: string
@@ -13448,6 +13506,10 @@ export type Database = {
         }
         Returns: number
       }
+      payroll_allowance_items: {
+        Args: { p_employees: string[]; p_period: string }
+        Returns: Json
+      }
       payroll_confirm_run: {
         Args: { p_fingerprint: string; p_rows: Json; p_run_id: string }
         Returns: undefined
@@ -13455,6 +13517,10 @@ export type Database = {
       payroll_open_run: {
         Args: { p_kind?: string; p_period: string }
         Returns: string
+      }
+      payroll_replace_month_allowances: {
+        Args: { p_employee: string; p_items: Json; p_period: string }
+        Returns: undefined
       }
       payroll_run_action: {
         Args: {
@@ -13467,6 +13533,17 @@ export type Database = {
         Returns: undefined
       }
       payroll_run_bundle: { Args: { p_run_id: string }; Returns: Json }
+      payroll_save_allowance: {
+        Args: {
+          p_action?: string
+          p_amount: number
+          p_employee: string
+          p_name: string
+          p_period: string
+          p_scope: string
+        }
+        Returns: undefined
+      }
       payroll_save_settings: {
         Args: {
           p_days: number[]

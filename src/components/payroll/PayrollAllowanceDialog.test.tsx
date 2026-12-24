@@ -1,0 +1,14 @@
+import {afterEach,describe,it,expect,vi} from 'vitest';
+import {cleanup,render,screen,fireEvent} from '@testing-library/react';
+import type {PayrollPreview} from '@/lib/payroll.types';
+import PayrollAllowanceDialog from './PayrollAllowanceDialog';
+afterEach(cleanup);
+const setup=()=>{const row={employeeId:'test-full',displayName:'TEST FULL',period:'2026-12',totalAllowances:50,allowances:[{name:'Transport',amount:50,scope:'recurring'}]} as PayrollPreview;const save=vi.fn();const close=vi.fn();render(<PayrollAllowanceDialog row={row} choices={[]} saving={false} error={null} close={close} save={save}/>);return {save,close};};
+const scope=(label:string)=>{fireEvent.click(screen.getByLabelText('Applies to'));fireEvent.click(screen.getByRole('option',{name:label}));};
+describe('Allowance scope and saving',()=>{
+ it('requires choosing scope and keeps existing items in the proposed total',()=>{const {save}=setup();fireEvent.change(screen.getByLabelText('Allowance name'),{target:{value:'Meal'}});fireEvent.change(screen.getByLabelText('Amount (S$)'),{target:{value:'25'}});expect(screen.getByRole('button',{name:'Save allowance'})).toBeDisabled();scope('This month only');expect(screen.getByText('Allowance total: S$50.00 → S$75.00')).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Save allowance'}));expect(save).toHaveBeenCalledWith({employeeId:'test-full',period:'2026-12',name:'Meal',amount:25,scope:'month',action:'add'});});
+ it('saves recurring scope explicitly',()=>{const {save}=setup();fireEvent.change(screen.getByLabelText('Allowance name'),{target:{value:'Meal'}});fireEvent.change(screen.getByLabelText('Amount (S$)'),{target:{value:'25'}});scope('Recurring monthly');fireEvent.click(screen.getByRole('button',{name:'Save allowance'}));expect(save.mock.calls[0]?.[0].scope).toBe('recurring');});
+ it('refuses duplicate names ignoring case and spaces',()=>{setup();fireEvent.change(screen.getByLabelText('Allowance name'),{target:{value:' transport '}});fireEvent.change(screen.getByLabelText('Amount (S$)'),{target:{value:'25'}});scope('This month only');expect(screen.getByRole('button',{name:'Save allowance'})).toBeDisabled();});
+ it('stops an existing allowance only after scope confirmation',()=>{const {save}=setup();fireEvent.click(screen.getByRole('button',{name:'Stop Transport'}));expect(screen.getByRole('button',{name:'Confirm stop allowance'})).toBeDisabled();scope('Recurring monthly');fireEvent.click(screen.getByRole('button',{name:'Confirm stop allowance'}));expect(save).toHaveBeenCalledWith({employeeId:'test-full',period:'2026-12',name:'Transport',amount:0,scope:'recurring',action:'stop'});});
+ it('cancels without saving',()=>{const {save,close}=setup();fireEvent.click(screen.getByRole('button',{name:'Cancel'}));expect(close).toHaveBeenCalled();expect(save).not.toHaveBeenCalled();});
+});

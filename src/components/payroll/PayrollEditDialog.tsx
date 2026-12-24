@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import EditAllowancesDialog from './EditAllowancesDialog';
 import EditDeductionsDialog from './EditDeductionsDialog';
 import { formatPeriodForAPI } from '@/utils/periodUtils';
+import {loadPayrollAllowances,replaceMonthlyAllowances} from '@/services/payrollAllowanceService';
 import { formatDate } from '@/utils/dateFormat';
 
 interface PayrollEditDialogProps {
@@ -63,10 +64,7 @@ const PayrollEditDialog = ({ payroll, isOpen, onClose, onSave }: PayrollEditDial
           }
 
           // Load allowances from database
-          const { data: allowancesData } = await supabase
-            .from('allowances')
-            .select('*')
-            .eq('employee_id', empData.id);
+          const allowancesData=await loadPayrollAllowances([empData.id],payroll.month);
           
           // Load deductions from database
           const { data: deductionsData } = await supabase
@@ -167,10 +165,7 @@ const PayrollEditDialog = ({ payroll, isOpen, onClose, onSave }: PayrollEditDial
       if (!empData) return;
 
       // Load allowances and deductions
-      const { data: allowancesData } = await supabase
-        .from('allowances')
-        .select('*')
-        .eq('employee_id', empData.id);
+      const allowancesData=await loadPayrollAllowances([empData.id],format(payrollDate,'yyyy-MM'));
       
       const { data: deductionsData } = await supabase
         .from('deductions')
@@ -273,25 +268,7 @@ const PayrollEditDialog = ({ payroll, isOpen, onClose, onSave }: PayrollEditDial
     if (!employee) return;
 
     try {
-      // Delete existing allowances
-      await supabase
-        .from('allowances')
-        .delete()
-        .eq('employee_id', employee.id);
-
-      // Insert new allowances
-      if (allowances.length > 0) {
-        const { error } = await supabase
-          .from('allowances')
-          .insert(allowances.map(a => ({
-            employee_id: employee.id,
-            name: a.name,
-            amount: a.amount,
-            type: a.type
-          })));
-
-        if (error) throw error;
-      }
+      await replaceMonthlyAllowances(employee.id,format(payrollDate,'yyyy-MM'),allowances);
 
       // Update local state
       setEmployeeDetails(prev => {

@@ -1,3 +1,4 @@
+import {replaceMonthlyAllowances} from '@/services/payrollAllowanceService';
 import { loose } from "@/lib/legacyTypes";
 import { isEmployedInPeriod } from '@/utils/payrollEmployment';
 import React, { useState, useEffect } from 'react';
@@ -74,6 +75,7 @@ const upsertMonthlyOverride = async (
   employeeId: string, year: number, month: string,
   updates: { base_salary?: number | undefined; hourly_rate?: number | undefined; allowances?: any[] | undefined; deductions?: any[] | undefined }
 ) => {
+  if(updates.allowances){try{await replaceMonthlyAllowances(employeeId,month,updates.allowances);return {error:null};}catch(error){return {error};}}
   // First try to get existing
   const { data: existing } = await supabase
     .from('payroll_monthly_overrides')
@@ -185,11 +187,7 @@ const PayrollProcessing = () => {
       Object.entries(overrides).forEach(([empId, override]) => {
         // Honour the presence of an override row: an empty array explicitly clears
         // that month's allowances/deductions and must NOT silently revert to base.
-        if (Array.isArray(override.allowances)) {
-          mergedAllowances[empId] = (override.allowances as any[]).map((a: any, idx: number) => ({
-            id: idx, employee_id: empId, name: a.name, amount: a.amount, type: a.type || 'Fixed'
-          }));
-        }
+        // Allowances already include monthly overrides and dated changes from the shared resolver.
         if (Array.isArray(override.deductions)) {
           mergedDeductions[empId] = (override.deductions as any[]).map((d: any, idx: number) => ({
             id: idx, employee_id: empId, name: d.name, amount: d.amount, type: d.type || 'Fixed'
@@ -200,7 +198,7 @@ const PayrollProcessing = () => {
           if (override.base_salary != null) employees[empIdx] = loose({ ...employees[empIdx], baseSalary: Number(override.base_salary) });
           if (override.hourly_rate != null) employees[empIdx] = loose({ ...employees[empIdx], hourlyRate: Number(override.hourly_rate) });
           // Sync override allowances/deductions onto employee object so calculators see the same source of truth
-          if (Array.isArray(override.allowances)) {
+          if (mergedAllowances[empId]) {
             employees[empIdx] = loose({ ...employees[empIdx], allowances: mergedAllowances[empId] as any });
           }
           if (Array.isArray(override.deductions)) {
@@ -579,11 +577,7 @@ const PayrollProcessing = () => {
           Object.entries(overrides).forEach(([empId, override]) => {
             // Honour the presence of an override row: an empty array explicitly clears
             // that month's allowances/deductions and must NOT silently revert to base.
-            if (Array.isArray(override.allowances)) {
-              mergedAllowances[empId] = (override.allowances as any[]).map((a: any, idx: number) => ({
-                id: idx, employee_id: empId, name: a.name, amount: a.amount, type: a.type || 'Fixed'
-              }));
-            }
+            // Allowances already include monthly overrides and dated changes from the shared resolver.
             if (Array.isArray(override.deductions)) {
               mergedDeductions[empId] = (override.deductions as any[]).map((d: any, idx: number) => ({
                 id: idx, employee_id: empId, name: d.name, amount: d.amount, type: d.type || 'Fixed'
@@ -603,7 +597,7 @@ const PayrollProcessing = () => {
             if (empIdx >= 0) {
               if (override.base_salary != null) employees[empIdx] = loose({ ...employees[empIdx], baseSalary: Number(override.base_salary) });
               if (override.hourly_rate != null) employees[empIdx] = loose({ ...employees[empIdx], hourlyRate: Number(override.hourly_rate) });
-              if (Array.isArray(override.allowances)) {
+              if (mergedAllowances[empId]) {
                 employees[empIdx] = loose({ ...employees[empIdx], allowances: mergedAllowances[empId] as any });
               }
               if (Array.isArray(override.deductions)) {

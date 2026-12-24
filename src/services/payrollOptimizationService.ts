@@ -1,3 +1,4 @@
+import { loadPayrollAllowances } from './payrollAllowanceService';
 import { supabase } from '@/integrations/supabase/client';
 import { getDateRangeForPeriod, parsePeriod } from '@/utils/periodUtils';
 import { logger } from '@/utils/logger';
@@ -35,10 +36,7 @@ export const getEmployeePayrollDataOptimized = async (employeeIds: string[], per
 
     // Fetch all data in parallel with a single query each
     const [allowancesResult, deductionsResult, claimsResult] = await Promise.all([
-      supabase
-        .from('allowances')
-        .select('*')
-        .in('employee_id', employeeIds),
+      loadPayrollAllowances(employeeIds,period).then(data=>({data,error:null})),
       supabase
         .from('deductions') 
         .select('*')

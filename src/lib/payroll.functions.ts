@@ -6,6 +6,9 @@ import type { PayrollBundle, PreparedPayroll } from './payroll.types';
 import { preparePayroll } from '@/utils/payrollRunCalculation';
 const runInput=z.object({runId:z.string().uuid()});
 const employmentDate=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v,'Choose a valid date');
+export const savePayrollAllowance=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator(v=>z.object({employeeId:z.string().min(1),period:z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/),name:z.string().trim().min(1),amount:z.number().nonnegative().max(9999999999.99).refine(v=>Math.abs(v*100-Math.round(v*100))<0.0001,'Use at most two decimal places'),scope:z.enum(['month','recurring']),action:z.enum(['add','update','stop'])}).parse(v)).handler(async({data,context})=>{
+ const {error}=await context.supabase.rpc('payroll_save_allowance',{p_employee:data.employeeId,p_period:data.period,p_name:data.name,p_amount:data.amount,p_scope:data.scope,p_action:data.action});if(error)throw new Error(error.message);return true;
+});
 export const setPayrollResignation=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator(v=>z.object({employeeId:z.string().min(1),date:employmentDate}).parse(v)).handler(async({data,context})=>{
  const {error}=await context.supabase.rpc('payroll_set_resignation',{p_employee:data.employeeId,p_date:data.date});if(error)throw new Error(error.message);return true;
 });

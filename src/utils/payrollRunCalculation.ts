@@ -54,7 +54,7 @@ export function preparePayroll(bundle: PayrollBundle): PayrollPreview[] {
   if(datedBase!==undefined && settings['base_salary']!=null)warnings.push('This month’s salary override takes precedence over the dated monthly salary.');
   if(full && base<=0) errors.push('Set a positive monthly salary.');
   if(!e['bank_account'] || !e['bank_name']) errors.push('Bank details are missing.');
-  const allowanceItems:RawRow[] = settings['allowances'] ?? employeeRows(bundle.allowances,id);
+  const allowanceItems:RawRow[] = bundle.allowance_months?.find(m=>m.employee_id===id&&m.month===period)?.items ?? settings['allowances'] ?? employeeRows(bundle.allowances,id);
   const deductionItems:RawRow[] = settings['deductions'] ?? employeeRows(bundle.deductions,id);
   let allowances=sumItems(allowanceItems), deductions=sumItems(deductionItems);
   const leave=employeeRows(bundle.leave,id).sort((a,b)=>String(a['start_date']).localeCompare(String(b['start_date'])));
@@ -79,7 +79,8 @@ export function preparePayroll(bundle: PayrollBundle): PayrollPreview[] {
     const ov=employeeRows(bundle.overrides,id).find(o=>matchedMonth(o,originalMonth));
     const h=paidHistory.find(h=>matchedMonth(h,originalMonth)); const hd=h?.['payroll_data']??{};
     originalBase=num(ov,'base_salary',datedSalary(bundle.salary_changes??[],id,originalMonth)??num(hd,'contractBase',num(hd,'baseSalary',NaN)));
-    originalGross=originalBase+(ov?.['allowances']?sumItems(ov['allowances']):num(hd,'totalAllowances'));
+    const originalItems=bundle.allowance_months?.find(m=>m.employee_id===id&&m.month===originalMonth)?.items;
+    originalGross=originalBase+(hd['totalAllowances']!=null?num(hd,'totalAllowances'):originalItems?sumItems(originalItems):ov?.['allowances']?sumItems(ov['allowances']):0);
     if(!Number.isFinite(originalBase)) { if(settlement) errors.push(`Verify original salary for ${originalMonth} before recovering no-pay leave.`); continue; }
    }
    const originalWeek:number[]=originalMonth===period?week:employeeRows(bundle.overrides,id).find(o=>matchedMonth(o,originalMonth))?.['working_days']??[];if(!originalWeek.length){if(settlement)errors.push(`Verify original working week for ${originalMonth}.`);continue;}
@@ -164,6 +165,6 @@ export function preparePayroll(bundle: PayrollBundle): PayrollPreview[] {
   } catch(err){errors.push(err instanceof Error?err.message:'CPF data needs review');}
   const net=money(gross-leaveRecovery-employeeCPF-deductions+claimAmount);
   if(net<0)errors.push('Deductions exceed this payment; resolve recovery before confirmation.');
-  return {employeeId:id,name:e['name'],displayName:e['display_name']||e['name'],type:e['type'],period,baseSalary:base,grossSalary:gross,totalAllowances:allowances,totalDeductions:deductions,allowances:allowances?allowanceItems.map(i=>({name:String(i['name']??'Allowance'),amount:num(i,'amount')})):[],deductions:deductions?deductionItems.map(i=>({name:String(i['name']??'Deduction'),amount:num(i,'amount')})):[],approvedClaims:money(claimAmount),encashmentAmount:money(encashment),leaveRecovery:money(leaveRecovery),currentLeaveDeduction,employeeCPF,employerCPF,totalCPF:employeeCPF+employerCPF,netSalary:net,ordinaryWages:money(gross+priorGross-currentLeaveDeduction),additionalWages:0,annualEntitlement,annualTaken,workingDays:scheduled.length,leave,claims,slots,sources,errors:[...new Set(errors)],warnings:[...new Set(warnings)],settings,employee:e};
+  return {employeeId:id,name:e['name'],displayName:e['display_name']||e['name'],type:e['type'],period,baseSalary:base,grossSalary:gross,totalAllowances:allowances,totalDeductions:deductions,allowances:allowances?allowanceItems.map(i=>({name:String(i['name']??'Allowance'),amount:num(i,'amount'),...(i['scope']?{scope:i['scope']}:{})})):[],deductions:deductions?deductionItems.map(i=>({name:String(i['name']??'Deduction'),amount:num(i,'amount')})):[],approvedClaims:money(claimAmount),encashmentAmount:money(encashment),leaveRecovery:money(leaveRecovery),currentLeaveDeduction,employeeCPF,employerCPF,totalCPF:employeeCPF+employerCPF,netSalary:net,ordinaryWages:money(gross+priorGross-currentLeaveDeduction),additionalWages:0,annualEntitlement,annualTaken,workingDays:scheduled.length,leave,claims,slots,sources,errors:[...new Set(errors)],warnings:[...new Set(warnings)],settings,employee:e};
  });
 }

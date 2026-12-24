@@ -1,0 +1,1 @@
+ALTER TABLE public.payroll_monthly_overrides ALTER COLUMN allowances SET DEFAULT NULL;
