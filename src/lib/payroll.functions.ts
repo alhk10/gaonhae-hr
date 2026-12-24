@@ -2,8 +2,9 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { attachPayrollAuth } from './payroll.auth';
-import type { HolidayRecountPreview, PayrollBundle, PreparedPayroll } from './payroll.types';
+import type { HolidayRecountPreview, PayrollBundle, PayrollReview, PreparedPayroll } from './payroll.types';
 import { preparePayroll } from '@/utils/payrollRunCalculation';
+import { payrollReviewFingerprint, reviewState } from '@/utils/payrollReview';
 const runInput=z.object({runId:z.string().uuid()});
 const employmentDate=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v,'Choose a valid date');
 export const savePayrollAllowance=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator(v=>z.object({employeeId:z.string().min(1),period:z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/),name:z.string().trim().min(1),amount:z.number().nonnegative().max(9999999999.99).refine(v=>Math.abs(v*100-Math.round(v*100))<0.0001,'Use at most two decimal places'),scope:z.enum(['month','recurring']),action:z.enum(['add','update','stop'])}).parse(v)).handler(async({data,context})=>{
@@ -33,7 +34,21 @@ export const openPayrollRun=createServerFn({method:'POST'}).middleware([attachPa
 });
 export const preparePayrollRun=createServerFn({method:'GET'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator((v)=>runInput.parse(v)).handler(async({data,context}):Promise<PreparedPayroll>=>{
  const {data:raw,error}=await context.supabase.rpc('payroll_run_bundle',{p_run_id:data.runId});if(error)throw new Error(error.message);
- const bundle=raw as unknown as PayrollBundle;return {bundle,rows:bundle.run.status==='draft'?preparePayroll(bundle):bundle.history.filter(r=>r['run_id']===data.runId).map(r=>r['payroll_data'])};
+ const bundle=raw as unknown as PayrollBundle;
+ if(bundle.run.status!=='draft')return {bundle,rows:bundle.history.filter(r=>r['run_id']===data.runId).map(r=>r['payroll_data']),reviews:[],fingerprints:{}};
+ const {data:reviews,error:reviewError}=await context.supabase.from('payroll_run_reviews').select('*').eq('run_id',data.runId);if(reviewError)throw new Error(reviewError.message);
+ const rows=preparePayroll(bundle);const fingerprints=Object.fromEntries(await Promise.all(rows.map(async r=>[r.employeeId,await payrollReviewFingerprint(bundle,r)] as const)));
+ return {bundle,rows,reviews:reviews as PayrollReview[],fingerprints};
+});
+export const savePayrollReview=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator((v)=>runInput.extend({employeeId:z.string().min(1),fingerprint:z.string().regex(/^[0-9a-f]{64}$/).nullable()}).parse(v)).handler(async({data,context}):Promise<PayrollReview|null>=>{
+ if(data.fingerprint!==null){
+  const {data:raw,error}=await context.supabase.rpc('payroll_run_bundle',{p_run_id:data.runId});if(error)throw new Error(error.message);
+  const bundle=raw as unknown as PayrollBundle;const row=preparePayroll(bundle).find(r=>r.employeeId===data.employeeId);
+  if(!row||await payrollReviewFingerprint(bundle,row)!==data.fingerprint)throw new Error('This employee’s details changed. Check the updated card, then confirm again.');
+  if(row.errors.length>0)throw new Error('Resolve this employee’s exceptions before confirming');
+ }
+ const {data:saved,error}=await context.supabase.rpc('payroll_save_review',{p_run_id:data.runId,p_employee:data.employeeId,...(data.fingerprint===null?{}:{p_fingerprint:data.fingerprint})});if(error)throw new Error(error.message);
+ return saved as unknown as PayrollReview|null;
 });
 export const savePayrollSettings=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator((v)=>z.object({employeeId:z.string(),period:z.string().regex(/^20\d{2}-\d{2}$/),days:z.array(z.number().int().min(0).max(6)).min(1),leaveComplete:z.boolean(),recoveryReviewed:z.boolean(),salary:z.number().nonnegative().nullable()}).parse(v)).handler(async({data,context})=>{
  const {error}=await context.supabase.rpc('payroll_save_settings',{p_employee:data.employeeId,p_period:data.period,p_days:data.days,p_leave_complete:data.leaveComplete,p_recovery_reviewed:data.recoveryReviewed,...(data.salary===null?{}:{p_salary:data.salary})});if(error)throw new Error(error.message);return true;
@@ -46,7 +61,10 @@ export const confirmPayrollRun=createServerFn({method:'POST'}).middleware([attac
  if(bundle.fingerprint!==data.fingerprint)throw new Error('Payroll inputs changed. Review and confirm the cards again.');
  const rows=preparePayroll(bundle).filter(r=>data.employeeIds.includes(r.employeeId));
  if(rows.length!==new Set(data.employeeIds).size||rows.some(r=>r.errors.length>0))throw new Error('Resolve employee exceptions before confirming payroll');
- const {error:saveError}=await context.supabase.rpc('payroll_confirm_run',{p_run_id:data.runId,p_fingerprint:data.fingerprint,p_rows:rows as any});if(saveError)throw new Error(saveError.message);return true;
+ const {data:reviews,error:reviewError}=await context.supabase.from('payroll_run_reviews').select('*').eq('run_id',data.runId);if(reviewError)throw new Error(reviewError.message);
+ const reviewed=await Promise.all(rows.map(async r=>({...r,reviewFingerprint:await payrollReviewFingerprint(bundle,r)})));
+ if(reviewed.some(r=>reviewState(reviews as PayrollReview[],{[r.employeeId]:r.reviewFingerprint},r.employeeId)!=='confirmed'))throw new Error('Confirm each employee again before locking payroll');
+ const {error:saveError}=await context.supabase.rpc('payroll_confirm_run',{p_run_id:data.runId,p_fingerprint:data.fingerprint,p_rows:reviewed as any});if(saveError)throw new Error(saveError.message);return true;
 });
 export const payrollRunAction=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator((v)=>runInput.extend({action:z.enum(['salary','cpf_submit','cpf_paid','close']),employeeId:z.string().optional(),reference:z.string().min(1),date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/)}).parse(v)).handler(async({data,context})=>{
  const {error}=await context.supabase.rpc('payroll_run_action',{p_run_id:data.runId,p_action:data.action,p_employee:data.employeeId??'',p_reference:data.reference,p_date:data.date});if(error)throw new Error(error.message);return true;

@@ -7,7 +7,7 @@
 - Public invoice-detail SECURITY DEFINER functions attach only the matched invoice's country template; `/hello` uses its session-validated invoice list to preserve access checks.
 - `/hello` reusable passport photos and Poom/Dan certificates are private `student-photos` objects, uploaded and previewed only after a server-validated recognized-student chat session; competition forms copy authorized images into each submission and save new profile copies only when the default-on switch remains enabled, so later replacements never alter past entries.
 - `_scan_overpayment_refresh` queues shared-proof excess once; credit stays first. Branch-scoped wrappers/superadmin use `_overpayment_resolve`, preventing duplicate credits.
-- `/payroll` uses `preparePayroll` and guarded RPCs: dated monthly/slot pay, hourly casual leave and reserved encashment. Original-month MOM/CPF, once-only sources and frozen snapshots align review, exports and payment; corrections use supplements.
+- `/payroll` uses `preparePayroll` and guarded RPCs: original-month MOM/CPF, once-only sources and frozen snapshots align every step; corrections use supplements. `payroll_run_reviews` hashes each card, so only changed staff re-review.
 
 - `/access` branch passwords may map to several branches (`_access_scope` comma list, `_scope_has`); UI keeps one active branch with a switcher.
 - Duplicate grading payments (same matched student + grading slot) are blocked by a database insert trigger and resolved by staff via credit conversion, so checks can't be bypassed by branch or name spelling.

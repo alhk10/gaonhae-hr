@@ -32,4 +32,5 @@ export interface PayrollPreview {
   workingDays: number; leave: RawRow[]; claims: RawRow[]; slots: RawRow[];
   sources: PayrollSource[]; errors: string[]; warnings: string[]; settings: RawRow; employee: RawRow;
 }
-export interface PreparedPayroll { bundle: PayrollBundle; rows: PayrollPreview[]; }
+export interface PayrollReview { run_id: string; employee_id: string; fingerprint: string; reviewed_by: string; reviewed_at: string; }
+export interface PreparedPayroll { bundle: PayrollBundle; rows: PayrollPreview[]; reviews: PayrollReview[]; fingerprints: Record<string, string>; }

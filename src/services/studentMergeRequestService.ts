@@ -24,6 +24,11 @@ export async function getPendingStudentMergeRequests(): Promise<StudentMergeRequ
   return (data || []) as StudentMergeRequest[];
 }
 
+/** True when at least two of these records are already in one request waiting for approval. */
+export function mergeAlreadyRequested(ids: string[], requests: Pick<StudentMergeRequest, 'keep_id' | 'drop_ids'>[]): boolean {
+  return requests.some((r) => ids.filter((id) => id === r.keep_id || r.drop_ids.includes(id)).length > 1);
+}
+
 export async function getPendingStudentMergeRequestsCount(): Promise<number> {
   const rows = await getPendingStudentMergeRequests();
   return rows.length;

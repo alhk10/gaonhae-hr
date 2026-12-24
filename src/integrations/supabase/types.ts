@@ -5368,6 +5368,53 @@ export type Database = {
           },
         ]
       }
+      payroll_run_reviews: {
+        Row: {
+          employee_id: string
+          fingerprint: string
+          reviewed_at: string
+          reviewed_by: string
+          run_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          employee_id: string
+          fingerprint: string
+          reviewed_at?: string
+          reviewed_by: string
+          run_id: string
+        }
+        Update: {
+          employee_id?: string
+          fingerprint?: string
+          reviewed_at?: string
+          reviewed_by?: string
+          run_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payroll_run_reviews_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "active_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_run_reviews_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_run_reviews_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "payroll_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payroll_runs: {
         Row: {
           confirmed_at: string | null
@@ -13760,6 +13807,10 @@ export type Database = {
           p_year: number
         }
         Returns: undefined
+      }
+      payroll_save_review: {
+        Args: { p_employee: string; p_fingerprint?: string; p_run_id: string }
+        Returns: Json
       }
       payroll_save_settings: {
         Args: {

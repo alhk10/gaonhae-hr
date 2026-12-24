@@ -17,6 +17,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 import { formatDate } from '@/utils/dateFormat';
+import { getPendingStudentMergeRequests, mergeAlreadyRequested } from '@/services/studentMergeRequestService';
 import {
   findDuplicateStudentsPublic,
   previewStudentMerge,
@@ -275,6 +276,10 @@ const MergeStudentsDialog: React.FC<Props> = ({ open, onOpenChange, actor }) => 
     retry: false,
   });
 
+  // A sent request stays marked after rescanning, reopening or on another device.
+  const pending = useQuery({ queryKey: ['pending-student-merge-requests'], queryFn: getPendingStudentMergeRequests, enabled: open, retry: false });
+  const awaitingApproval = (g: PublicDuplicateGroup) => !!submitted[g.group_key] || mergeAlreadyRequested(g.students.map((s) => s.student_id), pending.data ?? []);
+
   const scan = async () => {
     setLoading(true);
     try {
@@ -282,6 +287,7 @@ const MergeStudentsDialog: React.FC<Props> = ({ open, onOpenChange, actor }) => 
       setGroups(result);
       setScanned(true);
       setSubmitted({});
+      void pending.refetch();
       toast.success(`Found ${result.length} possible duplicate group${result.length === 1 ? '' : 's'}`);
     } catch (e: any) {
       toast.error(e?.message || 'Scan failed');
@@ -305,6 +311,7 @@ const MergeStudentsDialog: React.FC<Props> = ({ open, onOpenChange, actor }) => 
     if (review?.source === 'scan') setSubmitted((p) => ({ ...p, [key]: true }));
     else setSelected([]);
     setReview(null);
+    void pending.refetch();
   };
 
   return (
@@ -348,7 +355,7 @@ const MergeStudentsDialog: React.FC<Props> = ({ open, onOpenChange, actor }) => 
               )}
 
               {groups.map((g) => {
-                const done = submitted[g.group_key];
+                const done = awaitingApproval(g);
                 return (
                   <div key={g.group_key} className="rounded-md border p-2">
                     <div className="flex items-center justify-between gap-2 mb-2">
