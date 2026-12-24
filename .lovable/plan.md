@@ -22,12 +22,13 @@
 
 1. A payslip appears for managers as soon as payroll is locked, marked **Awaiting payment**, then **Paid** with the payment date and reference.
 2. Staff see their payslip once their salary is recorded as paid, so nobody receives a payslip that is still being corrected.
-3. Every page shows the month the same way ("December 2026"), newest first, with one filter entry per month. A supplement is labelled as such and never replaces the main payslip.
+3. Every page shows the month the same way ("December 2026"), newest first, with one filter entry per month. A supplement is a separate payment, so it keeps its own labelled payslip.
 4. All pages download the same payslip, in the current company layout with the logo. It shows salary, allowances, encashment, no-pay leave recovery, claims, deductions, CPF, bank amount, salary period, payment date and reference, plus work dates for casual staff.
 5. Payroll gets a **Payslip** button beside each employee from the payment step onwards, and a **View payslips** link that opens that month.
 6. The old working copies leave the normal list. Managers can still find them under a **Not confirmed** filter; nothing is deleted.
 7. The 9 paid records without figures show the figures from their matching working copy, labelled "from saved working record". The saved records are not changed.
-8. The yearly totals count only the selected year. The Payroll History download button works.
+8. Only the latest payslip is saved for each month. After an unlock and change, the new payslip replaces the old one and reads as a normal payslip: new totals, latest payment date and reference, with no difference, top-up, repayment or "corrected" note.
+9. The yearly totals count only the selected year. The Payroll History download button works.
 
 ## Part B: Unlock payroll for editing
 
@@ -37,7 +38,7 @@
 - You can also reopen the month without unlocking anyone, just to add staff who were left out, such as the 20 in December.
 - For anyone already marked paid, you choose one of these each time:
   - **Payment was not made:** the payment record is cancelled. You record it again after editing.
-  - **Payment was already sent:** the amount, date and reference are kept. After you lock again, Payroll shows the difference.
+  - **Payment was already sent:** the amount, date and reference are kept. After you lock again, the Payroll payment step shows the difference so you can settle it.
 - The people who can lock payroll can unlock it.
 
 ### Editing and locking again
@@ -49,6 +50,8 @@
 
 ### Payments after a change
 
+This appears only to payroll administrators on the Payroll payment step, never on the payslip.
+
 | New pay compared with amount already sent | What Payroll shows |
 |---|---|
 | Same | Paid, with the original date and reference |
@@ -57,7 +60,8 @@
 
 ### Safeguards
 
-- Every earlier version is kept, including its figures, payment, CPF reference, who unlocked it, when and why. Managers can open earlier versions from the payslip.
+- Earlier payslips are not kept. Payroll keeps only an activity record: who unlocked it, when, why, the old and new bank amounts, and the payment and CPF references already recorded. Money already sent stays traceable this way.
+- While an employee is unlocked, their payslip is hidden until payroll is locked again. If the payment was already sent, staff see the new payslip straight after locking; if it was cancelled, they see it once payment is recorded.
 - Claims, attendance and encashment in the unlocked pay are released, then counted once when it is locked again.
 - If the employee has a later locked month or a supplement for the same month, that one must be unlocked first. The message names it.
 - If CPF was already submitted, the earlier reference is kept and Payroll shows the CPF difference to amend. The submission must be recorded again before closing.
@@ -74,7 +78,7 @@ I will not unlock, change or pay anything in the real December payroll myself.
 
 ## Checks before I finish
 
-- Test on temporary records, then undo them: unlock unpaid and paid staff, both payment choices, same/higher/lower pay, adding left-out staff, locking again, and earlier versions kept.
+- Test on temporary records, then undo them: unlock unpaid and paid staff, both payment choices, same/higher/lower pay, adding left-out staff, and locking again. Confirm that exactly one payslip remains for the month and that it shows no difference.
 - Confirm that no claim, shift, encashment or leave recovery is paid twice, and that staff who stay locked do not change by a cent.
 - Confirm that people without payroll access cannot unlock, and that staff see only their own paid payslips.
 - Check month order, filters, yearly totals and both types of payslip using the real saved record formats.
@@ -83,11 +87,11 @@ I will not unlock, change or pay anything in the real December payroll myself.
 ## Technical details
 
 - **Database:**
-  - Add `payroll_record_revisions` (full record, allocations, payment, CPF reference, reason, actor), readable by payroll administrators and written only by guarded functions.
+  - Add `payroll_payment_entries` (run, employee, payment/top-up/repayment/cancelled, amount, date, reference, reason, actor), readable by payroll administrators and written only by guarded functions. It holds payment facts, not copies of old payslips.
   - Add `payroll_unlock_run(run, employees, payment choice, reason)` with `_payroll_guard`, a row lock on the run, and `security_audit_log` entries.
-  - It archives the record, releases `payroll_source_allocations`, clears `claims.paid_in_payroll_month` and the encashment payroll month, removes the live record and review, and returns the run to `draft`.
+  - It saves the retained payment entry, releases `payroll_source_allocations`, clears `claims.paid_in_payroll_month` and the encashment payroll month, removes the live record and review, and returns the run to `draft`.
   - Grant execute on both the public wrapper and the internal function to `authenticated`, and extend `payroll_permissions.sql` to cover them.
-- **Confirming:** `payroll_confirm_run` adds only employees without a live record in the run, refuses unreviewed unlocked staff, and carries forward retained payments. `payroll_run_action` gains top-up and repayment records.
+- **Confirming:** `payroll_confirm_run` adds only employees without a live record in the run, refuses unreviewed unlocked staff, and carries forward retained payments. `payroll_run_action` gains top-up and repayment entries. The record ID stays run plus employee, so locking again leaves one payslip per employee per run.
 - **Page data:** `preparePayrollRun` returns frozen rows for employees with a live record and calculated rows for the rest. Locking becomes per employee in `PayrollRunWorkspace.tsx`, replacing the run-wide `draft` check.
 - **Payslips:** one shared module normalises months ("2026-12", "December 2026", "12" plus year), sorts, classifies status and picks the matching working copy. `Payslips.tsx`, `PayslipManagementContent.tsx`, `PayslipManagement.tsx`, `ViewPayslipDialog.tsx` and `EmployeePayrollHistory.tsx` all use it with one PDF builder.
 - **Access:** the staff read policy on `payroll_records` changes to own records with `salary_paid`; administrator access is unchanged.
