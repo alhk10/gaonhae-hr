@@ -3,7 +3,11 @@ import { Link, getRouteApi } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { openPayrollRun, preparePayrollRun, savePayrollSettings, addPayrollLeave, confirmPayrollRun, savePayrollReview, payrollRunAction, setPayrollResignation, updatePayrollMonthlySalary, savePayrollAllowance, savePayrollCasualWorkBatch, previewPayrollHolidayRecount, applyPayrollHolidayRecount, cancelPayrollEncashment } from '@/lib/payroll.functions';
-import {unlockPayrollRun} from '@/lib/payroll.functions';
+import {getPayrollYear,unlockPayrollRun} from '@/lib/payroll.functions';
+import PayrollYearOverview from './PayrollYearOverview';
+import PayrollSavedMonth from './PayrollSavedMonth';
+import {yearSummary} from '@/utils/payrollSavedMonths';
+import {payslipMonthLabel} from '@/utils/payrollPayslips';
 import PayrollUnlockDialog from './PayrollUnlockDialog';
 import {payrollPaymentState} from '@/utils/payrollPaymentState';
 import PayrollBenefitsDialog, {type BenefitAction} from './PayrollBenefitsDialog';
@@ -40,10 +44,12 @@ export default function PayrollRunWorkspace(){
  const search=api.useSearch();const navigate=api.useNavigate();const qc=useQueryClient();
  const period=/^20\d{2}-(0[1-9]|1[0-2])$/.test(search.period??'')?search.period!:nowPeriod();
  const kind=search.kind==='supplement'?'supplement':'main';const runId=search.run;
+ // Without an open run the page shows saved payroll: the year, or the month chosen from it.
+ const showYear=!runId&&(!search.period||search.view==='year');const year=Number(period.slice(0,4));
  // Year is typed into a draft and applied only once it is a complete, allowed year, so the month and open run survive half-typed values.
  const [yearDraft,setYearDraft]=useState(period.slice(0,4));
  useEffect(()=>{setYearDraft(period.slice(0,4));},[period]);
- const changeYear=(value:string)=>{const y=value.replace(/\D/g,'').slice(0,4);setYearDraft(y);if(/^20\d{2}$/.test(y)&&+y>=2025&&y!==period.slice(0,4))navigate({search:{period:`${y}-${period.slice(5)}`,kind}});};
+ const changeYear=(value:string)=>{const y=value.replace(/\D/g,'').slice(0,4);setYearDraft(y);if(/^20\d{2}$/.test(y)&&+y>=2025&&y!==period.slice(0,4))navigate({search:{period:`${y}-${period.slice(5)}`,kind,...(showYear?{view:'year' as const}:{})}});};
  const stage=Math.max(0,Math.min(4,Number(search.stage??0)||0));
  const [index,setIndex]=useState(0);const [unlockOpen,setUnlockOpen]=useState(false);
  const [lockWarning,setLockWarning]=useState(false);
@@ -58,8 +64,12 @@ export default function PayrollRunWorkspace(){
  const openFn=useServerFn(openPayrollRun);const prepareFn=useServerFn(preparePayrollRun);const settingsFn=useServerFn(savePayrollSettings);const leaveFn=useServerFn(addPayrollLeave);const confirmFn=useServerFn(confirmPayrollRun);const actionFn=useServerFn(payrollRunAction);
  const allowanceFn=useServerFn(savePayrollAllowance);
  const resignedFn=useServerFn(setPayrollResignation);const salaryFn=useServerFn(updatePayrollMonthlySalary);
- const refresh=()=>{qc.invalidateQueries({queryKey:['payroll-run']});qc.invalidateQueries({queryKey:['payroll-history']});qc.invalidateQueries({queryKey:['payslips']});qc.invalidateQueries({queryKey:['employeePayrollHistory']});qc.invalidateQueries({queryKey:['leave']});qc.invalidateQueries({queryKey:['claims']});};
- const open=useMutation({mutationFn:openFn,onSuccess:(id)=>{setIndex(0);navigate({search:{period,kind,run:id,stage:0}});},onError:e=>toast.error(errorText(e))});
+ const yearFn=useServerFn(getPayrollYear);const yearQuery=useQuery({queryKey:['payroll-year',year],queryFn:()=>yearFn({data:{year}}),staleTime:30000,retry:false});
+ const month=yearQuery.data?yearSummary(year,yearQuery.data).find(m=>m.period===period):undefined;const savedMain=kind==='main'&&!!month?.historical;
+ const showMonth=(p:string)=>navigate({search:{period:p,kind:'main'}});
+ const showRun=(run:RawRow)=>{setIndex(0);navigate({search:{period:run['period'],kind:'main',run:run['id'],stage:run['status']==='draft'?0:2}});};
+ const refresh=()=>{qc.invalidateQueries({queryKey:['payroll-year']});qc.invalidateQueries({queryKey:['payroll-month']});qc.invalidateQueries({queryKey:['payroll-run']});qc.invalidateQueries({queryKey:['payroll-history']});qc.invalidateQueries({queryKey:['payslips']});qc.invalidateQueries({queryKey:['employeePayrollHistory']});qc.invalidateQueries({queryKey:['leave']});qc.invalidateQueries({queryKey:['claims']});};
+ const open=useMutation({mutationFn:openFn,onSuccess:(id)=>{setIndex(0);qc.invalidateQueries({queryKey:['payroll-year']});navigate({search:{period,kind,run:id,stage:0}});},onError:e=>toast.error(errorText(e))});
  const query=useQuery({queryKey:['payroll-run',runId],queryFn:()=>prepareFn({data:{runId:runId!}}),enabled:!!runId,staleTime:30000,retry:false});
  const data=query.data;const bundle=data?.bundle;const draft=bundle?.run.status==='draft';
  const rows=data?.rows??[];const row=rows[Math.min(index,Math.max(0,rows.length-1))];
@@ -106,11 +116,16 @@ export default function PayrollRunWorkspace(){
  <div><Label htmlFor="payroll-year">Year</Label><Input id="payroll-year" type="number" inputMode="numeric" min={2025} max={2099} className="w-full sm:w-24" value={yearDraft} onChange={e=>changeYear(e.target.value)} onBlur={()=>setYearDraft(period.slice(0,4))}/></div>
  <div><Label>Month</Label><Select value={period.slice(5)} onValueChange={m=>navigate({search:{period:`${period.slice(0,4)}-${m}`,kind}})}><SelectTrigger aria-label="Payroll month" className="w-full sm:w-36"><SelectValue/></SelectTrigger><SelectContent>{Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0')).map(m=><SelectItem key={m} value={m}>{formatMonthShort(`${period.slice(0,4)}-${m}-01`)}</SelectItem>)}</SelectContent></Select></div>
  <div><Label>Run</Label><Select value={kind} onValueChange={k=>navigate({search:{period,kind:k}})}><SelectTrigger aria-label="Payroll run kind" className="w-full sm:w-40"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="main">Main payroll</SelectItem><SelectItem value="supplement">Supplement / carryover</SelectItem></SelectContent></Select></div>
- <Button disabled={open.isPending} onClick={()=>open.mutate({data:{period,kind}})}>{open.isPending?<Loader2 className="mr-2 h-4 w-4 animate-spin"/>:null}Open payroll</Button>
- <div className="col-span-2 text-xs text-muted-foreground">Attendance through {formatDate(bundle?.run.cutoff??dates.cutoff)} · planned pay {formatDate(bundle?.run.payment_date??dates.paymentDate)}</div>
+ {savedMain?(showYear||!!runId)&&<Button onClick={()=>showMonth(period)}>View saved payroll</Button>:<Button disabled={open.isPending||yearQuery.isPending} onClick={()=>open.mutate({data:{period,kind}})}>{open.isPending?<Loader2 className="mr-2 h-4 w-4 animate-spin"/>:null}Open payroll</Button>}
+ {!showYear&&<Button variant="outline" onClick={()=>navigate({search:{period,kind,view:'year'}})}>All months</Button>}
+ {!(savedMain&&!runId)&&<div className="col-span-2 text-xs text-muted-foreground">Attendance through {formatDate(bundle?.run.cutoff??dates.cutoff)} · planned pay {formatDate(bundle?.run.payment_date??dates.paymentDate)}</div>}
  </CardContent></Card>
- {period.endsWith('-12')&&<Alert><AlertDescription>December: pay on 24 December for completed work through that day. Work on 25–31 December goes into a December supplement paid by 7 January. No-pay leave uses MOM calculations for its original month.</AlertDescription></Alert>}
- {!runId&&<p className="text-sm text-muted-foreground">Open a month to review its employee cards. Existing paid payroll is preserved.</p>}
+ {!showYear&&period.endsWith('-12')&&<Alert><AlertDescription>December: pay on 24 December for completed work through that day. Work on 25–31 December goes into a December supplement paid by 7 January. No-pay leave uses MOM calculations for its original month.</AlertDescription></Alert>}
+ {!runId&&yearQuery.isPending&&<p className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin"/>Loading saved payroll…</p>}
+ {yearQuery.error&&<Alert variant="destructive"><AlertDescription>{errorText(yearQuery.error)} <Button variant="outline" onClick={()=>yearQuery.refetch()}>Try again</Button></AlertDescription></Alert>}
+ {showYear&&yearQuery.data&&<PayrollYearOverview year={year} data={yearQuery.data} openMonth={showMonth} openRun={showRun}/>}
+ {!runId&&!showYear&&<PayrollSavedMonth key={period} period={period} busy={open.isPending} processMissing={()=>open.mutate({data:{period,kind:'main'}})} {...(month?.run&&(month.run['status']!=='draft'||!month.historical)?{openSteps:()=>showRun(month.run!)}:{})}/>}
+ {runId&&savedMain&&<Alert><AlertDescription>{month!.historical} staff were already paid for {payslipMonthLabel(period)}. Only staff without a saved payment appear here.</AlertDescription></Alert>}
  {query.isFetching&&<p className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin"/>Loading payroll records…</p>}
  {query.error&&<Alert variant="destructive"><AlertDescription>{errorText(query.error)} <Button variant="outline" onClick={()=>query.refetch()}>Try again</Button></AlertDescription></Alert>}
  {bundle&&<><div className="flex flex-wrap gap-2">{STEPS.map((name,n)=><Button key={name} size="sm" variant={n===stage?'default':'outline'} disabled={!draft?n<2:n>1} onClick={()=>setStage(n)}>{n+1}. {name}</Button>)}<Badge variant="secondary">{bundle.run.status}</Badge><Button size="icon" variant="ghost" aria-label="Refresh payroll" onClick={()=>query.refetch()}><RefreshCw className="h-4 w-4"/></Button>{!draft&&<Button size="sm" variant="outline" onClick={()=>{unlock.reset();setUnlockOpen(true);}}>Unlock for editing</Button>}<Button size="sm" variant="outline" asChild><Link to="/payslips" search={{year:Number(period.slice(0,4)),month:period,tab:'manage'}}>View payslips</Link></Button>{period.startsWith('2026-')&&<Button size="sm" variant="outline" onClick={()=>setHolidayOpen(true)}>Review 2026 holidays</Button>}</div>
@@ -136,7 +151,6 @@ export default function PayrollRunWorkspace(){
  {stage===3&&<><Button variant="outline" onClick={()=>downloadPayrollCsv(rows,'cpf',period)}>Download CPF review CSV</Button><p className="text-xs text-muted-foreground">Review values in CPF EZPay. This review CSV is not a validated EZPay upload format. Submit and pay for the original contribution month.</p><Button disabled={!rows.some(r=>r.totalCPF>0)||records.some(r=>!payrollPaymentState(r,bundle.payment_entries??[]).settled)||bundle.run.status==='closed'} onClick={()=>showAction('cpf_submit')}>Record CPF submission</Button><Button variant="outline" disabled={!records.some(r=>r['payroll_data']?.['cpfReference'])||bundle.run.status==='closed'} onClick={()=>showAction('cpf_paid')}>Record CPF payment</Button><Button onClick={()=>setStage(4)}>Continue to close</Button></>}
  {stage===4&&<><p className="text-sm">Close only after salary and applicable CPF payments are recorded. Unpaid carryover and claims remain available in a supplement.</p><Button disabled={bundle.run.status==='closed'} onClick={()=>showAction('close')}>Close payroll run</Button>{rows.map(r=><Button key={r.employeeId} variant="outline" size="sm" onClick={()=>downloadPayrollPayslip(r, recordFor(r.employeeId)?.['payroll_data']?.['salaryPaymentDate'], recordFor(r.employeeId)?.['payroll_data']?.['salaryReference']).catch(e=>toast.error(errorText(e)))}>Payslip: {r.displayName}</Button>)}</>}
  </CardContent></Card>}
- <details className="rounded border p-3 text-sm"><summary>Historical payroll records</summary><div className="max-h-72 overflow-auto">{bundle.history.filter(h=>h['run_id']!==runId).map(h=><p key={h['id']} className="py-1 text-xs">{h['employee_id']} · {h['month']} · {h['salary_paid']?'salary paid':'not marked paid'} · {h['is_locked']?'locked':'historical'}</p>)}</div></details>
  </>}
  {unlockOpen&&<PayrollUnlockDialog records={records} saving={unlock.isPending} error={unlock.error} close={()=>setUnlockOpen(false)} save={(employees,reason)=>unlock.mutate({data:{runId:runId!,employees,reason}})}/>}
  <Dialog open={lockWarning} onOpenChange={setLockWarning}><DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>Staff not included in this payroll</DialogTitle></DialogHeader><p className="text-sm">These employees have not been reviewed. Locking now leaves them out; you can reopen payroll to add them.</p>{missing.map(r=><p key={r.employeeId} className="text-sm">{r.displayName}</p>)}<Button variant="outline" onClick={()=>setLockWarning(false)}>Continue reviewing</Button><Button onClick={lockPayroll}>Confirm with these staff left out</Button></DialogContent></Dialog>

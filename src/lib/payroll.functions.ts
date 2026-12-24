@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { attachPayrollAuth } from './payroll.auth';
-import type { HolidayRecountPreview, PayrollBundle, PayrollReview, PreparedPayroll } from './payroll.types';
+import type { HolidayRecountPreview, PayrollBundle, PayrollReview, PayrollSavedMonth, PayrollSavedYear, PreparedPayroll } from './payroll.types';
 import { preparePayroll } from '@/utils/payrollRunCalculation';
 import { payrollReviewFingerprint, reviewState } from '@/utils/payrollReview';
 const runInput=z.object({runId:z.string().uuid()});
@@ -35,6 +35,12 @@ export const updatePayrollMonthlySalary=createServerFn({method:'POST'}).middlewa
 });
 export const openPayrollRun=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator((v)=>z.object({period:z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/),kind:z.enum(['main','supplement'])}).parse(v)).handler(async({data,context})=>{
  const {data:id,error}=await context.supabase.rpc('payroll_open_run',{p_period:data.period,p_kind:data.kind});if(error)throw new Error(error.message);return id as string;
+});
+export const getPayrollYear=createServerFn({method:'GET'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator(v=>z.object({year:z.number().int().min(2000).max(2099)}).parse(v)).handler(async({data,context}):Promise<PayrollSavedYear>=>{
+ const {data:saved,error}=await context.supabase.rpc('payroll_saved_year',{p_year:data.year});if(error)throw new Error(error.message);return saved as unknown as PayrollSavedYear;
+});
+export const getPayrollMonth=createServerFn({method:'GET'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator(v=>z.object({period:z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/)}).parse(v)).handler(async({data,context}):Promise<PayrollSavedMonth>=>{
+ const {data:saved,error}=await context.supabase.rpc('payroll_saved_month',{p_period:data.period});if(error)throw new Error(error.message);return saved as unknown as PayrollSavedMonth;
 });
 export const preparePayrollRun=createServerFn({method:'GET'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator((v)=>runInput.parse(v)).handler(async({data,context}):Promise<PreparedPayroll>=>{
  const {data:raw,error}=await context.supabase.rpc('payroll_run_bundle',{p_run_id:data.runId});if(error)throw new Error(error.message);

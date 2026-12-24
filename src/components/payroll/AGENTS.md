@@ -1,2 +1,3 @@
 # Payroll
 - `/payroll` uses `preparePayroll` and guarded RPCs: original-month MOM/CPF, once-only sources and frozen snapshots align every step. Employee-specific reopening keeps unselected records frozen, retains actual payments and replaces the latest payslip; legacy corrections use supplements. `payroll_run_reviews` hashes each card, so only changed staff re-review.
+- Paid records without `run_id` predate runs: show them read-only through `payroll_saved_year`/`payroll_saved_month` and `normalisePayslips`, never recalculate them, and keep those staff out of that month's main run, so a paid month cannot be paid twice.

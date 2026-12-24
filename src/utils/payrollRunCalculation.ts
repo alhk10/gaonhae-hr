@@ -41,7 +41,9 @@ export function workingWeekFor(bundle:PayrollBundle,employeeId:string,period:str
 export function casualSetting(bundle:PayrollBundle,id:string,period:string):RawRow|undefined {return employeeRows(bundle.casual_settings??[],id).filter(s=>s['effective_month']<=period).sort((a,b)=>String(a['effective_month']).localeCompare(String(b['effective_month']))).at(-1);}
 export function preparePayroll(bundle: PayrollBundle): PayrollPreview[] {
  const { run } = bundle;
- return bundle.employees.map(e => {
+ // Staff already paid for this month before payroll runs existed are corrected through a supplement, never paid again here.
+ const settled=new Set(run.kind==='main'?bundle.history.filter(h=>!h['run_id']&&h['salary_paid']&&matchedMonth(h,run.period)).map(h=>h['employee_id']):[]);
+ return bundle.employees.filter(e=>!settled.has(e['id'])).map(e => {
   const id: string = e['id']; const period = run.period; const end = payrollMonthEnd(period);
   const ownHistory = employeeRows(bundle.history,id);
   const paidHistory = ownHistory.filter(h => h['salary_paid'] && h['run_id'] !== run.id);

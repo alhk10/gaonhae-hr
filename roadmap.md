@@ -38,3 +38,8 @@
 - [x] Guarded employee-specific reopening, retained payment records and reconfirmation.
 - [x] Latest payslip on every payroll/payslip screen, consistent periods and downloads.
 - [x] 93 regression tests, rollback unlocking/permissions/lifecycle checks, and sample desktop/phone PDF downloads; real signed-in browser check remains unavailable.
+
+## Past months in Payroll
+- [x] Year overview and read-only saved month details; totals for all 13 past months match the saved records.
+- [x] Staff already paid for a month cannot be paid again in its main payroll; an unused open payroll no longer blocks a supplement.
+- [ ] Owner to check staff with no recorded payment (Nov 2025, Feb, Jun, Oct and Nov 2026) and record or make those payments through **Process these staff**.

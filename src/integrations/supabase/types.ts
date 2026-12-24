@@ -13902,6 +13902,8 @@ export type Database = {
         }
         Returns: undefined
       }
+      payroll_saved_month: { Args: { p_period: string }; Returns: Json }
+      payroll_saved_year: { Args: { p_year: number }; Returns: Json }
       payroll_set_resignation: {
         Args: { p_date: string; p_employee: string }
         Returns: undefined
