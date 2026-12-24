@@ -13514,9 +13514,21 @@ export type Database = {
         Args: { p_fingerprint: string; p_rows: Json; p_run_id: string }
         Returns: undefined
       }
+      payroll_holiday_recount_apply: {
+        Args: { p_fingerprint: string }
+        Returns: Json
+      }
+      payroll_holiday_recount_preview: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       payroll_open_run: {
         Args: { p_kind?: string; p_period: string }
         Returns: string
+      }
+      payroll_remove_casual_work: {
+        Args: { p_booking_id: string; p_employee: string }
+        Returns: undefined
       }
       payroll_replace_month_allowances: {
         Args: { p_employee: string; p_items: Json; p_period: string }
@@ -13543,6 +13555,17 @@ export type Database = {
           p_scope: string
         }
         Returns: undefined
+      }
+      payroll_save_casual_work: {
+        Args: {
+          p_booking_id?: string
+          p_branch: string
+          p_check_in: string
+          p_check_out: string
+          p_date: string
+          p_employee: string
+        }
+        Returns: Json
       }
       payroll_save_settings: {
         Args: {

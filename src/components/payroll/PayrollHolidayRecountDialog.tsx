@@ -1,0 +1,24 @@
+import {useMemo} from 'react';
+import {Dialog,DialogContent,DialogHeader,DialogTitle} from '@/components/ui/dialog';
+import {Button} from '@/components/ui/button';
+import {Alert,AlertDescription} from '@/components/ui/alert';
+import {formatDate} from '@/utils/dateFormat';
+import {preparePayroll} from '@/utils/payrollRunCalculation';
+import type {HolidayRecountPreview,PayrollBundle} from '@/lib/payroll.types';
+
+const money=(n:number)=>`${n>=0?'+':'−'}S$${Math.abs(n).toFixed(2)}`;
+export default function PayrollHolidayRecountDialog({open,preview,bundle,saving,error,close,apply}:{open:boolean;preview:HolidayRecountPreview|null;bundle:PayrollBundle;saving:boolean;error:unknown;close:()=>void;apply:(fingerprint:string)=>void}){
+ const impacts=useMemo(()=>{if(!preview)return[];const changed=new Map(preview.leave.map(l=>[l.id,l]));const projected:PayrollBundle={...bundle,holidays:preview.proposed_holidays,leave:bundle.leave.map(l=>changed.get(l['id'])?{...l,days_requested:changed.get(l['id'])!.proposed_days}:l)};const before=new Map(preparePayroll(bundle).map(r=>[r.employeeId,r]));return preparePayroll(projected).filter(r=>preview.leave.some(l=>l.employee_id===r.employeeId)).map(r=>({name:r.displayName,bank:r.netSalary-(before.get(r.employeeId)?.netSalary??0),recovery:r.leaveRecovery-(before.get(r.employeeId)?.leaveRecovery??0)}));},[preview,bundle]);
+ const locked=preview?.leave.some(l=>l.locked)??false;const empty=!preview?.changes.length&&!preview?.leave.length;
+ return <Dialog open={open} onOpenChange={v=>!v&&!saving&&close()}><DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto"><DialogHeader><DialogTitle className="pr-6">Review 2026 Singapore holidays & leave</DialogTitle></DialogHeader>
+  <p className="text-sm text-muted-foreground">Nothing has changed yet. Approval corrects the official holiday dates and updates the listed leave-day counts together. Existing leave dates, approvals and confirmed payroll stay protected.</p>
+  {!preview&&<p className="text-sm">Loading the current comparison…</p>}
+  {preview&&<><section className="space-y-2"><h3 className="text-sm font-semibold">Holiday corrections ({preview.changes.length})</h3>{preview.changes.map((c,i)=><div key={`${c.action}-${c.date}-${i}`} className="rounded-md border p-2 text-sm"><span className="font-medium">{c.action==='add'?'Add':c.action==='remove'?'Remove':'Rename'}:</span> {formatDate(c.date)} · {c.name}{c.proposed_name?` → ${c.proposed_name}`:''}</div>)}{!preview.changes.length&&<p className="text-sm text-muted-foreground">Saved holidays already match the proposed official dates.</p>}</section>
+  <section className="space-y-2"><h3 className="text-sm font-semibold">Affected leave ({preview.leave.length})</h3>{preview.leave.map(l=><div key={l.id} className="rounded-md border p-3 text-sm"><p className="font-medium">{bundle.employees.find(e=>e['id']===l.employee_id)?.['display_name']??bundle.employees.find(e=>e['id']===l.employee_id)?.['name']??l.employee_id} · {l.type}</p><p>{formatDate(l.start_date)} – {formatDate(l.end_date)}</p><p className="mt-1">Saved: {l.saved_days} days · Current rule: {l.current_days} days → <strong>{l.proposed_days} days</strong></p><p className="text-xs text-muted-foreground">Counted dates: {l.proposed_dates.map(d=>formatDate(d)).join(', ')||'None'}</p>{l.type==='Annual Leave'&&<p className="text-xs">Annual total: {l.annual_before} → {l.annual_after} days</p>}{l.locked&&<p className="mt-1 text-destructive">Confirmed payroll is affected. A payroll correction is required instead.</p>}</div>)}{!preview.leave.length&&<p className="text-sm text-muted-foreground">No leave-day counts need changing.</p>}</section>
+  {!!impacts.length&&<section className="space-y-2"><h3 className="text-sm font-semibold">Draft payroll comparison</h3>{impacts.map(i=><div key={i.name} className="rounded-md border p-2 text-sm"><span className="font-medium">{i.name}</span> · bank amount {money(i.bank)} · no-pay recovery {money(i.recovery)}</div>)}<p className="text-xs text-muted-foreground">This is a preview using the proposed holiday dates and leave counts. It does not save or confirm payroll.</p></section>}
+  {locked&&<Alert variant="destructive"><AlertDescription>Approval is blocked because confirmed payroll is affected. Review a correction instead.</AlertDescription></Alert>}
+  {empty&&<Alert><AlertDescription>No corrections are needed.</AlertDescription></Alert>}</>}
+  {!!error&&<Alert variant="destructive"><AlertDescription>{error instanceof Error?error.message:String(error)}</AlertDescription></Alert>}
+  <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={saving} onClick={close}>Close</Button><Button disabled={!preview||empty||locked||saving} onClick={()=>preview&&apply(preview.fingerprint)}>Approve holiday corrections & recount</Button></div>
+ </DialogContent></Dialog>;
+}

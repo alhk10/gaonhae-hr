@@ -5,12 +5,18 @@ export interface PayrollBundle {
   run: PayrollRun; employees: RawRow[]; allowances: RawRow[]; deductions: RawRow[];
   salary_changes?: RawRow[];
   allowance_months?: Array<{employee_id:string;month:string;items:PayrollAllowance[]}>;
+  working_weeks?: Array<{employee_id:string;month:string;days:number[];source:'dated'|'standard';source_month?:string|null}>;
+  branches?: Array<{id:string;name:string;country?:string}>;
   system_allowances?: RawRow[];
   overrides: RawRow[]; leave: RawRow[]; claims: RawRow[]; bookings: RawRow[];
   attendance: RawRow[]; pricing: RawRow[]; encashment: RawRow[]; history: RawRow[];
   holidays: RawRow[]; leave_types: RawRow[]; allocations: RawRow[]; entitlements: Record<string, number>; fingerprint: string;
 }
-export interface PayrollAllowance {name:string;amount:number;scope?:'month'|'recurring';id?:string;}
+export interface PayrollAllowance {name:string;amount:number;scope?:'month'|'recurring';id?:string;origin_month?:string;baseline?:boolean;}
+export interface HolidayRecountPreview {
+ current_holidays:RawRow[];proposed_holidays:RawRow[];changes:Array<{action:string;date:string;name:string;proposed_name?:string}>;fingerprint:string;
+ leave:Array<{id:number;employee_id:string;type:string;start_date:string;end_date:string;saved_days:number;current_days:number;proposed_days:number;current_dates:string[];proposed_dates:string[];locked:boolean;annual_before:number;annual_after:number}>;
+}
 export interface PayrollSource { source_type: string; source_id: string; earning_month: string; amount: number; }
 export interface PayrollPreview {
   employeeId: string; name: string; displayName: string; type: string; period: string;

@@ -9,9 +9,9 @@ BEGIN
  INSERT INTO employees(id,name,first_name,nric,date_of_birth,residency_status,type,base_salary,join_date,bank_name,bank_account,payroll_working_days) VALUES(e,'ALLOWANCE TEST','ALLOWANCE','ALLOWANCE-ROLLBACK','1990-01-01','Citizen','Full-Time',3000,'2025-01-01','TEST BANK','TEST ACCOUNT',ARRAY[1,2,3,4,5]);
  INSERT INTO employee_allowance_changes(employee_id,name,amount,scope,effective_month,baseline) VALUES(e,'Transport',50,'recurring','1900-01',true);
  PERFORM payroll_save_allowance(e,'2026-12','Meal',25,'month');
- IF payroll_internal.allowance_total(e,'2026-12')<>75 OR payroll_internal.allowance_total(e,'2027-01')<>50 THEN RAISE EXCEPTION 'Month-only scope failed'; END IF;
+ IF payroll_internal.allowance_total(e,'2026-12')<>75 OR payroll_internal.allowance_total(e,'2027-01')<>75 THEN RAISE EXCEPTION 'Previous-month allowance carry-forward failed'; END IF;
  PERFORM payroll_save_allowance(e,'2026-12','Remote',100,'recurring');
- IF payroll_internal.allowance_total(e,'2026-11')<>50 OR payroll_internal.allowance_total(e,'2027-01')<>150 THEN RAISE EXCEPTION 'Recurring effective month failed'; END IF;
+ IF payroll_internal.allowance_total(e,'2026-11')<>50 OR payroll_internal.allowance_total(e,'2027-01')<>175 THEN RAISE EXCEPTION 'Combined carried allowance total failed'; END IF;
  INSERT INTO payroll_monthly_overrides(employee_id,year,month,allowances) VALUES(e,2026,'2026-12','[{"name":"Transport","amount":40}]');
  IF payroll_internal.allowance_total(e,'2026-12')<>165 THEN RAISE EXCEPTION 'Existing monthly override was lost or duplicated'; END IF;
  PERFORM payroll_save_allowance(e,'2026-12','Meal',30,'month','update');
@@ -19,9 +19,9 @@ BEGIN
  blocked:=false; BEGIN PERFORM payroll_save_allowance(e,'2026-12',' meal ',20,'month'); EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE '%already exists%' THEN RAISE; END IF; blocked:=true; END; IF NOT blocked THEN RAISE EXCEPTION 'Duplicate allowance accepted'; END IF;
  blocked:=false; BEGIN PERFORM payroll_save_allowance(e,'2026-12','Bad',1.123,'month'); EXCEPTION WHEN OTHERS THEN blocked:=true; END; IF NOT blocked THEN RAISE EXCEPTION 'Fractional cent accepted'; END IF;
  PERFORM payroll_save_allowance(e,'2027-01','Remote',0,'recurring','stop');
- IF payroll_internal.allowance_total(e,'2027-01')<>50 OR payroll_internal.allowance_total(e,'2026-12')<>170 THEN RAISE EXCEPTION 'Stop changed earlier month'; END IF;
+ IF payroll_internal.allowance_total(e,'2027-01')<>70 OR payroll_internal.allowance_total(e,'2026-12')<>170 THEN RAISE EXCEPTION 'Stop changed earlier month or failed to carry other items'; END IF;
  PERFORM payroll_replace_month_allowances(e,'2026-12','[{"name":"Meal","amount":20},{"name":"Remote","amount":100}]');
- IF payroll_internal.allowance_total(e,'2026-12')<>120 OR payroll_internal.allowance_total(e,'2027-01')<>50 THEN RAISE EXCEPTION 'Legacy month replacement changed recurring allowances'; END IF;
+ IF payroll_internal.allowance_total(e,'2026-12')<>120 OR payroll_internal.allowance_total(e,'2027-01')<>20 THEN RAISE EXCEPTION 'Month replacement did not carry forward with later removals'; END IF;
  PERFORM payroll_save_settings(e,'2026-11',ARRAY[1,2,3,4,5],true,true,3000);
  INSERT INTO leave_requests(employee_id,type,start_date,end_date,days_requested,reason,status) VALUES(e,'Unpaid Leave','2026-11-02','2026-11-02',1,'Rollback only','Approved') RETURNING id INTO lid;
  IF payroll_internal.no_pay_amount(e,'2026-11','2026-12')<>145.24 THEN RAISE EXCEPTION 'Original-month allowance calculation failed'; END IF;

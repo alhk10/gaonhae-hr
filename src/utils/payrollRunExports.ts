@@ -4,7 +4,7 @@ import { payrollMonthEnd } from './payrollRunCalculation';
 const escapeCsv=(v:unknown)=>{const text=String(v??'');return `"${(typeof v==='string'&&/^[=+@\-]/.test(text)?"'"+text:text).replaceAll('"','""')}"`;};
 export function payrollCsv(rows:PayrollPreview[],mode:'bank'|'cpf'|'review'){
  const heads=mode==='bank'?['Employee','Bank','Account','Payment amount','Payroll month']:mode==='cpf'?['Employee','NRIC','Contribution month','Actual OW','AW','Employee CPF','Employer CPF','Total CPF']:['Employee','Type','Gross salary','Leave recovery','Claims','Employee CPF','Employer CPF','Deductions','Bank amount','Allowance items'];
- const data=rows.map(r=>mode==='bank'?[r.name,r.employee['bank_name'],r.employee['bank_account'],r.netSalary,r.period]:mode==='cpf'?[r.name,r.employee['nric'],r.period,r.ordinaryWages,r.additionalWages,r.employeeCPF,r.employerCPF,r.totalCPF]:[r.name,r.type,r.grossSalary,r.leaveRecovery,r.approvedClaims,r.employeeCPF,r.employerCPF,r.totalDeductions,r.netSalary,r.allowances.map(a=>`${a.name}: S$${a.amount.toFixed(2)}`).join('; ')]);
+ const data=rows.map(r=>mode==='bank'?[r.name,r.employee['bank_name'],r.employee['bank_account'],r.netSalary,r.period]:mode==='cpf'?[r.name,r.employee['nric'],r.period,r.ordinaryWages,r.additionalWages,r.employeeCPF,r.employerCPF,r.totalCPF]:[r.name,r.type,r.grossSalary,r.leaveRecovery,r.approvedClaims,r.employeeCPF,r.employerCPF,r.totalDeductions,r.netSalary,r.allowances.map(a=>`${a.name}: S$${a.amount.toFixed(2)} (${a.baseline?'recurring employee':a.origin_month?`carried from ${a.origin_month}`:'this month'})`).join('; ')]);
  return '\uFEFF'+[heads,...data].map(row=>row.map(escapeCsv).join(',')).join('\r\n');
 }
 export function downloadPayrollCsv(rows:PayrollPreview[],mode:'bank'|'cpf'|'review',period:string){
@@ -18,7 +18,7 @@ export async function downloadPayrollPayslip(row:PayrollPreview, actualDate?:str
  line(`Salary period: ${formatDate(row.period+'-01')} to ${formatDate(payrollMonthEnd(row.period))}`);
  line(`Actual payment date: ${actualDate?formatDate(actualDate):'See recorded payment history'} | Reference: ${paymentReference??'Not recorded'}`);
  line(`Monthly basic salary: S$${row.baseSalary.toFixed(2)} | Allowances: S$${row.totalAllowances.toFixed(2)}`);
- for(const a of row.allowances)line(`Allowance: ${a.name} | S$${a.amount.toFixed(2)}`);
+ for(const a of row.allowances)line(`Allowance: ${a.name} | S$${a.amount.toFixed(2)} | ${a.baseline?'recurring employee allowance':a.origin_month?`carried from ${a.origin_month}`:'added or updated this month'}`);
  for(const [label,value] of [['Gross salary',row.grossSalary],['No-pay leave recovery',-row.leaveRecovery],['Approved reimbursements',row.approvedClaims],['Employee CPF',-row.employeeCPF],['Other deductions',-row.totalDeductions],['Bank amount',row.netSalary],['Employer CPF',row.employerCPF]])line(`${label}: S$${Number(value).toFixed(2)}`);
  line(`CPF month: ${row.period}; OW S$${row.ordinaryWages.toFixed(2)}; AW S$${row.additionalWages.toFixed(2)}`);
  line('Leave records');for(const l of row.leave)line(`${l['type']}: ${formatDate(l['start_date'])}–${formatDate(l['end_date'])}, ${l['days_requested']} day(s), ${l['status']}`);

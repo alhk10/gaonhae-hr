@@ -35,30 +35,30 @@ BEGIN
   INSERT INTO leave_requests(employee_id,type,start_date,end_date,days_requested,reason,status) VALUES
    (b,'Annual Leave','2026-01-05','2026-01-05',ent-2,'Rollback only','Approved'),
    (z,'Annual Leave','2026-01-05','2026-01-05',ent,'Rollback only','Approved');
-  -- 30/03 to 03/04/2026 with 31/03 a public holiday: 4 working days.
-  r:=leave_bulk_add(ARRAY[a,b,z,c],'Annual Leave','2026-03-30','2026-04-03',NULL,'{}'::jsonb,true);
-  IF EXISTS(SELECT 1 FROM leave_requests WHERE employee_id IN(a,b,z,c) AND start_date>='2026-03-01' AND start_date<'2026-05-01') THEN RAISE EXCEPTION 'Dry run saved leave'; END IF;
-  r:=leave_bulk_add(ARRAY[a,b,z,c],'Annual Leave','2026-03-30','2026-04-03',NULL,'{}'::jsonb,false);
+  -- Four ordinary working days, independent of the pending holiday correction.
+  r:=leave_bulk_add(ARRAY[a,b,z,c],'Annual Leave','2026-07-13','2026-07-16',NULL,'{}'::jsonb,true);
+  IF EXISTS(SELECT 1 FROM leave_requests WHERE employee_id IN(a,b,z,c) AND start_date>='2026-07-01' AND start_date<'2026-08-01') THEN RAISE EXCEPTION 'Dry run saved leave'; END IF;
+  r:=leave_bulk_add(ARRAY[a,b,z,c],'Annual Leave','2026-07-13','2026-07-16',NULL,'{}'::jsonb,false);
   x:=(SELECT v FROM jsonb_array_elements(r) v WHERE v->>'employee_id'=a);
   IF (x->>'annual_days')::int<>4 OR (x->>'unpaid_days')::int<>0 OR x->>'skipped_reason' IS NOT NULL THEN RAISE EXCEPTION 'Full annual wrong: %',x; END IF;
   x:=(SELECT v FROM jsonb_array_elements(r) v WHERE v->>'employee_id'=b);
   IF (x->>'annual_days')::int<>2 OR (x->>'unpaid_days')::int<>2 THEN RAISE EXCEPTION 'Split wrong: %',x; END IF;
-  IF NOT EXISTS(SELECT 1 FROM leave_requests WHERE employee_id=b AND type='Annual Leave' AND status='Approved' AND start_date='2026-03-30' AND end_date='2026-04-01' AND days_requested=2)
-   OR NOT EXISTS(SELECT 1 FROM leave_requests WHERE employee_id=b AND type='Unpaid Leave' AND status='Approved' AND start_date='2026-04-02' AND end_date='2026-04-03' AND days_requested=2) THEN RAISE EXCEPTION 'Split rows wrong'; END IF;
+  IF NOT EXISTS(SELECT 1 FROM leave_requests WHERE employee_id=b AND type='Annual Leave' AND status='Approved' AND start_date='2026-07-13' AND end_date='2026-07-14' AND days_requested=2)
+   OR NOT EXISTS(SELECT 1 FROM leave_requests WHERE employee_id=b AND type='Unpaid Leave' AND status='Approved' AND start_date='2026-07-15' AND end_date='2026-07-16' AND days_requested=2) THEN RAISE EXCEPTION 'Split rows wrong'; END IF;
   x:=(SELECT v FROM jsonb_array_elements(r) v WHERE v->>'employee_id'=z);
   IF (x->>'annual_days')::int<>0 OR (x->>'unpaid_days')::int<>4 THEN RAISE EXCEPTION 'Zero balance wrong: %',x; END IF;
-  IF NOT EXISTS(SELECT 1 FROM leave_requests WHERE employee_id=z AND type='Unpaid Leave' AND start_date='2026-03-30' AND end_date='2026-04-03' AND days_requested=4)
-   OR EXISTS(SELECT 1 FROM leave_requests WHERE employee_id=z AND type='Annual Leave' AND start_date>='2026-03-01') THEN RAISE EXCEPTION 'Zero balance rows wrong'; END IF;
+  IF NOT EXISTS(SELECT 1 FROM leave_requests WHERE employee_id=z AND type='Unpaid Leave' AND start_date='2026-07-13' AND end_date='2026-07-16' AND days_requested=4)
+   OR EXISTS(SELECT 1 FROM leave_requests WHERE employee_id=z AND type='Annual Leave' AND start_date>='2026-07-01') THEN RAISE EXCEPTION 'Zero balance rows wrong'; END IF;
   x:=(SELECT v FROM jsonb_array_elements(r) v WHERE v->>'employee_id'=c);
   IF x->>'skipped_reason' IS DISTINCT FROM 'Leave records apply to full-time staff only' OR EXISTS(SELECT 1 FROM leave_requests WHERE employee_id=c) THEN RAISE EXCEPTION 'Casual not skipped: %',x; END IF;
   -- Repeat: everyone is skipped for the overlap, nobody is blocked by anyone else.
-  r:=leave_bulk_add(ARRAY[a,b],'Annual Leave','2026-04-01','2026-04-02',NULL,'{}'::jsonb,false);
+  r:=leave_bulk_add(ARRAY[a,b],'Annual Leave','2026-07-14','2026-07-15',NULL,'{}'::jsonb,false);
   IF (SELECT count(*) FROM jsonb_array_elements(r) v WHERE v->>'skipped_reason'='Leave is already recorded on these dates')<>2 THEN RAISE EXCEPTION 'Overlap not skipped: %',r; END IF;
   -- Missing week is flagged, and a week supplied per employee is used.
   UPDATE employees SET payroll_working_days=NULL WHERE employees.id=z;
-  r:=leave_bulk_add(ARRAY[z],'Annual Leave','2026-06-01','2026-06-02',NULL,'{}'::jsonb,true);
+  r:=leave_bulk_add(ARRAY[z],'Annual Leave','2026-07-20','2026-07-21',NULL,'{}'::jsonb,true);
   IF NOT (r->0->>'needs_week')::boolean THEN RAISE EXCEPTION 'Missing week not flagged: %',r; END IF;
-  r:=leave_bulk_add(ARRAY[z],'Annual Leave','2026-06-01','2026-06-02',NULL,jsonb_build_object(z,ARRAY[1,2]),false);
+  r:=leave_bulk_add(ARRAY[z],'Annual Leave','2026-07-20','2026-07-21',NULL,jsonb_build_object(z,ARRAY[1,2]),false);
   IF (r->0->>'unpaid_days')::int<>2 OR (SELECT payroll_working_days FROM employees WHERE employees.id=z) IS DISTINCT FROM ARRAY[1,2] THEN RAISE EXCEPTION 'Supplied week not used: %',r; END IF;
   -- Permission: a caller without leave access is refused.
   PERFORM set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000098','email','nobody@example.invalid','role','authenticated')::text,true);

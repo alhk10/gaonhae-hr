@@ -31,6 +31,13 @@ export function datedSalary(changes:RawRow[],id:string,period:string):number|und
  const change=employeeRows(changes,id).filter(c=>c['effective_month']<=period).sort((a,b)=>String(b['effective_month']).localeCompare(String(a['effective_month'])))[0];
  return change?Number(change['salary']):undefined;
 }
+export function workingWeekFor(bundle:PayrollBundle,employeeId:string,period:string):{days:number[];sourceMonth:string|null}{
+ const resolved=bundle.working_weeks?.find(w=>w.employee_id===employeeId&&w.month===period);
+ if(resolved)return{days:resolved.days,sourceMonth:resolved.source==='dated'?resolved.source_month??null:null};
+ const latest=employeeRows(bundle.overrides,employeeId).filter(o=>o['month']<=period&&Array.isArray(o['working_days'])&&o['working_days'].length).sort((a,b)=>String(a['month']).localeCompare(String(b['month']))).at(-1);
+ const days=latest?.['working_days']??bundle.employees.find(e=>e['id']===employeeId)?.['payroll_working_days']??[];
+ return{days:Array.isArray(days)?days:[],sourceMonth:latest?.['month']??null};
+}
 export function preparePayroll(bundle: PayrollBundle): PayrollPreview[] {
  const { run } = bundle;
  return bundle.employees.map(e => {
@@ -44,7 +51,8 @@ export function preparePayroll(bundle: PayrollBundle): PayrollPreview[] {
   const monthRecords = paidHistory.filter(h=>matchedMonth(h,period));
   const historicalMain = monthRecords.some(h=>!h['run_id']);
   const full = e['type']==='Full-Time';
-  const week: number[] = settings['working_days'] ?? e['payroll_working_days'] ?? [];
+  const currentWeek=workingWeekFor(bundle,id,period);
+  const week: number[] = currentWeek.days;
   if(run.kind==='supplement'&&ownHistory.some(h=>h['run_id']&&h['run_id']!==run.id&&!h['salary_paid']&&matchedMonth(h,period)))errors.push('Complete earlier salary payments before confirming a supplement.');
   if(full && !week.length) errors.push('Set and verify the working week for MOM calculations.');
   const scheduled=workingDates(`${period}-01`,end,week);
@@ -68,7 +76,7 @@ export function preparePayroll(bundle: PayrollBundle): PayrollPreview[] {
    if(l['status']!=='Approved') continue;
    if(/annual/i.test(l['type'])) annualTaken+=num(l,'days_requested');
    if(!/unpaid|no.?pay/i.test(l['type'])) continue;
-   const dates=workingDates(l['start_date'],l['end_date'],[0,1,2,3,4,5,6]).filter(d=>{const m=d.slice(0,7);const originalWeek:number[]=m===period?week:(employeeRows(bundle.overrides,id).find(o=>matchedMonth(o,m))?.['working_days']??[]);if(!originalWeek.length&&m!==period&&settlement)errors.push(`Verify original working week for ${m} before recovering no-pay leave.`);return originalWeek.includes(new Date(d).getUTCDay())&&!bundle.holidays.some(h=>h['date']===d);});
+   const dates=workingDates(l['start_date'],l['end_date'],[0,1,2,3,4,5,6]).filter(d=>{const m=d.slice(0,7);const originalWeek=workingWeekFor(bundle,id,m).days;if(!originalWeek.length&&settlement)errors.push(`Verify original working week for ${m} before recovering no-pay leave.`);return originalWeek.includes(new Date(d).getUTCDay())&&!bundle.holidays.some(h=>h['date']===d);});
    if(dates.length!==num(l,'days_requested')) { errors.push(`Verify the counted working days for leave ${l['id']}.`); continue; }
    for(const d of dates) if(d <= (e['resign_date']??end) && d<=end && d.slice(0,4)===period.slice(0,4)) monthUnpaid[d.slice(0,7)]=(monthUnpaid[d.slice(0,7)]??0)+1;
   }
@@ -83,7 +91,7 @@ export function preparePayroll(bundle: PayrollBundle): PayrollPreview[] {
     originalGross=originalBase+(hd['totalAllowances']!=null?num(hd,'totalAllowances'):originalItems?sumItems(originalItems):ov?.['allowances']?sumItems(ov['allowances']):0);
     if(!Number.isFinite(originalBase)) { if(settlement) errors.push(`Verify original salary for ${originalMonth} before recovering no-pay leave.`); continue; }
    }
-   const originalWeek:number[]=originalMonth===period?week:employeeRows(bundle.overrides,id).find(o=>matchedMonth(o,originalMonth))?.['working_days']??[];if(!originalWeek.length){if(settlement)errors.push(`Verify original working week for ${originalMonth}.`);continue;}
+   const originalWeek=workingWeekFor(bundle,id,originalMonth).days;if(!originalWeek.length){if(settlement)errors.push(`Verify original working week for ${originalMonth}.`);continue;}
    const totalDays=workingDates(`${originalMonth}-01`,payrollMonthEnd(originalMonth),originalWeek).length;
    const amount=momNoPay(originalGross,days,totalDays);
    if(originalMonth===period) currentLeaveDeduction=amount;
@@ -115,6 +123,7 @@ export function preparePayroll(bundle: PayrollBundle): PayrollPreview[] {
    if(!pricing) issue='No effective pricing configuration';
    else if(a.length!==1) issue=a.length>1?'Multiple attendance records need matching':'No completed attendance';
    else if(!a[0]?.['check_in'] || !a[0]?.['check_out']) issue='Clock-in and clock-out are required';
+   else if(a[0]!['check_out']<=a[0]!['check_in']) issue='Clock-out must be after clock-in';
    else {
     const day=new Date(b['date']).getUTCDay();const dayName=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'][day];
     const mins=(t:string)=>{const [h,m]=t.split(':').map(Number);return (h??0)*60+(m??0);};
@@ -165,6 +174,19 @@ export function preparePayroll(bundle: PayrollBundle): PayrollPreview[] {
   } catch(err){errors.push(err instanceof Error?err.message:'CPF data needs review');}
   const net=money(gross-leaveRecovery-employeeCPF-deductions+claimAmount);
   if(net<0)errors.push('Deductions exceed this payment; resolve recovery before confirmation.');
-  return {employeeId:id,name:e['name'],displayName:e['display_name']||e['name'],type:e['type'],period,baseSalary:base,grossSalary:gross,totalAllowances:allowances,totalDeductions:deductions,allowances:allowances?allowanceItems.map(i=>({name:String(i['name']??'Allowance'),amount:num(i,'amount'),...(i['scope']?{scope:i['scope']}:{})})):[],deductions:deductions?deductionItems.map(i=>({name:String(i['name']??'Deduction'),amount:num(i,'amount')})):[],approvedClaims:money(claimAmount),encashmentAmount:money(encashment),leaveRecovery:money(leaveRecovery),currentLeaveDeduction,employeeCPF,employerCPF,totalCPF:employeeCPF+employerCPF,netSalary:net,ordinaryWages:money(gross+priorGross-currentLeaveDeduction),additionalWages:0,annualEntitlement,annualTaken,workingDays:scheduled.length,leave,claims,slots,sources,errors:[...new Set(errors)],warnings:[...new Set(warnings)],settings,employee:e};
+  return {employeeId:id,name:e['name'],displayName:e['display_name']||e['name'],type:e['type'],period,baseSalary:base,grossSalary:gross,totalAllowances:allowances,totalDeductions:deductions,allowances:allowances?allowanceItems.map(i=>({name:String(i['name']??'Allowance'),amount:num(i,'amount'),...(i['scope']?{scope:i['scope']}:{}),...(i['id']?{id:String(i['id'])}:{}),...(i['origin_month']?{origin_month:String(i['origin_month'])}:{}),...(i['baseline']?{baseline:true}:{})})):[],deductions:deductions?deductionItems.map(i=>({name:String(i['name']??'Deduction'),amount:num(i,'amount')})):[],approvedClaims:money(claimAmount),encashmentAmount:money(encashment),leaveRecovery:money(leaveRecovery),currentLeaveDeduction,employeeCPF,employerCPF,totalCPF:employeeCPF+employerCPF,netSalary:net,ordinaryWages:money(gross+priorGross-currentLeaveDeduction),additionalWages:0,annualEntitlement,annualTaken,workingDays:scheduled.length,leave,claims,slots,sources,errors:[...new Set(errors)],warnings:[...new Set(warnings)],settings,employee:e};
  });
+}
+
+export function quoteCasualWork(bundle:PayrollBundle,employeeId:string,input:{date:string;branchId:string;checkIn:string;checkOut:string;bookingId?:string}):{amount:number;issue:string;eligible:boolean}{
+ const employee=bundle.employees.find(e=>e['id']===employeeId);if(!employee)return{amount:0,issue:'Employee not found',eligible:false};
+ const duplicate=bundle.bookings.some(b=>b['employee_id']===employeeId&&b['date']===input.date&&b['id']!==input.bookingId&&String(b['status']??'approved').toLowerCase()==='approved');
+ if(duplicate)return{amount:0,issue:'An approved booking already exists on this date',eligible:false};
+ if(input.checkOut<=input.checkIn)return{amount:0,issue:'Clock-out must be after clock-in',eligible:false};
+ const bookingId=input.bookingId??'__payroll_quote__';const branch=bundle.branches?.find(b=>b.id===input.branchId);
+ const bookings=bundle.bookings.filter(b=>!(b['employee_id']===employeeId&&b['id']===bookingId));
+ const attendance=bundle.attendance.filter(a=>!(a['employee_id']===employeeId&&a['date']===input.date));
+ const draft:PayrollBundle={...bundle,employees:[employee],bookings:[...bookings,{id:bookingId,employee_id:employeeId,date:input.date,branch_id:input.branchId,branch_name:branch?.name??'',status:'approved'}],attendance:[...attendance,{employee_id:employeeId,date:input.date,check_in:input.checkIn,check_out:input.checkOut,status:'Present'}]};
+ const slot=preparePayroll(draft)[0]?.slots.find(s=>s['id']===bookingId);
+ return{amount:Number(slot?.['pay']??0),issue:String(slot?.['issue']??(!slot?'Unable to calculate this work date':'')),eligible:Boolean(slot?.['eligible'])};
 }

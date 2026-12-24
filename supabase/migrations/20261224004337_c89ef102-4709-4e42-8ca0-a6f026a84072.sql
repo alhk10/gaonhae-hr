@@ -1,0 +1,33 @@
+BEGIN;
+DO $$
+DECLARE email text; e text:='__payroll_rollback_test__'; rid uuid; other uuid; next_run uuid; b jsonb; r jsonb; supplement jsonb; cid integer; second_cid integer; blocked boolean;
+BEGIN
+ SELECT employee_email INTO email FROM superadmin_users WHERE is_active LIMIT 1;
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000099','email',email,'role','authenticated')::text,true);
+ INSERT INTO employees(id,name,first_name,nric,date_of_birth,residency_status,type,base_salary,join_date,bank_name,bank_account,payroll_working_days) VALUES(e,'PAYROLL TEST','PAYROLL','ROLLBACK-ONLY','1990-01-01','Citizen','Full-Time',3000,'2025-01-01','TEST BANK','TEST ACCOUNT',ARRAY[1,2,3,4,5]);
+ PERFORM payroll_save_settings(e,'2026-12',ARRAY[1,2,3,4,5],true,true,3000);
+ INSERT INTO claims(employee_id,type,amount,description,status,submitted_date) VALUES(e,'Medical',25,'Rollback only','Approved','2026-12-01T01:00:00Z') RETURNING id INTO cid;
+ rid:=payroll_open_run('2026-12','main');b:=payroll_run_bundle(rid);
+ r:=jsonb_build_object('employeeId',e,'name','PAYROLL TEST','type','Full-Time','grossSalary',3000,'baseSalary',3000,'leaveRecovery',0,'encashmentAmount',0,'employeeCPF',600,'employerCPF',510,'totalCPF',1110,'totalDeductions',0,'approvedClaims',25,'netSalary',2425,'ordinaryWages',3000,'errors','[]'::jsonb,'sources',jsonb_build_array(jsonb_build_object('source_type','salary','source_id','2026-12','earning_month','2026-12','amount',3000),jsonb_build_object('source_type','deductions','source_id','2026-12','earning_month','2026-12','amount',0),jsonb_build_object('source_type','claim','source_id',cid::text,'earning_month','2026-12','amount',25)));
+ blocked:=false;BEGIN PERFORM payroll_confirm_run(rid,'stale',jsonb_build_array(r));EXCEPTION WHEN OTHERS THEN blocked:=true;END;IF NOT blocked THEN RAISE EXCEPTION 'Stale input accepted';END IF;
+ PERFORM payroll_confirm_run(rid,b->>'fingerprint',jsonb_build_array(r));
+ IF (SELECT count(*) FROM payroll_records WHERE run_id=rid AND employee_id=e AND is_locked)<>1 THEN RAISE EXCEPTION 'Lock missing';END IF;
+ blocked:=false;BEGIN UPDATE payroll_records SET is_locked=false WHERE run_id=rid AND employee_id=e;EXCEPTION WHEN OTHERS THEN blocked:=true;END;IF NOT blocked THEN RAISE EXCEPTION 'Unlock accepted';END IF;
+ other:=payroll_open_run('2026-12','supplement');b:=payroll_run_bundle(other);blocked:=false;BEGIN PERFORM payroll_confirm_run(other,b->>'fingerprint',jsonb_build_array(r));EXCEPTION WHEN OTHERS THEN blocked:=true;END;IF NOT blocked THEN RAISE EXCEPTION 'Unpaid main run did not block supplement';END IF;
+ PERFORM payroll_run_action(rid,'salary',e,'ROLLBACK-ONLY',(now() AT TIME ZONE 'Asia/Singapore')::date);
+ PERFORM payroll_run_action(rid,'salary',e,'RETRY',(now() AT TIME ZONE 'Asia/Singapore')::date);
+ IF (SELECT paid_in_payroll_month FROM claims WHERE id=cid) IS DISTINCT FROM '2026-12' OR (SELECT count(*) FROM payroll_source_allocations WHERE run_id=rid AND employee_id=e AND state='paid')<>3 THEN RAISE EXCEPTION 'Payment markers incorrect';END IF;
+ b:=payroll_run_bundle(other);blocked:=false;BEGIN PERFORM payroll_confirm_run(other,b->>'fingerprint',jsonb_build_array(r));EXCEPTION WHEN OTHERS THEN blocked:=true;END;IF NOT blocked THEN RAISE EXCEPTION 'Duplicate source accepted';END IF;
+ PERFORM payroll_run_action(rid,'cpf_submit','','TEST-CPF',(now() AT TIME ZONE 'Asia/Singapore')::date);
+ PERFORM payroll_run_action(rid,'cpf_paid','','TEST-CPF',(now() AT TIME ZONE 'Asia/Singapore')::date);
+ PERFORM payroll_run_action(rid,'close','','TEST-CLOSE',(now() AT TIME ZONE 'Asia/Singapore')::date);
+ INSERT INTO claims(employee_id,type,amount,description,status,submitted_date) VALUES(e,'Medical',25,'Late approved test claim','Approved','2026-12-20T01:00:00Z') RETURNING id INTO second_cid;
+ supplement:=r||jsonb_build_object('grossSalary',0,'employeeCPF',0,'employerCPF',0,'totalCPF',0,'netSalary',25,'sources',jsonb_build_array(jsonb_build_object('source_type','claim','source_id',second_cid::text,'earning_month','2026-12','amount',25)));
+ b:=payroll_run_bundle(other);PERFORM payroll_confirm_run(other,b->>'fingerprint',jsonb_build_array(supplement));
+ PERFORM payroll_run_action(other,'salary',e,'TEST-SUPPLEMENT',(now() AT TIME ZONE 'Asia/Singapore')::date);
+ PERFORM payroll_run_action(other,'close','','TEST-SUPPLEMENT-CLOSE',(now() AT TIME ZONE 'Asia/Singapore')::date);
+ next_run:=payroll_open_run('2026-12','supplement');IF next_run=other THEN RAISE EXCEPTION 'A closed supplement was reused';END IF;
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub','00000000-0000-4000-8000-000000000098','email','unauthorised-payroll-test@example.invalid','role','authenticated')::text,true);blocked:=false;BEGIN PERFORM payroll_run_bundle(rid);EXCEPTION WHEN OTHERS THEN blocked:=true;END;IF NOT blocked THEN RAISE EXCEPTION 'Unprivileged read accepted';END IF;
+ PERFORM set_config('request.jwt.claims','{}',true);blocked:=false;BEGIN PERFORM payroll_run_bundle(rid);EXCEPTION WHEN OTHERS THEN blocked:=true;END;IF NOT blocked THEN RAISE EXCEPTION 'Unsigned read accepted';END IF;
+END $$;
+ROLLBACK;

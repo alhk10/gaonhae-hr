@@ -2,12 +2,25 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { attachPayrollAuth } from './payroll.auth';
-import type { PayrollBundle, PreparedPayroll } from './payroll.types';
+import type { HolidayRecountPreview, PayrollBundle, PreparedPayroll } from './payroll.types';
 import { preparePayroll } from '@/utils/payrollRunCalculation';
 const runInput=z.object({runId:z.string().uuid()});
 const employmentDate=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v,'Choose a valid date');
 export const savePayrollAllowance=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator(v=>z.object({employeeId:z.string().min(1),period:z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/),name:z.string().trim().min(1),amount:z.number().nonnegative().max(9999999999.99).refine(v=>Math.abs(v*100-Math.round(v*100))<0.0001,'Use at most two decimal places'),scope:z.enum(['month','recurring']),action:z.enum(['add','update','stop'])}).parse(v)).handler(async({data,context})=>{
  const {error}=await context.supabase.rpc('payroll_save_allowance',{p_employee:data.employeeId,p_period:data.period,p_name:data.name,p_amount:data.amount,p_scope:data.scope,p_action:data.action});if(error)throw new Error(error.message);return true;
+});
+const casualWorkInput=z.object({employeeId:z.string().min(1),date:employmentDate,branchId:z.string().min(1),checkIn:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),checkOut:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),bookingId:z.string().min(1).optional()}).refine(v=>v.checkOut>v.checkIn,'Clock-out must be after clock-in');
+export const savePayrollCasualWork=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator(v=>casualWorkInput.parse(v)).handler(async({data,context})=>{
+ const {data:result,error}=await context.supabase.rpc('payroll_save_casual_work',{p_employee:data.employeeId,p_date:data.date,p_branch:data.branchId,p_check_in:data.checkIn,p_check_out:data.checkOut,...(data.bookingId?{p_booking_id:data.bookingId}:{})});if(error)throw new Error(error.message);return result as {booking_id:string;amount:number};
+});
+export const removePayrollCasualWork=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator(v=>z.object({employeeId:z.string().min(1),bookingId:z.string().min(1)}).parse(v)).handler(async({data,context})=>{
+ const {error}=await context.supabase.rpc('payroll_remove_casual_work',{p_employee:data.employeeId,p_booking_id:data.bookingId});if(error)throw new Error(error.message);return true;
+});
+export const previewPayrollHolidayRecount=createServerFn({method:'GET'}).middleware([attachPayrollAuth,requireSupabaseAuth]).handler(async({context}):Promise<HolidayRecountPreview>=>{
+ const {data,error}=await context.supabase.rpc('payroll_holiday_recount_preview');if(error)throw new Error(error.message);return data as unknown as HolidayRecountPreview;
+});
+export const applyPayrollHolidayRecount=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator(v=>z.object({fingerprint:z.string().min(32).max(32)}).parse(v)).handler(async({data,context})=>{
+ const {data:result,error}=await context.supabase.rpc('payroll_holiday_recount_apply',{p_fingerprint:data.fingerprint});if(error)throw new Error(error.message);return result;
 });
 export const setPayrollResignation=createServerFn({method:'POST'}).middleware([attachPayrollAuth,requireSupabaseAuth]).inputValidator(v=>z.object({employeeId:z.string().min(1),date:employmentDate}).parse(v)).handler(async({data,context})=>{
  const {error}=await context.supabase.rpc('payroll_set_resignation',{p_employee:data.employeeId,p_date:data.date});if(error)throw new Error(error.message);return true;

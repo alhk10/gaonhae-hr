@@ -148,7 +148,7 @@ const EditAllowancesDialog = ({
       case 'Manual':
         return 'Custom';
       case 'Adhoc':
-        return 'One-Time Adhoc';
+        return 'Carried until removed';
       default:
         return type;
     }
@@ -173,14 +173,14 @@ const EditAllowancesDialog = ({
         <DialogHeader>
           <DialogTitle>Edit Allowances - {employeeName}</DialogTitle>
           <DialogDescription>
-            Add one-time allowances for this payroll period. These are temporary additions and won't affect the employee's permanent allowances.
+            Add or remove allowances for this payroll period. Every item carries into later draft months until explicitly removed; confirmed payroll remains unchanged.
           </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-6 py-4">
           {/* Add System Allowance */}
           <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg">
-            <h4 className="font-medium mb-3 text-blue-900">Add One-Time System Allowance</h4>
+            <h4 className="font-medium mb-3 text-blue-900">Add System Allowance</h4>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="md:col-span-2">
                 <Label htmlFor="system-allowance">Select Allowance</Label>
@@ -205,7 +205,7 @@ const EditAllowancesDialog = ({
               <div className="flex items-end">
                 <Button onClick={handleAddSystemAllowance} className="w-full">
                   <Plus className="w-4 h-4 mr-2" />
-                  Add One-Time
+                  Add Allowance
                 </Button>
               </div>
             </div>
@@ -213,7 +213,7 @@ const EditAllowancesDialog = ({
 
           {/* Add Custom Allowance */}
           <div className="bg-gray-50 p-4 rounded-lg">
-            <h4 className="font-medium mb-3">Add One-Time Custom Allowance</h4>
+            <h4 className="font-medium mb-3">Add Custom Allowance</h4>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
                 <Label htmlFor="custom-allowance-name">Name</Label>
@@ -238,7 +238,7 @@ const EditAllowancesDialog = ({
               <div className="flex items-end">
                 <Button onClick={handleAddCustomAllowance} variant="secondary" className="w-full">
                   <Plus className="w-4 h-4 mr-2" />
-                  Add One-Time
+                  Add Allowance
                 </Button>
               </div>
             </div>
