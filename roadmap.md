@@ -1,8 +1,9 @@
 # January 2027 early payment exception
-- [ ] Align frontend and SQL deadlines through 04/01/2027; preserve prices, GST and other terms.
-- [ ] Verify existing-invoice, partial-payment and abandonment/retry safeguards.
-- [ ] Send the three paid January invoices through adjustment and credit approval; report all 42 open candidates.
-- [ ] Run focused date/discount and rollback financial checks; inspect desktop/phone flow.
+- [x] Align frontend and SQL deadlines through 04/01/2027; preserve prices, GST and other terms.
+- [x] Verify existing-invoice, partial-payment and abandonment/retry safeguards with rollback-only SQL checks.
+- [x] Submit three paid January invoice adjustments for approval and report all 42 unchanged open candidates; after adjustment approval the S$10 excess follows the existing credit-approval flow.
+- [x] Nine focused regression tests, legacy discount/split-term/tax checks, rollback approval lifecycle and simulated desktop/phone fee choices passed.
+- [ ] Owner to approve the three invoice adjustments, then resolve the resulting credit requests; no real payment or credit was changed automatically. Live signed-in approval UI was not checked.
 
 # Inline payroll attendance
 - [x] Inline row drafts, one atomic Save and update all, and retained drafts on failure.
