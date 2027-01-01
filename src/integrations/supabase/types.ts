@@ -9866,6 +9866,7 @@ export type Database = {
         Returns: string
       }
       _early_base: { Args: { p_branch_id: string }; Returns: number }
+      _early_payment_deadline: { Args: { p_start: string }; Returns: string }
       _edit_item_metadata: { Args: { it: Json }; Returns: Json }
       _external_stock_move: {
         Args: { p_by: string; p_invoice: string; p_sign: number }

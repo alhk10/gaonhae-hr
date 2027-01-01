@@ -1,3 +1,9 @@
+# January 2027 early payment exception
+- [ ] Align frontend and SQL deadlines through 04/01/2027; preserve prices, GST and other terms.
+- [ ] Verify existing-invoice, partial-payment and abandonment/retry safeguards.
+- [ ] Send the three paid January invoices through adjustment and credit approval; report all 42 open candidates.
+- [ ] Run focused date/discount and rollback financial checks; inspect desktop/phone flow.
+
 # Inline payroll attendance
 - [x] Inline row drafts, one atomic Save and update all, and retained drafts on failure.
 - [x] Verify batch permissions, rollback, pay calculations and desktop/phone editing.
