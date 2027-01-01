@@ -15,7 +15,7 @@ import { currencyForCountry, formatCurrency } from '@/utils/currencyUtils';
 import AccessRecordPaymentDialog from '@/components/grading-list/AccessRecordPaymentDialog';
 
 interface Row {
-  payment_id: string; invoice_id: string; invoice_number: string; student_name: string; branch_name: string | null;
+  payment_id: string; student_id?: string | null; invoice_id: string; invoice_number: string; student_name: string; branch_name: string | null;
   country: string | null; amount: number; scanned_amount: number; shortfall: number; balance_due: number;
   proof_url: string | null; created_at: string;
 }
@@ -76,7 +76,7 @@ const PaymentShortageList: React.FC<Props> = ({ mode, lockedBranchName, excludeI
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="outline" className="text-[10px]">Payment shortage</Badge>
-                    <StudentLink name={r.student_name} className="font-medium" />
+                    <StudentLink name={r.student_name} studentId={r.student_id} invoiceId={r.invoice_id} className="font-medium" />
                     <InvoiceLink invoiceId={r.invoice_id} invoiceNumber={r.invoice_number} className="text-xs" />
                     {r.branch_name && <span className="text-xs text-muted-foreground">{r.branch_name}</span>}
                   </div>

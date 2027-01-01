@@ -50,3 +50,9 @@
 - [x] Year overview and read-only saved month details; totals for all 13 past months match the saved records.
 - [x] Staff already paid for a month cannot be paid again in its main payroll; an unused open payroll no longer blocks a supplement.
 - [ ] Owner to check staff with no recorded payment (Nov 2025, Feb, Jun, Oct and Nov 2026) and record or make those payments through **Process these staff**.
+
+## Request identity and invoice links
+- [x] Preserve deletion-request names and invoice details and close the orphaned request without guessing its invoice.
+- [x] Close obsolete requests after every invoice deletion and return real linked invoice ids on /access.
+- [x] Restore shortage student links, customer names and saved identity in dashboard and phone cards; reset invoice windows on switch.
+- [x] Verify rollback request lifecycle, approval/refund outcomes, 15 regression tests and simulated desktop/phone links. Real signed-in checks are unavailable for this external Supabase project.

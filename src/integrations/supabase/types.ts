@@ -3483,6 +3483,8 @@ export type Database = {
           reviewed_at: string | null
           reviewed_by: string | null
           status: string
+          student_id: string | null
+          student_name: string | null
         }
         ComputedFields: never
         Insert: {
@@ -3500,6 +3502,8 @@ export type Database = {
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
+          student_id?: string | null
+          student_name?: string | null
         }
         Update: {
           created_at?: string
@@ -3516,6 +3520,8 @@ export type Database = {
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
+          student_id?: string | null
+          student_name?: string | null
         }
         Relationships: [
           {
@@ -10246,6 +10252,7 @@ export type Database = {
           proof_url: string
           scanned_amount: number
           shortfall: number
+          student_id: string
           student_name: string
         }[]
       }
@@ -10929,6 +10936,7 @@ export type Database = {
           proof_url: string
           scanned_amount: number
           shortfall: number
+          student_id: string
           student_name: string
         }[]
       }
@@ -11587,6 +11595,7 @@ export type Database = {
           proof_url: string
           scanned_amount: number
           shortfall: number
+          student_id: string
           student_name: string
         }[]
       }

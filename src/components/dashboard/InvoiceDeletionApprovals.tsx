@@ -124,10 +124,10 @@ const InvoiceDeletionApprovals: React.FC = () => {
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <InvoiceLink invoiceId={request.invoice_id} invoiceNumber={request.invoice_number} className="font-medium text-sm" />
-                        {request.student_name && <span className="text-xs text-muted-foreground ml-1">· <StudentLink name={request.student_name} invoiceId={request.invoice_id} /></span>}
+                        {request.student_name && <span className="text-xs text-muted-foreground ml-1">· <StudentLink name={request.student_name} studentId={request.student_id} invoiceId={request.invoice_id} /></span>}
                       </div>
                       <div className="flex items-center gap-0.5 shrink-0">
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setViewInvoiceId(request.invoice_id)}>
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => request.invoice_id && setViewInvoiceId(request.invoice_id)}>
                           <Eye className="h-3.5 w-3.5" />
                         </Button>
                         <Button variant="ghost" size="icon" className="h-7 w-7 text-green-600" onClick={() => handleApprove(request.id)} disabled={approveMutation.isPending || rejectMutation.isPending}>
@@ -167,7 +167,7 @@ const InvoiceDeletionApprovals: React.FC = () => {
                     {requests.map((request) => (
                       <TableRow key={request.id}>
                         <TableCell className="font-medium"><InvoiceLink invoiceId={request.invoice_id} invoiceNumber={request.invoice_number} /></TableCell>
-                        <TableCell><StudentLink name={request.student_name || '-'} invoiceId={request.invoice_id} /></TableCell>
+                        <TableCell><StudentLink name={request.student_name || 'Name not recorded'} studentId={request.student_id} invoiceId={request.invoice_id} /></TableCell>
                         <TableCell className="font-medium">
                           {request.total_amount ? formatCurrency(request.total_amount) : '-'}
                           {request.paid_amount != null && <div className="text-xs font-normal text-muted-foreground">Paid {formatCurrency(request.paid_amount)}</div>}
@@ -180,7 +180,7 @@ const InvoiceDeletionApprovals: React.FC = () => {
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">
-                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setViewInvoiceId(request.invoice_id)}><Eye className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => request.invoice_id && setViewInvoiceId(request.invoice_id)}><Eye className="h-4 w-4" /></Button>
                             <Button variant="ghost" size="icon" className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-50" onClick={() => handleApprove(request.id)} disabled={approveMutation.isPending || rejectMutation.isPending}><Check className="h-4 w-4" /></Button>
                             <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => handleReject(request.id)} disabled={approveMutation.isPending || rejectMutation.isPending}><X className="h-4 w-4" /></Button>
                           </div>

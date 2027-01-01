@@ -129,7 +129,7 @@ const PendingApprovalsList: React.FC<{ hideWhenEmpty?: boolean | undefined; onCo
       <div className="min-w-0 space-y-0.5">
         <div className="flex flex-wrap items-center gap-2 font-medium break-words">
           <Badge variant="outline" className="text-[10px]">{type}</Badge>
-          {r.student_name ? name(r) : null}
+          {r.student_name ? name(r) : <span className="text-muted-foreground">Name not recorded</span>}
           {r.invoice_id && r.invoice_number
             ? <button type="button" className="text-xs text-primary underline-offset-2 hover:underline" onClick={() => setInvoiceView({ id: r.invoice_id, number: r.invoice_number })}>{r.invoice_number}</button>
             : r.invoice_number ? <span className="text-xs">{r.invoice_number}</span> : null}

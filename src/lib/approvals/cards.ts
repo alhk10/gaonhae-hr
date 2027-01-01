@@ -51,7 +51,7 @@ export function shortageCard(r: Row): ApprovalCardData {
   return {
     ...base("payment_shortage", r["payment_id"], "payments", "Payment shortage"),
     summary: "The payment proof shows less than the amount recorded.",
-    studentName: text(r["student_name"]), invoiceId: text(r["invoice_id"]), invoiceNumber: text(r["invoice_number"]),
+    studentId: text(r["student_id"]), studentName: text(r["student_name"]), invoiceId: text(r["invoice_id"]), invoiceNumber: text(r["invoice_number"]),
     branch: text(r["branch_name"]), requestedAt: text(r["created_at"]), currency: currencyOf(r["country"]),
     money: [
       { label: "Recorded", amount: num(r["amount"]), strong: false },
@@ -74,7 +74,7 @@ export function invoiceDeletionCard(r: Row, paid: number | null): ApprovalCardDa
   return {
     ...base("invoice_deletion", r["id"], "invoices", "Delete invoice"),
     summary: "Staff asked to delete this invoice.",
-    studentId: text(inv?.["student_id"]), studentName: fullName(inv?.["students"]),
+    studentId: text(inv?.["student_id"] ?? r["student_id"]), studentName: fullName(inv?.["students"]) || text(inv?.["customer_name"] ?? r["student_name"]),
     invoiceId: text(r["invoice_id"]), invoiceNumber: text(inv?.["invoice_number"] ?? r["invoice_number"]),
     requestedBy: text(r["requested_by_email"] ?? r["requested_by"]), requestedAt: text(r["created_at"]),
     money: [
@@ -155,7 +155,7 @@ export function paymentVerificationCard(r: Row, branches: Record<string, Row>): 
   return {
     ...base("payment_verification", r["id"], "payments", "Verify payment"),
     summary: r["payment_method"] === "credit" ? "A credit payment is waiting to be verified." : "A payment with proof is waiting to be verified.",
-    studentId: text(inv?.["student_id"]), studentName: fullName(inv?.["students"]),
+    studentId: text(inv?.["student_id"] ?? r["student_id"]), studentName: fullName(inv?.["students"]) || text(inv?.["customer_name"] ?? r["student_name"]),
     invoiceId: text(r["invoice_id"]), invoiceNumber: text(inv?.["invoice_number"]),
     branch: text(branch?.["name"]), requestedAt: text(r["created_at"] ?? r["payment_date"]), currency: currencyOf(branch?.["country"]),
     money: [

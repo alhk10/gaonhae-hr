@@ -9,11 +9,12 @@ import { logger } from '@/utils/logger';
 
 export interface InvoiceDeletionRequest {
   id: string;
-  invoice_id: string;
+  invoice_id: string | null;
+  student_id?: string | null | undefined;
   requested_by: string;
   requested_by_email: string | null;
   reason: string | null;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pending' | 'approved' | 'rejected' | 'superseded';
   reviewed_by: string | null;
   reviewed_at: string | null;
   created_at: string;
@@ -88,6 +89,8 @@ export const getPendingInvoiceDeletionRequests = async (): Promise<InvoiceDeleti
         *,
         invoices(
           invoice_number,
+          student_id,
+          customer_name,
           total_amount,
           amount_paid,
           students(first_name, last_name)
@@ -103,12 +106,13 @@ export const getPendingInvoiceDeletionRequests = async (): Promise<InvoiceDeleti
     // Transform the data to include joined fields
     return (data || []).map((request: any) => ({
       ...request,
-      invoice_number: request.invoices?.invoice_number,
-      total_amount: request.invoices?.total_amount,
+      invoice_number: request.invoices?.invoice_number ?? request.invoice_number,
+      student_id: request.invoices?.student_id ?? request.student_id,
+      total_amount: request.invoices?.total_amount ?? request.invoice_total,
       paid_amount: request.invoices?.amount_paid,
       student_name: request.invoices?.students
         ? `${request.invoices.students.first_name} ${request.invoices.students.last_name}`
-        : 'Unknown Student'
+        : request.invoices?.customer_name || request.student_name || 'Name not recorded'
     })) as InvoiceDeletionRequest[];
   } catch (error) {
     logger.error('Error in getPendingInvoiceDeletionRequests', error);

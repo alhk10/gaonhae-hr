@@ -43,7 +43,7 @@ export async function loadApprovals(supabase: Db): Promise<{ cards: ApprovalCard
     rows("Overpayments", failed, () => supabase.rpc("admin_overpayment_requests", {})),
     rows("Payment shortages", failed, () => supabase.rpc("admin_list_payment_shortages")),
     rows("Invoice deletions", failed, () => supabase.from("invoice_deletion_requests")
-      .select("*, invoices(invoice_number, total_amount, student_id, students(first_name, last_name))")
+      .select("*, invoices(invoice_number, total_amount, student_id, customer_name, students(first_name, last_name))")
       .eq("status", "pending").order("created_at", { ascending: false })),
     rows("Payment deletions", failed, () => supabase.from("payment_deletion_requests")
       .select("*, payments(payment_number, amount, invoice_id, invoices(invoice_number, student_id, students(first_name, last_name)))")

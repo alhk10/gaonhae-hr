@@ -39,7 +39,7 @@ interface Props {
   readOnly?: boolean | undefined;
 }
 
-export const InvoiceDetailDialog: React.FC<Props> = ({
+const InvoiceDetailContent: React.FC<Props> = ({
   readOnly = false,
   invoiceId,
   invoiceNumber,
@@ -137,6 +137,8 @@ export const InvoiceDetailDialog: React.FC<Props> = ({
     let cancelled = false;
     let objectUrl: string | null = null;
     setUrl(null);
+    setDetail(null);
+    setPending({ edit_pending: false, delete_pending: false });
     setError(null);
     setNumber(invoiceNumber ?? null);
     setSummary('');
@@ -331,4 +333,8 @@ export const InvoiceDetailDialog: React.FC<Props> = ({
   );
 };
 
+// Remount all invoice-specific drafts and actions before rendering another invoice.
+export const InvoiceDetailDialog: React.FC<Props> = (props) => (
+  <InvoiceDetailContent key={`${props.invoiceId || 'none'}:${props.open}`} {...props} />
+);
 export default InvoiceDetailDialog;

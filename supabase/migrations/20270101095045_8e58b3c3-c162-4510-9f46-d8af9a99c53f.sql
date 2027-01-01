@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.admin_list_payment_shortages() FROM anon;

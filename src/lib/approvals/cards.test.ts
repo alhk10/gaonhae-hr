@@ -35,6 +35,23 @@ describe("approval cards", () => {
     expect(c.details).toEqual([{ label: "Staff choice", value: "Cancel & no refund" }]);
     expect(c.actions.map((a) => a.id)).toEqual(["approve_refund", "approve_no_refund", "reject"]);
   });
+  it("keeps saved names and numbers after an invoice is removed, without inventing an invoice link", () => {
+    const c = invoiceDeletionCard({ id: uuid, invoice_id: null, student_id: uuid, student_name: "SAVED STUDENT", invoice_number: "INV-TEST", invoice_total: 100 }, null);
+    expect(c.studentId).toBe(uuid);
+    expect(c.studentName).toBe("SAVED STUDENT");
+    expect(c.invoiceNumber).toBe("INV-TEST");
+    expect(c.invoiceId).toBeNull();
+    expect(c.money[0]?.amount).toBe(100);
+  });
+  it("uses live student or customer names before saved details", () => {
+    const c = invoiceDeletionCard({ id: uuid, student_name: "OLD", invoices: { customer_name: "REAL CUSTOMER", invoice_number: "INV-LIVE" } }, 0);
+    expect(c.studentName).toBe("REAL CUSTOMER");
+    expect(c.invoiceNumber).toBe("INV-LIVE");
+    expect(invoiceDeletionCard({ id: uuid, invoices: { student_id: uuid, students: { first_name: "LIVE", last_name: "STUDENT" } } }, 0).studentName).toBe("LIVE STUDENT");
+  });
+  it("passes the shortage student's identity through to the phone card", () => {
+    expect(shortageCard({ payment_id: uuid, student_id: uuid, student_name: "SHORT STUDENT" }).studentId).toBe(uuid);
+  });
   it("keeps payment deletion approval on the website", () => {
     const c = paymentDeletionCard({ id: uuid, payments: { amount: 50 } });
     expect(c.actions.map((a) => a.id)).toEqual(["reject"]);
