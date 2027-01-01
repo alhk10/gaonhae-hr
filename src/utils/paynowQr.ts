@@ -6,8 +6,10 @@ export interface PaynowQrInput {
   uen: string;
   /** Registered account name shown to the payer, cut to 25 characters. */
   name?: string | null | undefined;
-  /** Amount pre-filled in the banking app. Leave out to let the payer type it. */
+  /** Amount fixed in the banking app by default. Leave out for an open-amount QR. */
   amount?: number | null | undefined;
+  /** Explicit compatibility option for open/editable QR codes; payment QR codes default to locked. */
+  editable?: boolean;
   /** Payment ID shown as the reference, up to 25 characters. */
   reference?: string | null | undefined;
   /** When the QR stops being valid, written in Singapore time. */
@@ -35,7 +37,7 @@ export const singaporeStamp = (d: Date): string =>
 
 const plain = (s: string): string => s.replace(/[^\x20-\x7e]/g, '').trim();
 
-export const buildPaynowPayload = ({ uen, name, amount, reference, expiresAt }: PaynowQrInput): string => {
+export const buildPaynowPayload = ({ uen, name, amount, reference, expiresAt, editable = false }: PaynowQrInput): string => {
   const id = uen.replace(/\s/g, '').toUpperCase();
   if (!/^[A-Z0-9]{9,16}$/.test(id)) throw new Error('PayNow UEN is not valid');
   const hasAmount = amount != null;
@@ -46,7 +48,7 @@ export const buildPaynowPayload = ({ uen, name, amount, reference, expiresAt }: 
   const account = field('00', 'SG.PAYNOW')
     + field('01', '2') // 2 = UEN
     + field('02', id)
-    + field('03', '1') // 1 = the payer may change the amount
+    + field('03', !hasAmount || editable ? '1' : '0') // 0 fixes the supplied amount
     + (expiresAt ? field('04', singaporeStamp(expiresAt)) : '');
 
   const body = field('00', '01')

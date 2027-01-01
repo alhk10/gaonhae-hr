@@ -31,6 +31,9 @@ describe('PayNow QR card', () => {
     await settle();
     expect(screen.getByText('S$580.00')).toBeTruthy();
     expect(screen.getByText('PAY-202701-0029')).toBeTruthy();
+    expect(state.payloads.at(-1)).toContain('0301004');
+    expect(state.payloads.at(-1)).toContain('5406580.00');
+    expect(state.payloads.at(-1)).toContain('PAY-202701-0029');
     expect(screen.getByRole('timer').className).toContain('text-destructive');
     await pass(598_000);
     expect(screen.getByRole('timer')).toHaveTextContent(/QR expires in 00:0[12]/);

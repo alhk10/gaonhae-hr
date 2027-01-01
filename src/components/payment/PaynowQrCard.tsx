@@ -66,7 +66,7 @@ const PaynowQrCard: React.FC<Props> = ({ amount, branchId, clientRef, onRefresh,
     return () => { live = false; };
   }, [ref, cents, expiresAt]);
 
-  if (!branchId || cents <= 0 || isError || failed || (!isPending && !ref)) return <>{fallback}</>;
+  if (!branchId || cents <= 0 || isError || failed || (!isPending && !ref)) return <>{fallback}{cents > 0 && <p className="text-xs text-destructive text-center">This fallback QR cannot lock payment details. Enter exactly S${(cents / 100).toFixed(2)}{ref ? ` and reference ${ref.reference}` : ''}.</p>}</>;
 
   const refresh = async () => {
     setRefreshing(true);
@@ -138,6 +138,7 @@ const PaynowQrCard: React.FC<Props> = ({ amount, branchId, clientRef, onRefresh,
             ))}
           </dl>
         )}
+        {ref && <p className="text-xs text-purple-900 text-center">Amount is fixed. Pay exactly S${(cents / 100).toFixed(2)}. Do not change the payment ID.</p>}
         <Button type="button" variant="outline" size="sm" onClick={download} disabled={!image || expired}>
           <Download className="h-4 w-4 mr-2" />Download QR
         </Button>

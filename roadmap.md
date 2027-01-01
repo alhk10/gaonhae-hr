@@ -64,3 +64,8 @@
 - [x] Rollback SQL tests, unit tests and simulated desktop/phone checks of /hello, rental and the invoice PDF. Competition, seminar, Limited Edition, staff and portal windows share the card but were not opened one by one.
 - [x] One-time match since 01/11/2026: 448 of 718 transfers confirmed, 270 left for staff (list in Files).
 - [ ] Owner to scan a test QR with DBS, OCBC and UOB, rescan a saved copy after 10 minutes, and pay S$1 before publishing.
+
+## Locked PayNow payment details
+- [x] Lock supplied QR amounts and preserve the payment ID on screens and PDFs; explain static fallback limitations.
+- [x] Eleven regression tests and simulated desktop/phone /hello, rental and PDF checks verify locked amounts, unchanged payment IDs and expiry.
+- [ ] Owner to check amount/reference editing in DBS, OCBC and UOB; bank-app reference controls cannot be enforced by the website.

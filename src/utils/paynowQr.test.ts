@@ -14,11 +14,11 @@ const parse = (s: string): Record<string, string> => {
 
 describe('PayNow QR', () => {
   it('reproduces the QR ANEXT issued for this UEN, checksum included', () => {
-    expect(buildPaynowPayload({ uen: 'T18LL1687K' })).toBe(
+    expect(buildPaynowPayload({ uen: 'T18LL1687K', editable: true })).toBe(
       '00020101021126370009SG.PAYNOW010120210T18LL1687K030115204000053037025802SG5902NA6009SINGAPORE6304E311');
   });
 
-  it('fills the amount and payment ID, and lets the payer change the amount', () => {
+  it('fills the amount and payment ID, and locks the amount by default', () => {
     const payload = buildPaynowPayload({ uen: 'T18LL1687K', name: 'GAONHAE TAEKWONDO LLP', amount: 580, reference: 'PAY-202701-0029', expiresAt: new Date('2027-01-01T15:10:05Z') });
     const f = parse(payload);
     const account = parse(f['26']!);
@@ -26,8 +26,16 @@ describe('PayNow QR', () => {
     expect(f['53']).toBe('702');
     expect(f['59']).toBe('GAONHAE TAEKWONDO LLP');
     expect(parse(f['62']!)['01']).toBe('PAY-202701-0029');
-    expect(account).toMatchObject({ '00': 'SG.PAYNOW', '01': '2', '02': 'T18LL1687K', '03': '1', '04': '20270101231005' });
+    expect(account).toMatchObject({ '00': 'SG.PAYNOW', '01': '2', '02': 'T18LL1687K', '03': '0', '04': '20270101231005' });
     expect(f['63']).toBe(crc16(payload.slice(0, -4)));
+  });
+
+  it('locks PDF amounts without an expiry and preserves the payment ID', () => {
+    const f = parse(buildPaynowPayload({ uen: 'T18LL1687K', amount: 42.65, reference: 'PAY-202701-0031' }));
+    expect(parse(f['26']!)['03']).toBe('0');
+    expect(parse(f['26']!)['04']).toBeUndefined();
+    expect(f['54']).toBe('42.65');
+    expect(parse(f['62']!)['01']).toBe('PAY-202701-0031');
   });
 
   it('keeps cents exact and refuses amounts that cannot be paid', () => {

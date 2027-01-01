@@ -572,7 +572,7 @@ export const generateInvoicePDF = async (invoice: InvoiceData): Promise<jsPDF> =
     // Add QR code on the right (below bank transfer info)
     if (qrData) {
       let qrStartY = hasBankTransferInfo ? bankInfoEndY : notesStartY;
-      const footerTop = doc.internal.pageSize.getHeight() - (paynow ? 28 : 22);
+      const footerTop = doc.internal.pageSize.getHeight() - (paynow ? 36 : 22);
       let size = Math.min(qrSize, footerTop - qrStartY);
       if (size < (fitsOnePage ? 18 : 24)) {
         doc.addPage();
@@ -583,11 +583,13 @@ export const generateInvoicePDF = async (invoice: InvoiceData): Promise<jsPDF> =
       if (paynow) {
         doc.setFontSize(7);
         doc.setFont('helvetica', 'normal');
-        doc.text('PayNow · scan to pay', rightColumnX, qrStartY + size + 3);
+        doc.text('PayNow · fixed amount', rightColumnX, qrStartY + size + 3);
         doc.text(paynow.label, rightColumnX, qrStartY + size + 6);
+        doc.text('Amount valid for this copy only.', rightColumnX, qrStartY + size + 9);
+        doc.text('Download a new copy after any payment.', rightColumnX, qrStartY + size + 12);
       }
       // Ensure yPos accounts for QR height if notes are shorter
-      const qrEndY = qrStartY + size + (paynow ? 6 : 0);
+      const qrEndY = qrStartY + size + (paynow ? 12 : 0);
       if (yPos < qrEndY) {
         yPos = qrEndY;
       }
