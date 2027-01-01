@@ -65,14 +65,12 @@ Deno.serve(async (req) => {
       results[id] = String(status);
     }
 
-    // Retry earlier unmatched/review rows: proofs uploaded after the bank email can now match.
-    const { data: open } = await admin.from("bank_transactions").select("id").in("status", ["unmatched", "review"])
-      .gte("received_at", new Date(Date.now() - 14 * 86400_000).toISOString()).limit(200);
-    let rematched = 0;
-    for (const o of open ?? []) {
-      const { data: s } = await admin.rpc("reconcile_bank_transaction", { p_txn_id: o.id });
-      if (s === "matched") rematched++;
-    }
+    // Retry every open transfer, newest first: payments submitted after the bank email can now match.
+    const { data: retried, error: retryError } = await admin.rpc("reconcile_open_bank_transactions", {
+      p_since: new Date(Date.now() - 14 * 86400_000).toISOString(),
+    });
+    if (retryError) throw new Error(`Matching failed: ${retryError.message}`);
+    const rematched = Number(retried?.matched ?? 0);
 
     await admin.from("bank_sync_state").upsert({ source: "anext_email", last_synced_at: new Date().toISOString(), last_error: null, last_count: fresh.length });
     return json({ scanned: ids.length, new: fresh.length, rematched, results });

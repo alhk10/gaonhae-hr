@@ -8,6 +8,7 @@ t('loading grading list does not', isSupabaseWrite(B + 'rpc/get_public_grading_l
 t('loading attendance week does not', isSupabaseWrite(B + 'rpc/access_attendance_week', 'POST'), false);
 t('table edits refresh', isSupabaseWrite(B + 'invoices?id=eq.1', 'PATCH'), true);
 t('table reads do not', isSupabaseWrite(B + 'invoices?select=*', 'GET'), false);
+t('reserving a PayNow payment ID is not a save', isSupabaseWrite(B + 'rpc/reserve_invoice_payment_reference', 'POST'), false);
 const F = 'https://x.supabase.co/functions/v1/';
 t('signing proof links is not a save (no reload loop)', isSupabaseWrite(F + 'sign-payment-proof', 'POST'), false);
 t('sending an email is not a save', isSupabaseWrite(F + 'send-invoice-email', 'POST'), false);

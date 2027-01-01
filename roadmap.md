@@ -56,3 +56,11 @@
 - [x] Close obsolete requests after every invoice deletion and return real linked invoice ids on /access.
 - [x] Restore shortage student links, customer names and saved identity in dashboard and phone cards; reset invoice windows on switch.
 - [x] Verify rollback request lifecycle, approval/refund outcomes, 15 regression tests and simulated desktop/phone links. Real signed-in checks are unavailable for this external Supabase project.
+
+## Dynamic PayNow QR and bank matching
+- [x] UEN setting, reserved payment IDs and the "payment ID already used" hold.
+- [x] QR with a red 10-minute countdown on every Singapore PayNow screen; QR without expiry on unpaid Singapore invoice PDFs.
+- [x] Payment ID read from screenshots; bank transfers matched by exact amount and receipt time; bank page labels; Unlink repaired.
+- [x] Rollback SQL tests, unit tests and simulated desktop/phone checks of /hello, rental and the invoice PDF. Competition, seminar, Limited Edition, staff and portal windows share the card but were not opened one by one.
+- [x] One-time match since 01/11/2026: 448 of 718 transfers confirmed, 270 left for staff (list in Files).
+- [ ] Owner to scan a test QR with DBS, OCBC and UOB, rescan a saved copy after 10 minutes, and pay S$1 before publishing.

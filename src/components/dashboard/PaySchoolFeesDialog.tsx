@@ -1,6 +1,6 @@
 import { loose } from "@/lib/legacyTypes";
 import TermWeekStrip from '@/components/shared/TermWeekStrip';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { formatDate, formatMonthShort, toISODate } from '@/utils/dateFormat';
 import {
   Dialog,
@@ -37,6 +37,7 @@ import { createPayment } from '@/services/paymentService';
 import ClassScheduleSelector from './ClassScheduleSelector';
 import { getInvoiceTemplates, InvoiceTemplate } from '@/services/invoiceTemplateService';
 import PaymentInfoDisplay from '@/components/payment/PaymentInfoDisplay';
+import { newClientRef } from '@/utils/publicPaymentValidation';
 import ProofOfPaymentUpload from '@/components/payment/ProofOfPaymentUpload';
 import { GradingSlot } from '@/services/gradingService';
 import { formatBeltLevel } from '@/constants/beltLevels';
@@ -87,6 +88,8 @@ const PaySchoolFeesDialog: React.FC<PaySchoolFeesDialogProps> = ({
   const [paymentMethod, setPaymentMethod] = useState<string>('paynow');
   const [referenceNumber, setReferenceNumber] = useState('');
   const [proofFile, setProofFile] = useState<File | null>(null);
+  // One checkout per opened window: the payment ID on the PayNow QR is reserved against it.
+  const checkoutRef = useRef(newClientRef());
   const [isUploading, setIsUploading] = useState(false);
 
   // Grading opt-in state
@@ -673,6 +676,7 @@ const PaySchoolFeesDialog: React.FC<PaySchoolFeesDialogProps> = ({
         payment_method: paymentMethod as any,
         reference_number: referenceNumber || undefined,
         proof_of_payment_url: proofUrl,
+        client_ref: `${checkoutRef.current}:${invoice.id}`,
       });
 
       // Step 4: Enrollment and scheduled classes are now automatically created by createInvoice
@@ -705,6 +709,7 @@ const PaySchoolFeesDialog: React.FC<PaySchoolFeesDialogProps> = ({
           payment_method: paymentMethod as any,
           reference_number: referenceNumber || undefined,
           proof_of_payment_url: proofUrl,
+          client_ref: `${checkoutRef.current}:${gradingInvoice.id}`,
         });
       }
 
@@ -734,6 +739,7 @@ const PaySchoolFeesDialog: React.FC<PaySchoolFeesDialogProps> = ({
   });
 
   const handleClose = () => {
+    checkoutRef.current = newClientRef();
     setStep('select');
     setSelectedTermId('');
     setSelectedProductId('');
@@ -1064,6 +1070,7 @@ const PaySchoolFeesDialog: React.FC<PaySchoolFeesDialogProps> = ({
                             paymentMethod={paymentMethod}
                             bankTransferInfo={invoiceTemplate?.bank_transfer_info}
                             paynowQrUrl={invoiceTemplate?.paynow_qr_url}
+                            paynow={branch?.country === 'Singapore' ? { amount: combinedTotal, branchId: student.branch_id, clientRef: checkoutRef.current } : null}
                           />
 
                           {/* Reference Number */}

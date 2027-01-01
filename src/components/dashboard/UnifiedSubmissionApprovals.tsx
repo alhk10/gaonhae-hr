@@ -550,6 +550,9 @@ const UnifiedSubmissionApprovals: React.FC<Props> = ({ branchId }) => {
                   {(() => {
                     const scan = proofScans[`${row.type}-${row.id}`];
                     if (!scan) return null;
+                    if (scan.details?.["payment_id_used"]) {
+                      return <Badge variant="destructive">Receipt belongs to {scan.details["duplicate_of"]}</Badge>;
+                    }
                     if (scan.status === 'match') {
                       return <Badge className="bg-green-100 text-green-800 hover:bg-green-100">Screenshot ${scan.amount?.toFixed(2)} ✓</Badge>;
                     }

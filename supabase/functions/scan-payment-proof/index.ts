@@ -17,6 +17,7 @@ interface ParsedProof {
   currency: string | null;
   paid_at: string | null;
   reference: string | null;
+  payment_id: string | null;
   recipient: string | null;
   confidence: number | null;
 }
@@ -32,7 +33,9 @@ const unreadable = (reason: string, details: Record<string, unknown> = {}) =>
 
 const PROMPT = `You are reading a screenshot of a bank transfer or PayNow payment receipt.
 Return the total amount that was transferred (the amount the payer sent), the currency code,
-the date/time of the transfer in ISO format, the transaction reference number, and the recipient name.
+the date/time of the transfer in ISO format, the bank's transaction reference number, and the recipient name.
+Our payment ID looks like PAY-202701-0029 and may appear as the reference, comment, bill number or note, sometimes without hyphens.
+Return it in payment_id exactly as shown, or null when the receipt does not show one. Keep the bank's own transaction number in reference, never the payment ID.
 Set readable to false if the image is not a payment receipt or the amount cannot be read.
 Never guess an amount: if it is not clearly visible, set amount to null and readable to false.`;
 
@@ -45,10 +48,11 @@ const SCHEMA = {
     currency: { type: ["string", "null"] },
     paid_at: { type: ["string", "null"] },
     reference: { type: ["string", "null"] },
+    payment_id: { type: ["string", "null"] },
     recipient: { type: ["string", "null"] },
     confidence: { type: ["number", "null"] },
   },
-  required: ["readable", "amount", "currency", "paid_at", "reference", "recipient", "confidence"],
+  required: ["readable", "amount", "currency", "paid_at", "reference", "payment_id", "recipient", "confidence"],
 };
 
 async function readStreamedJson(res: Response): Promise<string> {
@@ -157,6 +161,7 @@ async function scanImage(imageDataUrl: string, expectedAmount: number, currency:
       currency: parsed.currency || currency,
       paid_at: parsed.paid_at,
       reference: parsed.reference,
+      payment_id: parsed.payment_id,
       recipient: parsed.recipient,
       confidence: parsed.confidence,
       expected_amount: Number.isFinite(expectedAmount) ? Number(expectedAmount.toFixed(2)) : null,

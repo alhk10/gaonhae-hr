@@ -1,0 +1,1 @@
+REVOKE ALL ON public.payment_references FROM PUBLIC, anon, authenticated;

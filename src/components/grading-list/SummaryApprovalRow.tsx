@@ -4,7 +4,7 @@
  * same verify/reject calls as the individual tabs.
  */
 import React, { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,7 @@ import { verifyGradingSubmission, rejectGradingSubmission, importGradingSubmissi
 import { verifyCompetitionSubmission, rejectCompetitionSubmission, importCompetitionSubmission } from '@/services/competitionPaymentSubmissionService';
 import { verifySeminarSubmission, rejectSeminarSubmission, createSeminarInvoice } from '@/services/seminarPaymentSubmissionService';
 import { setGuardsStatus } from '@/services/guardsPurchaseService';
+import { getHeldReceipts } from '@/services/paynowService';
 
 export type PaymentApprovalType = 'school-fees' | 'grading' | 'competitions' | 'seminars' | 'guards';
 
@@ -88,8 +89,12 @@ const SummaryApprovalRow: React.FC<Props> = ({ type, typeLabel, raw, at, name, b
   const studentId = raw.student_id || raw.matched_student_id || null;
   const invoiceId = raw.invoice_id || raw.matched_invoice_id || null;
 
+  // Receipts that show another payment's ID wait here with the reason.
+  const { data: held } = useQuery({ queryKey: ['held-receipts'], queryFn: getHeldReceipts, staleTime: 60_000, retry: false });
+  const heldBy = held?.[id] ?? held?.[raw.payment_id] ?? held?.[invoiceId] ?? null;
+
   const refresh = () => {
-    ['school-fees-list', 'public-grading-list', 'pending-grading-submission-meta', 'public-competition-list', 'public-seminar-list', 'guards-purchases']
+    ['held-receipts', 'school-fees-list', 'public-grading-list', 'pending-grading-submission-meta', 'public-competition-list', 'public-seminar-list', 'guards-purchases']
       .forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
   };
 
@@ -156,6 +161,7 @@ const SummaryApprovalRow: React.FC<Props> = ({ type, typeLabel, raw, at, name, b
       </div>
       <div className="sm:pl-[132px] space-y-0.5">
         <p className="text-[11px]"><span className="text-muted-foreground">Request </span>Verify {typeLabel.toLowerCase()} payment</p>
+        {heldBy && <Badge variant="destructive" className="text-[10px]">Receipt belongs to {heldBy}</Badge>}
         <ApprovalMoney currency={shortage?.country ? currencyFor(shortage.country) : (raw.currency === 'AUD' ? 'A$' : 'S$')}
           amount={amount} amountLabel={rowAmountLabel(imgs.length > 0)}
           invoiceTotal={raw.invoice_total ?? null} paid={raw.invoice_paid ?? null}

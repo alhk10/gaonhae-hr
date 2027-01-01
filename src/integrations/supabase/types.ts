@@ -515,6 +515,7 @@ export type Database = {
           matched_by: string | null
           matched_payment_id: string | null
           method: string | null
+          no_auto_match: boolean
           payer_name: string | null
           raw_snippet: string | null
           received_at: string
@@ -536,6 +537,7 @@ export type Database = {
           matched_by?: string | null
           matched_payment_id?: string | null
           method?: string | null
+          no_auto_match?: boolean
           payer_name?: string | null
           raw_snippet?: string | null
           received_at: string
@@ -556,6 +558,7 @@ export type Database = {
           matched_by?: string | null
           matched_payment_id?: string | null
           method?: string | null
+          no_auto_match?: boolean
           payer_name?: string | null
           raw_snippet?: string | null
           received_at?: string
@@ -3721,7 +3724,9 @@ export type Database = {
           letterhead_url: string | null
           logo_url: string | null
           name: string
+          paynow_name: string | null
           paynow_qr_url: string | null
+          paynow_uen: string | null
           template_items: Json | null
           updated_at: string
           updated_by: string | null
@@ -3743,7 +3748,9 @@ export type Database = {
           letterhead_url?: string | null
           logo_url?: string | null
           name: string
+          paynow_name?: string | null
           paynow_qr_url?: string | null
+          paynow_uen?: string | null
           template_items?: Json | null
           updated_at?: string
           updated_by?: string | null
@@ -3764,7 +3771,9 @@ export type Database = {
           letterhead_url?: string | null
           logo_url?: string | null
           name?: string
+          paynow_name?: string | null
           paynow_qr_url?: string | null
+          paynow_uen?: string | null
           template_items?: Json | null
           updated_at?: string
           updated_by?: string | null
@@ -5080,6 +5089,51 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_references: {
+        Row: {
+          amount: number | null
+          branch_id: string | null
+          claim_key: string | null
+          claim_proof: string | null
+          client_ref: string
+          created_at: string
+          invoice_id: string | null
+          reference: string
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          branch_id?: string | null
+          claim_key?: string | null
+          claim_proof?: string | null
+          client_ref: string
+          created_at?: string
+          invoice_id?: string | null
+          reference: string
+          used_at?: string | null
+        }
+        Update: {
+          amount?: number | null
+          branch_id?: string | null
+          claim_key?: string | null
+          claim_proof?: string | null
+          client_ref?: string
+          created_at?: string
+          invoice_id?: string | null
+          reference?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_references_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payments: {
         Row: {
           amount: number
@@ -5100,6 +5154,7 @@ export type Database = {
           proof_scan_details: Json | null
           proof_scan_status: string | null
           reference_number: string | null
+          transfer_reference: string | null
           updated_at: string
           updated_by: string | null
           verification_rejection_reason: string | null
@@ -5129,6 +5184,7 @@ export type Database = {
           proof_scan_details?: Json | null
           proof_scan_status?: string | null
           reference_number?: string | null
+          transfer_reference?: string | null
           updated_at?: string
           updated_by?: string | null
           verification_rejection_reason?: string | null
@@ -5155,6 +5211,7 @@ export type Database = {
           proof_scan_details?: Json | null
           proof_scan_status?: string | null
           reference_number?: string | null
+          transfer_reference?: string | null
           updated_at?: string
           updated_by?: string | null
           verification_rejection_reason?: string | null
@@ -9762,7 +9819,12 @@ export type Database = {
         Returns: undefined
       }
       _bank_apply_match: {
-        Args: { p_by: string; p_payment_ids: string[]; p_txn_id: string }
+        Args: {
+          p_by: string
+          p_payment_ids: string[]
+          p_remember_payer?: boolean
+          p_txn_id: string
+        }
         Returns: undefined
       }
       _bank_external_candidates: {
@@ -9781,6 +9843,20 @@ export type Database = {
       }
       _bank_name_key: { Args: { p: string }; Returns: string }
       _bank_norm_payer: { Args: { p: string }; Returns: string }
+      _bank_receipt_groups: {
+        Args: { p_txn_id: string }
+        Returns: {
+          all_verified: boolean
+          any_linked: boolean
+          group_key: string
+          on_hold: boolean
+          payment_ids: string[]
+          recorded: number
+          ref_match: boolean
+          scanned: number
+          time_match: boolean
+        }[]
+      }
       _bank_ref_match: { Args: { a: string; b: string }; Returns: boolean }
       _bank_txn_allocated: { Args: { p_txn_id: string }; Returns: number }
       _bank_txn_candidates: {
@@ -9795,11 +9871,14 @@ export type Database = {
           payer_known: boolean
           payment_date: string
           payment_id: string
+          payment_number: string
           proof_ref: string
           ref_match: boolean
           shortage: boolean
           student_id: string
           student_name: string
+          time_match: boolean
+          verified: boolean
         }[]
       }
       _branch_fees_external: {
@@ -9824,6 +9903,15 @@ export type Database = {
       _cert_can_view: {
         Args: { p_password: string; p_student_id: string }
         Returns: boolean
+      }
+      _claim_payment_reference: {
+        Args: {
+          p_details: Json
+          p_key: string
+          p_payment_id: string
+          p_proof: string
+        }
+        Returns: string
       }
       _competition_category_quote: {
         Args: {
@@ -10214,6 +10302,16 @@ export type Database = {
         Returns: Json
       }
       _overpayment_targets: { Args: { p_id: string }; Returns: Json }
+      _paid_at_sgt: { Args: { p: string }; Returns: string }
+      _payment_checkout_key: {
+        Args: {
+          p_client_ref: string
+          p_created_by: string
+          p_invoice_id: string
+          p_reference: string
+        }
+        Returns: string
+      }
       _payment_counted_amount: {
         Args: {
           p: Omit<
@@ -10254,6 +10352,13 @@ export type Database = {
           shortfall: number
           student_id: string
           student_name: string
+        }[]
+      }
+      _paynow_settings: {
+        Args: { p_branch_id: string }
+        Returns: {
+          account_name: string
+          uen: string
         }[]
       }
       _payroll_guard: { Args: Record<PropertyKey, never>; Returns: undefined }
@@ -10362,6 +10467,7 @@ export type Database = {
         }[]
       }
       _scan_overpayment_refresh: { Args: { p_id: string }; Returns: undefined }
+      _scan_payment_id: { Args: { p_details: Json }; Returns: string }
       _scan_transfer_ids: { Args: { p_id: string }; Returns: string[] }
       _school_fees_list_all: {
         Args: { p_branch_id?: string; p_status?: string }
@@ -10820,6 +10926,7 @@ export type Database = {
           term_status: string
         }[]
       }
+      access_held_receipts: { Args: { p_password: string }; Returns: Json }
       access_inventory_order_decide: {
         Args: {
           p_approve: boolean
@@ -14024,8 +14131,12 @@ export type Database = {
         Returns: undefined
       }
       reconcile_bank_transaction: {
-        Args: { p_txn_id: string }
+        Args: { p_link_only?: boolean; p_txn_id: string }
         Returns: string
+      }
+      reconcile_open_bank_transactions: {
+        Args: { p_link_only?: boolean; p_since: string }
+        Returns: Json
       }
       record_external_invoice_payment: {
         Args: {
@@ -14114,6 +14225,14 @@ export type Database = {
           p_source: string
         }
         Returns: undefined
+      }
+      reserve_invoice_payment_reference: {
+        Args: { p_invoice_id: string }
+        Returns: Json
+      }
+      reserve_payment_reference: {
+        Args: { p_branch_id: string; p_client_ref: string }
+        Returns: Json
       }
       resolve_public_amount: {
         Args: {

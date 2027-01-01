@@ -7,17 +7,21 @@ import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Building2, QrCode, Download } from 'lucide-react';
 import { toast } from 'sonner';
+import PaynowQrCard, { type PaynowCheckout } from '@/components/payment/PaynowQrCard';
 
 interface PaymentInfoDisplayProps {
   paymentMethod: string;
   bankTransferInfo?: string | null | undefined;
   paynowQrUrl?: string | null | undefined;
+  /** This payment's details. With them the QR carries the amount and payment ID; without them the uploaded QR is shown. */
+  paynow?: PaynowCheckout | null | undefined;
 }
 
 const PaymentInfoDisplay: React.FC<PaymentInfoDisplayProps> = ({
   paymentMethod,
   bankTransferInfo,
   paynowQrUrl,
+  paynow,
 }) => {
   // Download QR code image
   const handleDownloadQR = async () => {
@@ -60,7 +64,11 @@ const PaymentInfoDisplay: React.FC<PaymentInfoDisplayProps> = ({
     );
   }
 
-  // Show PayNow QR code
+  if (paymentMethod === 'paynow' && paynow) {
+    return <PaynowQrCard {...paynow} fallback={<PaymentInfoDisplay paymentMethod="paynow" paynowQrUrl={paynowQrUrl} />} />;
+  }
+
+  // Show the uploaded PayNow QR code
   if (paymentMethod === 'paynow' && paynowQrUrl) {
     return (
       <Card className="bg-purple-50 border-purple-200">

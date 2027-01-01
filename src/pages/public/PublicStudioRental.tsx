@@ -296,7 +296,7 @@ const PublicStudioRental: React.FC = () => {
                   </SelectContent>
                 </Select>
               )}
-              <PaymentInfoDisplay paymentMethod={method} bankTransferInfo={(payOpts as any)?.bank_transfer_info} paynowQrUrl={(payOpts as any)?.paynow_qr_url} />
+              <PaymentInfoDisplay paymentMethod={method} bankTransferInfo={(payOpts as any)?.bank_transfer_info} paynowQrUrl={(payOpts as any)?.paynow_qr_url} paynow={{ amount: Number(quote.total_amount), branchId, clientRef: clientRef.current }} />
               <ProofOfPaymentUpload value={proof} onChange={setProof} required label="Payment screenshot *" />
               <Button className="w-full" disabled={!canSubmit} onClick={handleSubmit}>
                 {submitting ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Submitting…</> : `Submit booking · ${formatCurrency(quote.total_amount, currency)}`}

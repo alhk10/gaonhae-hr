@@ -795,7 +795,7 @@ const PublicSeminarPayment: React.FC = () => {
                   </div>
 
                   {paymentMethod === 'paynow' ? (
-                    <PaymentInfoDisplay paymentMethod="paynow" paynowQrUrl={qrUrl} />
+                    <PaymentInfoDisplay paymentMethod="paynow" paynowQrUrl={qrUrl} paynow={{ amount: Number(totalAmount || 0), branchId, clientRef: clientRef.current }} />
                   ) : bankInfo ? (
                     <div className="rounded-md border border-blue-200 bg-blue-50 p-3 text-sm whitespace-pre-wrap">
                       {bankInfo}

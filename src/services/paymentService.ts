@@ -48,6 +48,8 @@ export interface CreatePaymentData {
   notes?: string | undefined;
   /** Set for payments that need no proof check (student credit): saved as verified by this name. */
   verified_by?: string | undefined;
+  /** Checkout the PayNow QR was shown for, so the payment is saved under its reserved payment ID. */
+  client_ref?: string | undefined;
 }
 
 export interface PaymentStats {
@@ -220,6 +222,7 @@ export const createPayment = async (paymentData: CreatePaymentData): Promise<Pay
         reference_number: paymentData.reference_number,
         proof_of_payment_url: paymentData.proof_of_payment_url,
         notes: paymentData.notes,
+        ...(paymentData.client_ref ? { client_ref: paymentData.client_ref } : {}),
         ...(paymentData.verified_by ? { is_verified: true, verification_status: 'verified', verified_by: paymentData.verified_by, verified_at: new Date().toISOString() } : {}),
       })])
       .select(`

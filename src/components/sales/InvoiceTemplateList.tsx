@@ -46,6 +46,8 @@ const InvoiceTemplateList: React.FC = () => {
     name: '',
     country: 'SG',
     paynow_qr_url: '',
+    paynow_uen: '',
+    paynow_name: '',
     letterhead_url: '',
     bank_transfer_info: '',
     default_notes: '',
@@ -77,6 +79,8 @@ const InvoiceTemplateList: React.FC = () => {
         name: template.name,
         country: template.country || 'SG',
         paynow_qr_url: template.paynow_qr_url || '',
+        paynow_uen: template.paynow_uen || '',
+        paynow_name: template.paynow_name || '',
         letterhead_url: template.letterhead_url || '',
         bank_transfer_info: template.bank_transfer_info || '',
         default_notes: template.default_notes || '',
@@ -89,6 +93,8 @@ const InvoiceTemplateList: React.FC = () => {
         name: '',
         country: 'SG',
         paynow_qr_url: '',
+        paynow_uen: '',
+        paynow_name: '',
         letterhead_url: '',
         bank_transfer_info: '',
         default_notes: '',
@@ -151,6 +157,11 @@ const InvoiceTemplateList: React.FC = () => {
       toast.error('Template name is required');
       return;
     }
+    const paynowUen = formData.paynow_uen.replace(/\s/g, '').toUpperCase();
+    if (formData.country === 'SG' && paynowUen && !/^[A-Z0-9]{9,16}$/.test(paynowUen)) {
+      toast.error('PayNow UEN must be 9 to 16 letters and numbers');
+      return;
+    }
 
     setSaving(true);
     try {
@@ -159,6 +170,8 @@ const InvoiceTemplateList: React.FC = () => {
           name: formData.name,
           country: formData.country,
           paynow_qr_url: formData.paynow_qr_url || null,
+          paynow_uen: formData.country === 'SG' ? paynowUen || null : null,
+          paynow_name: formData.country === 'SG' ? formData.paynow_name.trim().toUpperCase() || null : null,
           letterhead_url: formData.letterhead_url || undefined,
           bank_transfer_info: formData.bank_transfer_info.trim() || null,
           default_notes: formData.default_notes,
@@ -171,6 +184,8 @@ const InvoiceTemplateList: React.FC = () => {
           name: formData.name,
           country: formData.country,
           paynow_qr_url: formData.paynow_qr_url || null,
+          paynow_uen: formData.country === 'SG' ? paynowUen || null : null,
+          paynow_name: formData.country === 'SG' ? formData.paynow_name.trim().toUpperCase() || null : null,
           letterhead_url: formData.letterhead_url || undefined,
           bank_transfer_info: formData.bank_transfer_info.trim() || null,
           default_notes: formData.default_notes,
@@ -385,6 +400,33 @@ const InvoiceTemplateList: React.FC = () => {
                 rows={4}
               />
             </div>
+
+            {formData.country === 'SG' && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="paynow_uen">PayNow UEN</Label>
+                  <Input
+                    id="paynow_uen"
+                    value={formData.paynow_uen}
+                    onChange={(e) => setFormData(prev => ({ ...prev, paynow_uen: e.target.value.toUpperCase() }))}
+                    placeholder="e.g. T18LL1687K"
+                    maxLength={16}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="paynow_name">PayNow account name</Label>
+                  <Input
+                    id="paynow_name"
+                    value={formData.paynow_name}
+                    onChange={(e) => setFormData(prev => ({ ...prev, paynow_name: e.target.value.toUpperCase() }))}
+                    maxLength={25}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground sm:col-span-2">
+                  Payment screens and unpaid invoices make a PayNow QR from this UEN with the amount and payment ID. If the UEN is empty, the uploaded QR below is shown.
+                </p>
+              </div>
+            )}
 
             {/* PayNow QR Code Upload */}
             <div className="space-y-2">

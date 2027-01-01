@@ -28,6 +28,8 @@ export interface InvoiceTemplate {
   branch_id?: string | undefined;
   country?: string | undefined;
   paynow_qr_url?: string | null | undefined;
+  paynow_uen?: string | null | undefined;
+  paynow_name?: string | null | undefined;
   logo_url?: string | undefined;
   letterhead_url?: string | undefined;
   bank_transfer_info?: string | null | undefined;
@@ -48,6 +50,8 @@ export interface CreateTemplateData {
   branch_id?: string | undefined;
   country?: string | undefined;
   paynow_qr_url?: string | null | undefined;
+  paynow_uen?: string | null | undefined;
+  paynow_name?: string | null | undefined;
   logo_url?: string | undefined;
   letterhead_url?: string | undefined;
   bank_transfer_info?: string | null | undefined;
@@ -65,6 +69,8 @@ export interface UpdateTemplateData {
   branch_id?: string | undefined;
   country?: string | undefined;
   paynow_qr_url?: string | null | undefined;
+  paynow_uen?: string | null | undefined;
+  paynow_name?: string | null | undefined;
   logo_url?: string | undefined;
   letterhead_url?: string | undefined;
   bank_transfer_info?: string | null | undefined;
@@ -147,6 +153,8 @@ export const createInvoiceTemplate = async (templateData: CreateTemplateData): P
         branch_id: templateData.branch_id,
         country: templateData.country || 'SG',
         paynow_qr_url: templateData.paynow_qr_url,
+        paynow_uen: templateData.paynow_uen,
+        paynow_name: templateData.paynow_name,
         bank_transfer_info: templateData.bank_transfer_info,
         logo_url: templateData.logo_url,
         letterhead_url: templateData.letterhead_url,
@@ -201,6 +209,7 @@ export const updateInvoiceTemplate = async (
     // Read the saved row again: report success only when cleared fields persisted.
     const saved = await getInvoiceTemplateById(templateId);
     if (!saved || (updates.paynow_qr_url !== undefined && saved.paynow_qr_url !== updates.paynow_qr_url) ||
+        (updates.paynow_uen !== undefined && saved.paynow_uen !== updates.paynow_uen) ||
         (updates.bank_transfer_info !== undefined && saved.bank_transfer_info !== updates.bank_transfer_info)) {
       throw new Error('Template payment details did not save. Please try again.');
     }

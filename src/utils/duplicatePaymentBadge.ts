@@ -19,14 +19,16 @@ export interface DuplicateBadge {
 export const duplicatePaymentBadge = (
   duplicateOf: string | null | undefined,
   earlier: EarlierPayment | null | undefined,
+  /** The receipt itself shows another payment's ID. */
+  paymentIdUsed = false,
 ): DuplicateBadge => {
   const ref = (duplicateOf || '').trim();
   const none = { invoiceId: null, invoiceNumber: null };
   if (!ref) return { text: 'Possible duplicate – same transfer as another payment', tone: 'red', ...none };
-  if (earlier === null) {
+  if (earlier === null && !paymentIdUsed) {
     return { text: `Earlier payment ${ref} was removed – no other payment uses this transfer`, tone: 'amber', ...none };
   }
-  const base = `Possible duplicate – same transfer as ${ref}`;
+  const base = paymentIdUsed ? `Receipt belongs to ${ref}` : `Possible duplicate – same transfer as ${ref}`;
   if (!earlier || !earlier.invoiceId) return { text: base, tone: 'red', ...none };
   return {
     text: earlier.invoiceNumber ? `${base} on ${earlier.invoiceNumber}` : base,

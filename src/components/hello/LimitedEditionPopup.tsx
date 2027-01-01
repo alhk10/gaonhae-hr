@@ -225,7 +225,7 @@ const LimitedEditionPopup: React.FC<Props> = ({ enabled, studentKey, branchId, c
                   </SelectContent>
                 </Select>
               )}
-              <PaymentInfoDisplay paymentMethod={payMethod} bankTransferInfo={payOpts?.bank_transfer_info} paynowQrUrl={isSG ? payOpts?.paynow_qr_url : null} />
+              <PaymentInfoDisplay paymentMethod={payMethod} bankTransferInfo={payOpts?.bank_transfer_info} paynowQrUrl={isSG ? payOpts?.paynow_qr_url : null} paynow={isSG ? { amount: total, branchId, clientRef } : null} />
               <ProofOfPaymentUpload value={proof} onChange={setProof} required label="Upload your payment proof" />
               <Button className="w-full" disabled={busy} onClick={submit}>{busy ? 'Submitting…' : `Submit order · ${cur}${total.toFixed(2)}`}</Button>
             </div>

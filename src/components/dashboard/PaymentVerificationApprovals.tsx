@@ -490,7 +490,7 @@ const PaymentVerificationApprovals = () => {
                 </p>
                 {payment.proof_scan_status === 'duplicate' && (() => {
                   const ref = String((payment.proof_scan_details as any)?.duplicate_of || '').trim();
-                  const dup = duplicatePaymentBadge(ref, !ref ? null : earlierPayments ? earlierPayments.get(ref) ?? null : undefined);
+                  const dup = duplicatePaymentBadge(ref, !ref ? null : earlierPayments ? earlierPayments.get(ref) ?? null : undefined, (payment.proof_scan_details as any)?.payment_id_used === true);
                   const cls = `mt-1 text-[10px] ${dup.tone === 'amber'
                     ? 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300'
                     : 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300'}`;

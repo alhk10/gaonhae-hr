@@ -20,6 +20,7 @@ import { getInvoiceTemplates, InvoiceTemplate } from '@/services/invoiceTemplate
 import { getStudentCreditBalance } from '@/services/studentCreditService';
 import PaymentInfoDisplay from '@/components/payment/PaymentInfoDisplay';
 import ProofOfPaymentUpload from '@/components/payment/ProofOfPaymentUpload';
+import { newClientRef } from '@/utils/publicPaymentValidation';
 import { Loader2, Search, FileText, DollarSign } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { toISODate } from '@/utils/dateFormat';
@@ -59,6 +60,8 @@ const CreatePaymentDialog: React.FC<CreatePaymentDialogProps> = ({
   const [invoiceItems, setInvoiceItems] = useState<Array<{ id: string; description: string; quantity: number; unit_price: number; total_amount: number }>>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [proofFile, setProofFile] = useState<File | null>(null);
+  // The payment ID on the PayNow QR is reserved against this checkout.
+  const checkoutRef = useRef(newClientRef());
   const [uploadingProof, setUploadingProof] = useState(false);
   const [studentCreditBalance, setStudentCreditBalance] = useState<number>(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -271,7 +274,8 @@ const CreatePaymentDialog: React.FC<CreatePaymentDialogProps> = ({
         payment_method: formData.payment_method,
         reference_number: formData.reference_number || undefined,
         proof_of_payment_url: proofUrl || undefined,
-        notes: formData.notes || undefined
+        notes: formData.notes || undefined,
+        client_ref: checkoutRef.current
       };
 
       await createPayment(paymentData);
@@ -290,6 +294,7 @@ const CreatePaymentDialog: React.FC<CreatePaymentDialogProps> = ({
   };
 
   const resetForm = () => {
+    checkoutRef.current = newClientRef();
     setFormData({
       invoice_id: preSelectedInvoiceId || '',
       amount: '',
@@ -626,6 +631,7 @@ const CreatePaymentDialog: React.FC<CreatePaymentDialogProps> = ({
               paymentMethod={formData.payment_method}
               bankTransferInfo={invoiceTemplate?.bank_transfer_info}
               paynowQrUrl={invoiceTemplate?.paynow_qr_url}
+              paynow={selectedInvoice?.branch_id ? { amount: parseFloat(formData.amount) || 0, branchId: selectedInvoice.branch_id, clientRef: checkoutRef.current } : null}
             />
 
             <div className="space-y-1">

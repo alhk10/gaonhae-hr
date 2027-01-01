@@ -1,10 +1,13 @@
 import { loose } from "@/lib/legacyTypes";
 import { formatCoverage } from '@/utils/coverageWeeks';
 import jsPDF from 'jspdf';
+import QRCode from 'qrcode';
 import { sortInvoiceLines } from "./invoiceLineSort";
 import australiaLogo from '@/assets/certificates/au/gaonhae-logo.jpg';
 
 import { formatDate, formatDateTime } from '@/utils/dateFormat';
+import { buildPaynowPayload } from '@/utils/paynowQr';
+import { reserveInvoicePaymentReference } from '@/services/paynowService';
 import { isClassLineItem } from '@/utils/invoiceLineType';
 
 export interface InvoiceItem {
@@ -78,6 +81,21 @@ interface LoadedImage {
   width: number;
   height: number;
 }
+
+/** PayNow QR for the balance due, with its own payment ID. Null when nothing is due or PayNow is not set up. */
+const balanceQr = async (invoice: InvoiceData): Promise<{ data: string; label: string } | null> => {
+  if (!(Number(invoice.balance_due) > 0) || invoice.template?.country !== 'SG') return null;
+  try {
+    const ref = await reserveInvoicePaymentReference(invoice.id);
+    if (!ref) return null;
+    // No expiry: families often pay a PDF days later.
+    const payload = buildPaynowPayload({ uen: ref.uen, name: ref.name, amount: Number(ref.amount), reference: ref.reference });
+    return { data: await QRCode.toDataURL(payload, { width: 360, margin: 1, errorCorrectionLevel: 'M' }), label: `S$${Number(ref.amount).toFixed(2)} · ${ref.reference}` };
+  } catch (e) {
+    console.warn('PayNow QR for this invoice is not available', e);
+    return null;
+  }
+};
 
 const loadImage = (url: string, maxWidth = 300, maxHeight = 300): Promise<LoadedImage | null> => {
   return new Promise((resolve) => {
@@ -480,7 +498,8 @@ export const generateInvoicePDF = async (invoice: InvoiceData): Promise<jsPDF> =
   yPos += g(20);
 
   // Notes, Bank Transfer Info and PayNow QR Code section
-  const hasQrCode = invoice.template?.paynow_qr_url;
+  const paynow = await balanceQr(invoice);
+  const hasQrCode = paynow || invoice.template?.paynow_qr_url;
   const hasDefaultNotes = invoice.template?.default_notes?.trim();
   const hasInvoiceNotes = invoice.notes?.trim();
   const hasBankTransferInfo = invoice.template?.bank_transfer_info?.trim();
@@ -496,7 +515,9 @@ export const generateInvoicePDF = async (invoice: InvoiceData): Promise<jsPDF> =
     let qrData: LoadedImage | null = null;
     
     // Load QR code if available
-    if (hasQrCode) {
+    if (paynow) {
+      qrData = { data: paynow.data, width: 360, height: 360 };
+    } else if (hasQrCode) {
       qrData = await loadImage(invoice.template!.paynow_qr_url!, 168, 168);
     }
     
@@ -551,16 +572,22 @@ export const generateInvoicePDF = async (invoice: InvoiceData): Promise<jsPDF> =
     // Add QR code on the right (below bank transfer info)
     if (qrData) {
       let qrStartY = hasBankTransferInfo ? bankInfoEndY : notesStartY;
-      const footerTop = doc.internal.pageSize.getHeight() - 22;
+      const footerTop = doc.internal.pageSize.getHeight() - (paynow ? 28 : 22);
       let size = Math.min(qrSize, footerTop - qrStartY);
       if (size < (fitsOnePage ? 18 : 24)) {
         doc.addPage();
         qrStartY = 20;
         size = qrSize;
       }
-      doc.addImage(qrData.data, 'JPEG', rightColumnX, qrStartY, size, size, undefined, 'FAST');
+      doc.addImage(qrData.data, paynow ? 'PNG' : 'JPEG', rightColumnX, qrStartY, size, size, undefined, 'FAST');
+      if (paynow) {
+        doc.setFontSize(7);
+        doc.setFont('helvetica', 'normal');
+        doc.text('PayNow · scan to pay', rightColumnX, qrStartY + size + 3);
+        doc.text(paynow.label, rightColumnX, qrStartY + size + 6);
+      }
       // Ensure yPos accounts for QR height if notes are shorter
-      const qrEndY = qrStartY + size;
+      const qrEndY = qrStartY + size + (paynow ? 6 : 0);
       if (yPos < qrEndY) {
         yPos = qrEndY;
       }

@@ -18,8 +18,8 @@ const rpc = ((fn: string, args?: any) => (supabase.rpc as any).call(supabase, fn
 const accessPw = () => { try { return sessionStorage.getItem('access_pw_v1') || ''; } catch { return ''; } };
 const sgd = (n: number) => `S$${Number(n).toFixed(2)}`;
 
-interface Candidate { payment_id: string; invoice_number: string; student_name: string; branch_id: string; amount: number; payment_date: string; proof_ref: string | null; ref_match: boolean; name_match: boolean; shortage: boolean; exact_amount: boolean; payer_known: boolean }
-interface Linked { payment_id: string; invoice_number: string; amount: number; student_name: string }
+interface Candidate { payment_number?: string | null; verified?: boolean; time_match?: boolean; payment_id: string; invoice_number: string; student_name: string; branch_id: string; amount: number; payment_date: string; proof_ref: string | null; ref_match: boolean; name_match: boolean; shortage: boolean; exact_amount: boolean; payer_known: boolean }
+interface Linked { payment_number?: string | null; payment_id: string; invoice_number: string; amount: number; student_name: string }
 interface Payer { id: string; payer_name: string; student_name: string; created_by: string | null; created_at: string }
 interface Txn { id: string; txn_ref: string; amount: number; received_at: string; payer_name: string; method: string; account_last4: string; status: 'matched' | 'unmatched' | 'review' | 'partial'; allocated?: number | undefined; status_reason: string | null; matched_by: string | null; matched_at: string | null; linked: Linked[] | null; candidates: Candidate[] | null; external_candidates?: ExtCandidate[] | null | undefined }
 interface ExtCandidate { invoice_id: string; invoice_number: string; customer_name: string; balance_due: number; issue_date: string; ref_match: boolean; name_match: boolean; payer_known: boolean }
@@ -69,7 +69,7 @@ const BankReconciliation: React.FC = () => {
       const { error } = await rpc('access_bank_allocate', { p_password: accessPw(), p_txn_id: txn, p_allocations: payments.map((id) => ({ payment_id: id })) });
       if (error) throw error;
     },
-    onSuccess: (_d, v) => { toast.success(`${v.payments.length} payment(s) verified; payer remembered`); setPicked((m) => ({ ...m, [v.txn]: [] })); refresh(); },
+    onSuccess: (_d, v) => { toast.success(`${v.payments.length} payment(s) confirmed by bank; payer remembered`); setPicked((m) => ({ ...m, [v.txn]: [] })); refresh(); },
     onError: (e: any) => toast.error(e?.message || 'Could not match'),
   });
   const matchExternal = async (t: Txn, c: ExtCandidate) => {
@@ -93,7 +93,7 @@ const BankReconciliation: React.FC = () => {
             <SelectItem value="review">Needs review</SelectItem>
             <SelectItem value="unmatched">Unmatched</SelectItem>
             <SelectItem value="partial">Partially allocated</SelectItem>
-            <SelectItem value="matched">Matched</SelectItem>
+            <SelectItem value="matched">Confirmed by bank</SelectItem>
             <SelectItem value="all">All</SelectItem>
           </SelectContent>
         </Select>
@@ -109,7 +109,7 @@ const BankReconciliation: React.FC = () => {
 
       {showPayers && <Card><CardContent className="p-3 text-xs space-y-1">
         <div className="font-medium text-sm">Remembered payers</div>
-        <p className="text-muted-foreground">Saved when a transfer is matched. One payer can pay for several students; later transfers from them verify automatically when amounts add up exactly.</p>
+        <p className="text-muted-foreground">Saved when a transfer is matched. One payer can pay for several students; later transfers from them are confirmed automatically when they fit exactly one payment of the same amount.</p>
         {payers.isLoading ? <p>Loading…</p> : (payers.data ?? []).length === 0 ? <p className="text-muted-foreground">None yet</p> : (
           <div className="divide-y">{(payers.data ?? []).map((p) => (
             <div key={p.id} className="flex flex-wrap items-center gap-2 py-1">
@@ -129,14 +129,14 @@ const BankReconciliation: React.FC = () => {
                 <span>{formatDateTime(t.received_at)}</span>
                 <span className="font-medium break-words">{t.payer_name}</span>
                 <Badge variant="outline">{t.method}</Badge>
-                <Badge variant={statusVariant[t.status]}>{t.status === 'review' ? 'needs review' : t.status === 'partial' ? 'partially allocated' : t.status}</Badge>
+                <Badge variant={statusVariant[t.status]}>{t.status === 'matched' ? 'confirmed by bank' : t.status === 'review' ? 'needs review' : t.status === 'partial' ? 'partially allocated' : t.status}</Badge>
                 {t.status === 'partial' && <span>Allocated {sgd(t.allocated ?? 0)} · {sgd(t.amount - (t.allocated ?? 0))} open</span>}
                 <span className="text-muted-foreground break-all">Ref {t.txn_ref}</span>
               </div>
               {t.status === 'matched' ? (
                 <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
                   <AnextVerifiedBadge />
-                  <span>Linked to {(t.linked ?? []).map((l, i) => <span key={l.payment_id}>{i > 0 && ', '}<span className="text-foreground font-medium">{l.invoice_number}</span> {l.student_name} ({sgd(l.amount)})</span>)} · {t.matched_by}{t.matched_at ? ` · ${formatDateTime(t.matched_at)}` : ''}</span>
+                  <span>Linked to {(t.linked ?? []).map((l, i) => <span key={l.payment_id}>{i > 0 && ', '}<span className="text-foreground font-medium">{l.invoice_number}</span> {l.student_name} ({sgd(l.amount)}{l.payment_number ? ` · ${l.payment_number}` : ''})</span>)} · {t.matched_by}{t.matched_at ? ` · ${formatDateTime(t.matched_at)}` : ''}</span>
                   <Button size="sm" variant="ghost" className="h-6 px-2 ml-auto" onClick={() => unmatch(t.id)}><Unlink className="h-3 w-3 mr-1" />Unlink</Button>
                 </div>
               ) : (
@@ -155,9 +155,12 @@ const BankReconciliation: React.FC = () => {
                       <Checkbox checked={(picked[t.id] ?? []).includes(c.payment_id)} disabled={c.shortage} onCheckedChange={() => toggle(t.id, c.payment_id)} />
                       <span className="font-medium">{c.student_name}</span>
                       <span>{c.invoice_number}</span>
+                      {c.payment_number && <span>{c.payment_number}</span>}
                       <span>{sgd(c.amount)} · {formatDate(c.payment_date)} · {dayGap(c.payment_date, t.received_at)}</span>
                       {c.proof_ref && <span className="text-muted-foreground break-all">Proof ref {c.proof_ref}</span>}
                       {c.exact_amount && <Badge variant="outline">exact amount</Badge>}
+                      {c.time_match && <Badge>time match</Badge>}
+                      {c.verified && <Badge variant="outline">already verified</Badge>}
                       {c.payer_known && <Badge>known payer</Badge>}
                       {c.ref_match && <Badge>ref match</Badge>}
                       {c.name_match && <Badge variant="secondary">name match</Badge>}
@@ -185,8 +188,8 @@ const BankReconciliation: React.FC = () => {
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         <span className={ok ? 'text-primary' : 'text-muted-foreground'}>Selected {sgd(tot)} of {sgd(rem)}{ok && Math.round(tot * 100) < Math.round(rem * 100) ? ' (rest stays open)' : ''}</span>
                         <Button size="sm" variant="outline" className="h-6 px-2 ml-auto" disabled={!ok || match.isPending}
-                          onClick={() => confirm(`Verify ${sel.length} payment(s) totalling ${sgd(tot)} with this transfer and remember ${t.payer_name} as their payer?`) && match.mutate({ txn: t.id, payments: sel.map((c) => c.payment_id) })}>
-                          <Link2 className="h-3 w-3 mr-1" />Match & verify
+                          onClick={() => confirm(`Confirm ${sel.length} payment(s) totalling ${sgd(tot)} with this transfer and remember ${t.payer_name} as their payer?`) && match.mutate({ txn: t.id, payments: sel.map((c) => c.payment_id) })}>
+                          <Link2 className="h-3 w-3 mr-1" />Confirm with this transfer
                         </Button>
                       </div>
                     );

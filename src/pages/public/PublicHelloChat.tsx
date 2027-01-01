@@ -3221,6 +3221,7 @@ const PublicHelloChat: React.FC = () => {
                         paymentMethod={payMethod}
                         bankTransferInfo={paymentOptions?.bank_transfer_info}
                         paynowQrUrl={paynowAllowed ? paymentOptions?.paynow_qr_url : null}
+                        paynow={paynowAllowed ? { amount: amountDue, branchId, clientRef: checkoutClientRef.current, onRefresh: refetchCredit } : null}
                       />
 
                       <ProofOfPaymentUpload value={proofFile} onChange={(f) => { setProofFile(f); void proofScan.scan(f, Number(amountDue || 0)); }} required label="Please upload your payment proof to complete payment process." labelClassName="text-base" />
@@ -3323,6 +3324,7 @@ const PublicHelloChat: React.FC = () => {
                         paymentMethod={payMethod}
                         bankTransferInfo={paymentOptions?.bank_transfer_info}
                         paynowQrUrl={paynowAllowed ? paymentOptions?.paynow_qr_url : null}
+                        paynow={paynowAllowed ? { amount: payInvAmountDue, branchId, clientRef: payInvClientRef.current, onRefresh: refetchCredit } : null}
                       />
                       <ProofOfPaymentUpload
                         value={payInvProofFile}

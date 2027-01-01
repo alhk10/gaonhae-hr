@@ -1,5 +1,5 @@
 import { loose } from "@/lib/legacyTypes";
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { formatDate, formatMonthShort, toISODate } from '@/utils/dateFormat';
 import {
   Dialog,
@@ -35,6 +35,7 @@ import { formatBeltLevel } from '@/constants/beltLevels';
 import { getNextBelt } from './QuickActionsSection';
 import { getInvoiceTemplates } from '@/services/invoiceTemplateService';
 import PaymentInfoDisplay from '@/components/payment/PaymentInfoDisplay';
+import { newClientRef } from '@/utils/publicPaymentValidation';
 import ProofOfPaymentUpload from '@/components/payment/ProofOfPaymentUpload';
 import { Term, calculateTeachingWeeks, calculateRemainingTeachingWeeks, isInsideTerm } from '@/services/termCalendarService';
 import ClassScheduleSelector from './ClassScheduleSelector';
@@ -81,6 +82,8 @@ const PayGradingDialog: React.FC<PayGradingDialogProps> = ({
   const [paymentMethod, setPaymentMethod] = useState<string>('paynow');
   const [referenceNumber, setReferenceNumber] = useState('');
   const [proofFile, setProofFile] = useState<File | null>(null);
+  // One checkout per opened window: the payment ID on the PayNow QR is reserved against it.
+  const checkoutRef = useRef(newClientRef());
   const [isUploading, setIsUploading] = useState(false);
 
   // Term payment opt-in state
@@ -447,6 +450,7 @@ const PayGradingDialog: React.FC<PayGradingDialogProps> = ({
         payment_method: paymentMethod as any,
         reference_number: referenceNumber || undefined,
         proof_of_payment_url: proofUrl,
+        client_ref: `${checkoutRef.current}:${gradingInvoice.id}`,
       });
 
       // Step 4: If term fees opted in, create term invoice + payment + enrollment
@@ -481,6 +485,7 @@ const PayGradingDialog: React.FC<PayGradingDialogProps> = ({
           payment_method: paymentMethod as any,
           reference_number: referenceNumber || undefined,
           proof_of_payment_url: proofUrl,
+          client_ref: `${checkoutRef.current}:${termInvoice.id}`,
         });
 
         // Enrollment and scheduled classes are now automatically created by createInvoice
@@ -512,6 +517,7 @@ const PayGradingDialog: React.FC<PayGradingDialogProps> = ({
   });
 
   const handleClose = () => {
+    checkoutRef.current = newClientRef();
     setStep('select');
     setSelectedSlotId('');
     setProofFile(null);
@@ -777,6 +783,7 @@ const PayGradingDialog: React.FC<PayGradingDialogProps> = ({
                       paymentMethod={paymentMethod}
                       bankTransferInfo={invoiceTemplate?.bank_transfer_info}
                       paynowQrUrl={invoiceTemplate?.paynow_qr_url}
+                      paynow={branch?.country === 'Singapore' ? { amount: combinedTotal, branchId: student.branch_id, clientRef: checkoutRef.current } : null}
                     />
 
                     {/* Reference Number */}

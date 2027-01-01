@@ -27,4 +27,10 @@ const none = duplicatePaymentBadge(null, null);
 assert.equal(none.text, 'Possible duplicate – same transfer as another payment');
 assert.equal(none.invoiceId, null);
 
+// The receipt shows a payment ID another payment already used.
+const used = duplicatePaymentBadge('PAY-202701-0029', { invoiceId: 'inv-9', invoiceNumber: 'INV-202701-0030' }, true);
+assert.equal(used.text, 'Receipt belongs to PAY-202701-0029 on INV-202701-0030');
+assert.equal(used.invoiceId, 'inv-9');
+assert.equal(duplicatePaymentBadge('PAY-202701-0029', null, true).text, 'Receipt belongs to PAY-202701-0029');
+
 console.log('duplicatePaymentBadge tests passed');

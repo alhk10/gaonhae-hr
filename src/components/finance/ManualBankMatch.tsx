@@ -14,7 +14,7 @@ const rpc = ((fn: string, args?: any) => (supabase.rpc as any).call(supabase, fn
 const accessPw = () => { try { return sessionStorage.getItem('access_pw_v1') || ''; } catch { return ''; } };
 const sgd = (n: number) => `S$${Number(n).toFixed(2)}`;
 
-interface Hit { kind: 'payment' | 'external'; payment_id: string | null; invoice_id: string; invoice_number: string; name: string; branch_name: string; amount: number; at: string; shortage: boolean; payer_known: boolean }
+interface Hit { kind: 'payment' | 'external'; payment_id: string | null; invoice_id: string; invoice_number: string; name: string; branch_name: string; amount: number; at: string; shortage: boolean; payer_known: boolean; verified?: boolean; payment_number?: string | null }
 
 /** Search any open payment / external invoice and allocate one transfer across several of them (up to its remaining amount). */
 const ManualBankMatch: React.FC<{ txnId: string; receivedAt: string; remaining: number; payerName: string; onDone: () => void }> = ({ txnId, receivedAt, remaining, payerName, onDone }) => {
@@ -69,21 +69,22 @@ const ManualBankMatch: React.FC<{ txnId: string; receivedAt: string; remaining: 
         <div><div className="text-[11px] text-muted-foreground">To</div><DateField value={to} onChange={setTo} /></div>
         <div><div className="text-[11px] text-muted-foreground">Amount min</div><Input className="h-8 w-24 text-xs" type="number" step="0.01" value={min} onChange={(e) => setMin(e.target.value)} /></div>
         <div><div className="text-[11px] text-muted-foreground">Amount max</div><Input className="h-8 w-24 text-xs" type="number" step="0.01" value={max} onChange={(e) => setMax(e.target.value)} /></div>
-        <div className="flex-1 min-w-[160px]"><div className="text-[11px] text-muted-foreground">Invoice, student or customer</div><Input className="h-8 text-xs" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && search()} /></div>
+        <div className="flex-1 min-w-[160px]"><div className="text-[11px] text-muted-foreground">Invoice, payment ID, student or customer</div><Input className="h-8 text-xs" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && search()} /></div>
         <Button size="sm" variant="outline" className="h-8" onClick={search} disabled={busy}><Search className="h-3.5 w-3.5 mr-1" />Search</Button>
       </div>
-      {hits && hits.length === 0 && <p className="text-muted-foreground">No open payments or invoices found</p>}
+      {hits && hits.length === 0 && <p className="text-muted-foreground">No payments or open invoices found</p>}
       {hits?.map((h) => {
         const k = key(h); const on = k in sel;
         return (
           <div key={k} className="flex flex-wrap items-center gap-2 rounded border p-2">
             <Checkbox checked={on} disabled={h.shortage} onCheckedChange={() => toggle(h)} aria-label={`Select ${h.invoice_number}`} />
             {h.kind === 'external' && <Badge variant="outline">External</Badge>}
-            <span className="font-medium">{h.name}</span><span>{h.invoice_number}</span>
+            <span className="font-medium">{h.name}</span><span>{h.invoice_number}</span>{h.payment_number && <span>{h.payment_number}</span>}
             <span className="text-muted-foreground">{h.branch_name}</span>
             <span>{h.kind === 'external' ? `Balance ${sgd(h.amount)}` : sgd(h.amount)}</span>
             <span className="text-muted-foreground">{formatDateTime(h.at)} · {timeGapLabel(h.at, receivedAt)}</span>
             {h.payer_known && <Badge>known payer</Badge>}
+            {h.verified && <Badge variant="outline">already verified</Badge>}
             {h.shortage && <Badge variant="destructive">shortage</Badge>}
             {on && h.kind === 'external' && (
               <Input className="h-7 w-24 text-xs ml-auto" type="number" step="0.01" min="0" max={h.amount} value={sel[k]}
@@ -95,7 +96,7 @@ const ManualBankMatch: React.FC<{ txnId: string; receivedAt: string; remaining: 
       {amounts.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <span className={ok ? 'text-primary' : 'text-destructive'}>Allocated {sgd(total)} of {sgd(remaining)} remaining</span>
-          <Button size="sm" variant="outline" className="h-6 px-2 ml-auto" disabled={!ok || busy} onClick={allocate}><Link2 className="h-3 w-3 mr-1" />Allocate & verify</Button>
+          <Button size="sm" variant="outline" className="h-6 px-2 ml-auto" disabled={!ok || busy} onClick={allocate}><Link2 className="h-3 w-3 mr-1" />Link to this transfer</Button>
         </div>
       )}
     </div>
